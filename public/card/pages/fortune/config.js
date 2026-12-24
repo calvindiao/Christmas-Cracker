@@ -34,6 +34,8 @@ export const CONFIG = {
     savedBtn: '已收好',
     saveAgain: '再存一次',
     look: '点一下签，放大看',
+    unlook: '再点一下收回',
+    stuck: '哎呀卡住了，姜饼人来帮忙',
     count: n => `已接到 ${n} 张好运`,
     countLeft: n => `还差 ${n} 张就集齐了`,
     countAll: '全都是你的了',

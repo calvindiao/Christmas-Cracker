@@ -81,6 +81,7 @@ const html = () => `
     <div class="row"><button class="btn save" type="button">${T.save}</button><button class="btn soft again" type="button">${T.again}</button></div>
     <div class="foot-row"><span class="count"></span><button class="link restart" type="button">${T.restart}</button></div>
   </div>
+  <p class="back-hint" aria-hidden="true">${T.unlook}</p>
   <p class="sr" role="status"></p>
   <div class="keep" hidden><img alt=""><p class="sub">${T.manual}</p><button class="btn soft" type="button">${T.manualClose}</button></div>`;
 
@@ -92,7 +93,7 @@ function layout() {
   box = { w: root.clientWidth, h: root.clientHeight };
   const rig = at($('.rig')), sl = $('.slot'), slot = { x: sl.offsetLeft, y: sl.offsetTop, w: sl.offsetWidth, h: sl.offsetHeight }, px = v => rig.x + v / UNIT.w * rig.w, py = v => rig.y + v / UNIT.h * rig.h;
   const cardW = Math.min(slot.w, box.w * C.cardWidth, slot.h * 740 / 1026), cardH = cardW * 1026 / 740;
-  const big = Math.max(1, Math.min(box.w * 0.95 / cardW, (box.h - 76) / cardH));      // 点签放大到多少倍
+  let big = Math.min(box.w * 0.95 / cardW, (box.h - 100) / cardH); if (big < 1.12) big = 1;      // 点签放大到多少倍；横屏放不大，就不放
   m = {
     rig, unit: rig.w / UNIT.w, holeX: px(602.3), holeY: py(1332.3), knobX: px(606.7), knobY: py(1456.7),
     ground: rig.y + rig.h + 16, mx: rig.x + rig.w / 2, mid: box.w / 2, my: box.h / 2, big, cx: slot.x + slot.w / 2, cy: slot.y + slot.h / 2, cardW, cardH,
@@ -104,7 +105,7 @@ function layout() {
   m.burst = Math.max(Math.min(box.w * 1.25, box.h * 1.1), cardH * 1.15); $('.ground').style.width = m.egg + 'px'; $('.burst').style.width = m.burst + 'px';
   const base = rig.y + rig.h, bury = Math.min(34, rig.w * 0.095), pos = (k, x, y, w, h) => { const e = $(k).style; e.left = x + 'px'; e.top = y + 'px'; e.width = w + 'px'; e.height = h + 'px'; };
   pos('.snow.far', 0, base - bury * 1.9, box.w, bury * 5); pos('.snow.near', 0, base - bury, box.w, box.h - base + bury + 2);      // 雪一直铺到屏幕底
-  pos('.snow.cast', rig.x + rig.w * 0.12, base - 3, rig.w * 1.02, rig.w * 0.15);
+  pos('.snow.cast', rig.x + rig.w * 0.1, base - bury + (box.h - base + bury) * 0.1 - 1, rig.w * 1.04, rig.w * 0.16);
   const tip = $('.tip').style; tip.top = m.cy + m.egg * 0.5 + 34 + 'px'; tip.left = m.cx - slot.w / 2 + 'px'; tip.width = slot.w + 'px';
   jar.resize(rig.w, Math.min(devicePixelRatio || 1, 2.5)); confetti.resize(box.w, box.h);
   Object.assign(card, { x: m.cx, y: m.cy }); burst.y = m.cy; if (state === 'egg') Object.assign(egg, { x: m.cx, y: m.cy });
@@ -141,9 +142,9 @@ function paint() {
 const scene = (rig, veil) => { for (const k of ['.rig', '.snow.far', '.snow.near', '.snow.cast']) $(k).style.opacity = rig; $('.veil').style.opacity = veil; };
 function resetShow() {
   Object.assign(egg, { x: m.holeX || 0, y: m.holeY || 0, s: 0.1, sx: 1, sy: 1, r: 0, o: 0, lx: 0, ly: 0, lr: 0, lo: 1, drop: 0, dr: 0, bo: 1, leak: 0, shadow: 0, shut: true, was: null });
-  Object.assign(card, { x: m.cx || 0, y: m.cy || 0, s: 1, r: 0, o: 0, top: 180, bot: 180, flat: 0, shade: 0, calm: 0, crease: 1, zoom: 0 }); look(false);
+  Object.assign(card, { x: m.cx || 0, y: m.cy || 0, s: 1, r: 0, o: 0, top: 180, bot: 180, flat: 0, shade: 0, calm: 0, crease: 0.8, zoom: 0 }); look(false);
   Object.assign(burst, { y: m.cy || 0, r: 0, s: 0.2, o: 0 });
-  scene(1, 0); $('.quip').style.opacity = 1; $('.tip').classList.remove('on'); $('.open').hidden = true; $('.flap').style.transform = ''; $('.machine').style.transform = '';
+  scene(1, 0); $('.quip').style.opacity = 1; $('.tip').classList.remove('on'); $('.open').hidden = true; for (const k of ['.flap', '.machine', '.ginger']) $(k).style.transform = '';
   $('.result').classList.remove('on', 'live', 'ready'); $('.result').inert = true; $('.keep').hidden = true; $('.fx').classList.remove('under'); $('.head').style.opacity = 1; $('.head').style.transform = '';
 }
 
@@ -152,12 +153,15 @@ function words() {
   const from = ctx.card.from, n = got.size + !got.has(sign.id); party = !partied && n >= C.signs.length;
   $('.result').classList.toggle('rare', !!sign.rare || party); $('.head2').textContent = party ? T.openedAll : sign.rare ? T.openedRare : from ? T.openedFrom(from) : T.opened;
   const l = $('.line'); l.style.minHeight = ''; l.innerHTML = seg(party ? T.quipAll : sign.quip); saveBtn();
-  const left = C.signs.length - n; $('.count').textContent = rounds < 2 ? T.look : !left ? T.countAll : left < 3 ? T.countLeft(left) : T.count(n);
-  layout(); l.style.minHeight = l.offsetHeight + 'px';
+  layout(); const left = C.signs.length - n, small = m.cardW < 265;                  // 签小的时候一直提示能放大
+  $('.count').textContent = m.big > 1 && (rounds < 2 || small && left > 2) ? T.look : !left ? T.countAll : left < 3 ? T.countLeft(left) : T.count(n); l.style.minHeight = l.offsetHeight + 'px';
 }
 let zoomed = false;
 /** 点一下签，放大到满屏看；再点一下收回去 */
-function look(on) { zoomed = on; root.classList.toggle('looking', on); $('.slot').setAttribute('aria-expanded', on); }
+function look(on) {
+  if (on && (m.big === 1 || !$('.result').classList.contains('live'))) return;
+  zoomed = on; root.classList.toggle('looking', on); $('.slot').setAttribute('aria-expanded', on);
+}
 function saveBtn(text = T.save, off = false) { const b = $('.save'); b.textContent = text; b.disabled = off; }
 const hush = () => { for (const e of $('.quip').children) { e.classList.add('off'); e.textContent = ''; } };
 function hint(text) { say(text); const r = $('.rig'); r.classList.remove('hey'); void r.offsetWidth; r.classList.add('hey'); }
@@ -204,7 +208,7 @@ function bindKnob() {
   const end = e => {
     if (!drag || e.pointerId !== drag.id) return;
     const d = drag; drag = null; jar.stir(0); if (state !== 'idle') return;
-    if (e.type === 'pointerup' && d.far < 12) return turn(1);           // 只是点了一下
+    if (e.type === 'pointerup' && d.far < 24) return turn(1);           // 只是点了一下
     dragEnd = performance.now();
     if (Math.abs(knob) > 25) say(T.more);
     const from = knob; tl = timeline(); tl.go(0, 0.45, p => { knob = from * (1 - p); }, back); tl.at(0.46, () => { tl = null; knob = 0; if (state === 'idle') $('.rig').classList.add('idle'); });
@@ -252,7 +256,18 @@ function turn(dir) {
   tl.at(t3 + 0.05, () => { egg.o = 1; });
   tl.go(t3, 0.16, p => { $('.flap').style.transform = `rotateX(${(p * 112).toFixed(1)}deg)`; }, out3);
   tl.go(t3, 0.4, (_, p) => { const k = 0.5 + 0.52 * out3(clamp(p * 1.6)) + Math.sin(p * 24) * 0.05 * p; egg.s = m.s0 * k; egg.sx = 1 - 0.1 * p; egg.sy = 1 + 0.08 * p; egg.r = -14 + Math.sin(p * 21) * 9; egg.y = m.holeY + m.s0 * m.egg * 0.05 * p; });
-  const t4 = t3 + 0.4, side = Math.random() < 0.5 ? -1 : 1, turnBy = d => d / (m.egg * 0.445 * m.s1) * 180 / Math.PI;      // 滚过多远就转多少度
+  const stuck = rounds % 3 === 0, wait = stuck ? 1.05 : 0;                // 每到第三次会卡一下，姜饼人跑来撞一下
+  if (stuck) {
+    const jam = t3 + 0.4, hit = jam + 0.62;
+    tl.at(jam, () => say(T.stuck));
+    tl.go(jam, 0.62, (_, p) => { egg.r = -14 + Math.sin(p * 40) * 5 * (1 - p); });
+    const g = $('.ginger'), far = () => -m.rig.w * 0.13;
+    tl.go(jam + 0.2, 0.42, (_, p) => { g.style.transform = `translate(${(-far() * 0.35 * Math.sin(Math.min(1, p * 1.8) * Math.PI) + far() * in2(p)).toFixed(1)}px,${(-Math.sin(p * Math.PI) * 26).toFixed(1)}px) rotate(${(-26 * p).toFixed(1)}deg)`; });
+    tl.at(hit, () => { S.thud(1.2); jar.knock(0.75, 0.62, 0.7); });
+    tl.go(hit, 0.42, (_, p) => { $('.machine').style.transform = p < 1 ? `rotate(${(Math.sin(p * 26) * -1.5 * (1 - p)).toFixed(3)}deg)` : ''; });
+    tl.go(hit + 0.06, 0.5, (_, p) => { g.style.transform = p < 1 ? `translate(${(far() * (1 - p)).toFixed(1)}px,${(-Math.sin(p * Math.PI) * 20).toFixed(1)}px) rotate(${(-26 * (1 - p)).toFixed(1)}deg)` : ''; });
+  }
+  const t4 = t3 + 0.4 + wait, side = Math.random() < 0.5 ? -1 : 1, turnBy = d => d / (m.egg * 0.445 * m.s1) * 180 / Math.PI;      // 滚过多远就转多少度
   const g1 = () => m.ground - m.egg * 0.445 * m.s1, hole = () => m.holeX, x1 = () => m.mx + side * m.rig.w * 0.143, x2 = () => m.mx + side * m.rig.w * (first ? 0.275 : 0.143);   // 都现算，中途转屏也不会错位
   tl.at(t4, () => { S.pop(); confetti.puff(m.holeX, m.holeY); });
   tl.go(t4 + 0.34, 0.3, p => { $('.flap').style.transform = p < 1 ? `rotateX(${((1 - p) * 112).toFixed(1)}deg)` : ''; }, back);
@@ -306,10 +321,11 @@ async function open() {
   tl.go(0, t0, (_, p) => { const q = Math.sin(p * Math.PI * 0.5); egg.sy = 1 - 0.11 * q; egg.sx = 1 + 0.08 * q; egg.x = m.cx + Math.sin(p * 40) * 3 * p; egg.r = Math.sin(p * 34) * 2 * p; egg.leak = mix(0.4, 1, p); });
   await wait; if (me !== run || state !== 'opening') return;
   const rare = !!sign.rare;
-  tl.at(t0, () => { S.open(); if (rare || party) S.rare(); egg.x = m.cx; egg.r = 0; egg.shut = false; confetti.burst(m.cx, m.cy + m.egg * 0.05, m.egg * 0.36, rare || party); burst.y = m.cy; });
+  tl.at(t0, () => { $('.fx').classList.add('under'); S.open(); if (rare || party) S.rare(); egg.x = m.cx; egg.r = 0; egg.shut = false; confetti.burst(m.cx, m.cy + m.egg * 0.05, m.egg * 0.36, rare || party); burst.y = m.cy; });
+  tl.at(t0 + 0.17, () => $('.fx').classList.remove('under'));                   // 碎纸先从壳后面喷出来，散开后再飘到前面
   tl.go(t0, 0.16, (_, p) => { egg.leak = 1 - p; const q = 1 - p; egg.sy = 1 - 0.11 * q + 0.05 * Math.sin(p * Math.PI); egg.sx = 1 + 0.08 * q; });
   tl.go(t0, 0.5, p => { burst.s = mix(0.12, 1, p); burst.o = clamp(p * 5); }, out3);
-  tl.go(t0 + 0.5, 0.9, p => { burst.o = mix(1, rare ? 0.62 : 0.42, p); }, inOut);
+  tl.go(t0 + 0.5, 0.9, p => { burst.o = mix(1, rare ? 0.4 : 0.24, p); }, inOut);
   tl.go(t0 + 0.04, 0.34, p => scene(0.86 * (1 - p), 1 - 0.45 * p));      // 机器退场，露出星空
   // 上半边翻着飞出画面，下半边先托着纸包再掉出去：壳一直是实心的，不变透明
   tl.go(t0, 0.72, (_, p) => { const E = m.egg; egg.lx = -(m.cx + E * 0.75) * p; egg.ly = -E * 1.5 * p + E * 1.25 * p * p; egg.lr = -150 * p; if (p === 1) egg.lo = 0; });
@@ -317,7 +333,7 @@ async function open() {
   tl.go(t0 + 0.5, 0.55, p => { egg.drop = (box.h - m.cy + m.egg * 0.6) * p; egg.dr = 17 * p; if (p === 1) egg.bo = 0; }, in2);
   // 折好的签
   const small = () => m.egg * 0.6 / m.cardW, y0 = () => m.cy + m.egg * 0.06, y1 = () => m.cy - m.egg * 0.19;
-  tl.at(t0 + 0.02, () => Object.assign(card, { o: 1, x: m.cx, y: y0(), s: small(), r: -5, crease: 1, top: 180, bot: 180, flat: 0, calm: 0, shade: 0 }));
+  tl.at(t0 + 0.02, () => Object.assign(card, { o: 1, x: m.cx, y: y0(), s: small(), r: -5, crease: 0.8, top: 180, bot: 180, flat: 0, calm: 0, shade: 0 }));
   tl.go(t0 + 0.02, 0.4, p => { card.s = small(); card.y = mix(y0(), y1(), p); card.r = mix(-5, 4, p); }, out3);
   tl.go(t0 + 0.42, 0.5, (_, p) => { card.s = mix(small(), 1, inOut(p)); card.y = mix(y1(), m.cy, inOut(p)); card.r = mix(4, 0, inOut(p)); });
   const t1 = t0 + 0.86;
@@ -326,9 +342,9 @@ async function open() {
   const t2 = t1 + 1.32;
   tl.go(t1 + 0.8, 0.5, p => { card.shade = p; });
   tl.at(t2, () => { card.top = card.bot = 0; }); tl.go(t2, 0.3, p => { card.flat = p; });
-  tl.go(t2 + 0.1, 1.1, p => { card.crease = mix(1, 0.5, p); }, inOut);                         // 折痕淡下去，但一直留着一点
+  tl.go(t2 + 0.1, 1.1, p => { card.crease = mix(0.8, 0.5, p); }, inOut);                         // 折痕淡下去，但一直留着一点
   tl.go(t2, 1.2, p => { card.calm = p; });
-  tl.at(t1 + 0.86, result); tl.at(t1 + 1.4, live); tl.at(t1 + 2.6, ready2);
+  tl.at(t1 + 0.86, result); tl.at(t1 + 2.05, live); tl.at(t1 + 2.8, ready2);
   if (rare || party) for (const d of party ? [0.5, 1.1, 1.7, 2.3, 3, 3.8] : [0.5, 1.1]) tl.at(t0 + d, () => confetti.stars(box.w, m.cy));
 }
 
@@ -338,7 +354,7 @@ function result() {
   if (usedKeys) { live(); $('.save').focus({ preventScroll: true }); }
 }
 
-const live = () => { if (state === 'result') $('.result').classList.add('live'); };      // 按钮出现半秒后才能点，免得连点时误触；「从头再玩」再晚一秒多
+const live = () => { if (state === 'result') $('.result').classList.add('live'); };      // 签停稳一秒后按钮才能点，免得连点的人把没看的签翻走；「从头再玩」再晚一点
 const ready2 = () => { if (state !== 'result') return; $('.result').classList.add('ready'); poster().catch(() => {}); };      // 动画都停了再悄悄画好保存图
 
 /** 用户要求减少动态：直接淡入淡出 */
@@ -347,18 +363,20 @@ async function calm(me) {
   await Promise.all([img(I.capsule(color)), img(I.sign(sign.id)), $('.whole').decode().catch(() => {})]); if (me !== run) return;
   ctx.sound.chime(1319, 0.08); state = 'opening'; tl = timeline(); pace = 1;
   Object.assign(egg, { x: m.cx, y: m.cy, s: 1, r: 0 }); Object.assign(card, { x: m.cx, y: m.cy, s: 1, r: 0, top: 0, bot: 0, flat: 1, shade: 1, crease: 0.5 }); burst.s = 1;
-  tl.go(0, 0.4, p => { scene(1 - p, 0.55 * p); $('.quip').style.opacity = $('.head').style.opacity = 1 - p; egg.o = p; burst.o = p * 0.42; });
-  tl.go(1.1, 0.4, p => { egg.o = 1 - p; card.o = p; }); tl.at(1.5, result); tl.at(2, live); tl.at(2.8, ready2);
+  tl.go(0, 0.4, p => { scene(1 - p, 0.55 * p); $('.quip').style.opacity = $('.head').style.opacity = 1 - p; egg.o = p; burst.o = p * 0.24; });
+  tl.go(1.1, 0.25, p => { egg.o = 1 - p; }); tl.go(1.35, 0.35, p => { card.o = p; }); tl.at(1.6, result); tl.at(2.5, live); tl.at(3.2, ready2);
 }
 
 /** 再接一颗：签飞回去，机器补一颗球 */
 function again() {
   if (state !== 'result') return;
   state = 'back'; run++; pace = 1; look(false); hush(); $('.result').classList.remove('on', 'live', 'ready'); $('.result').inert = true; $('.show').setAttribute('aria-hidden', 'true'); tl = timeline();
-  const y = card.y, k = ctx.reduced ? 0 : 1; ctx.sound.noise({ dur: 0.3, vol: 0.09, freq: 1200, to: 3800, q: 0.5, attack: 0.08 });
-  const calm0 = card.calm; tl.go(0, 0.36, (_, p) => { const e = in2(p); card.calm = calm0 * (1 - p); card.y = y - k * box.h * 0.3 * e; card.s = 1 - k * 0.55 * e; card.r = k * 14 * e; card.o = 1 - clamp((p - 0.35) / 0.65); burst.o = Math.min(burst.o, 0.42 * (1 - p)); scene(p, 0.55 * (1 - p)); $('.quip').style.opacity = $('.head').style.opacity = p; });
-  tl.at(0.24, () => { jar.refill(color); if (ctx.reduced) jar.settle(400); });
-  tl.at(0.38, () => { resetShow(); idle(C.againAutoTurn); if (C.againAutoTurn) { tl = timeline(); tl.at(ctx.reduced ? 0.05 : 0.16, () => turn(1)); } else say(pick(C.quips)); });
+  const y = card.y, k = ctx.reduced ? 0 : 1, calm0 = card.calm, b0 = burst.o; ctx.sound.noise({ dur: 0.3, vol: 0.09, freq: 1200, to: 3800, q: 0.5, attack: 0.08 });
+  // 签先往下沉一点，再整张飞出画面；等它走了，机器才亮起来
+  tl.go(0, 0.44, (_, p) => { const e = p < 0.25 ? -0.035 * Math.sin(p / 0.25 * Math.PI) : ((p - 0.25) / 0.75) ** 2; card.calm = calm0 * (1 - p); card.y = y - k * (y + m.cardH * 0.6) * e; card.r = k * 9 * Math.max(0, e); card.s = 1 - k * 0.12 * Math.max(0, e); card.o = k ? 1 : 1 - p; burst.o = b0 * (1 - p); });
+  tl.go(0.24, 0.32, p => { scene(p, 0.55 * (1 - p)); $('.head').style.opacity = p; }, inOut);
+  tl.at(0.3, () => { jar.refill(color); if (ctx.reduced) jar.settle(400); });
+  tl.at(0.58, () => { resetShow(); idle(C.againAutoTurn); if (C.againAutoTurn) { tl = timeline(); tl.at(0.05, () => turn(1)); } else say(pick(C.quips)); });
 }
 
 function idle(quiet) { state = 'idle'; tl = null; knob = 0; drag = null; pace = 1; $('.rig').inert = !!quiet; $('.rig').classList.toggle('idle', !quiet); }
@@ -398,7 +416,7 @@ export default {
     resetShow(); bindKnob();
     $('.open').onclick = open; $('.save').onclick = save; $('.again').onclick = again; $('.restart').onclick = () => ctx.restart();
     $('.keep button').onclick = () => { $('.keep').hidden = true; $('.save').focus({ preventScroll: true }); kept(); kept = () => {}; };
-    $('.slot').onclick = () => { if (state === 'result') { S.paper(!zoomed); look(!zoomed); } };
+    $('.slot').onclick = () => { if (state === 'result') { const was = zoomed; look(!zoomed); if (zoomed !== was) S.paper(zoomed); } };
     addEventListener('keydown', () => { usedKeys = true; }, true); addEventListener('pointerdown', () => { usedKeys = false; }, true);
     ro = new ResizeObserver(layout); ro.observe(root); layout();
   },

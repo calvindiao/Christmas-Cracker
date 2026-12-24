@@ -16,7 +16,7 @@ export function createConfetti(canvas, [bits, star, snowflake, holly]) {
     clear() { list = []; if (!clean) { c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, canvas.width, canvas.height); clean = true; } },
     /** 扭蛋打开：先向外爆开，再摇着落下 */
     burst(cx, y, half, rare) {
-      for (let i = 0; i < 26; i++) { const k = Math.random() * 2 - 1, x = cx + k * half, a = -Math.PI / 2 + k * 1.5 + (Math.random() - 0.5) * 1.3, v = 420 + Math.random() * 760; add(any(papers), x, y, Math.cos(a) * v, Math.sin(a) * v - 160, 19 + Math.random() * 12, 2.6 + Math.random() * 1.2); }
+      for (let i = 0; i < 26; i++) { const k = Math.random() * 2 - 1, x = cx + k * half, a = -Math.PI / 2 + k * 1.5 + (Math.random() - 0.5) * 1.3, v = 420 + Math.random() * 760; add(any(papers), x, y, Math.cos(a) * v, Math.sin(a) * v - 160, 13 + Math.random() ** 1.6 * 24, 2.6 + Math.random() * 1.2); }
       for (let i = 0; i < (rare ? 16 : 9); i++) { const a = i / (rare ? 16 : 9) * 6.283 + Math.random() * 0.5, v = 520 + Math.random() * 420, g = rare ? Math.random() < 0.6 : i % 3 === 0; add(g ? glow : any(charms), cx + Math.cos(a) * half, y, Math.cos(a) * v, Math.sin(a) * v - 90, g ? 34 + Math.random() * 20 : 20 + Math.random() * 10, 1.8 + Math.random(), { flat: 1, vr: g ? 0 : (Math.random() - 0.5) * 4, r: g ? 0 : Math.random() * 6 }); }
     },
     /** 隐藏款和集齐：星光和雪花从两边飘下来，让开中间的字 */
