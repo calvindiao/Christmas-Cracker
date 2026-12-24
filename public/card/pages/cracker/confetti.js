@@ -42,7 +42,7 @@ function soft(rgb, core) {
 export function makeConfetti(cv, cfg) {
   const c = cv.getContext('2d'), kit = [];
   for (let i = 0; i < cfg.count; i++) {
-    const src = cfg.crayons[i], size = src ? (src.includes('star') ? R(44, 54) : R(24, 36)) : i % 7 === 0 ? R(36, 46) : R(17, 31);    // 几片离得近的大一些
+    const src = cfg.crayons[i], size = src ? (src.includes('star') ? R(44, 54) : R(24, 36)) : i % 5 === 0 ? R(36, 50) : R(17, 31);    // 几片离得近的大一些
     if (src) { const img = new Image(); img.src = src; kit.push({ star: true, glow: src.includes('star'), size, faces: [img, img] }); }
     else kit.push({ star: false, size, faces: sprite(cfg.colors[i % cfg.colors.length], size) });
   }

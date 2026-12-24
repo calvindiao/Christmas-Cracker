@@ -158,7 +158,7 @@ function crack(side) {
   const cx = b.left - o.left + b.width / 2, cy = b.top - o.top + b.height * .405;
   const p = Math.max(0, x), from = { x: dir * 9 * p, r: tilt * p, sx: .14 * p, sy: .06 * p };
   cancelAnimationFrame(raf); raf = 0; x = v = 0; el.pull.style.transform = '';
-  el.full.style.opacity = 0; el.seam.style.opacity = 0; el.left.style.opacity = el.right.style.opacity = 1;
+  el.full.style.opacity = 0; el.seam.style.opacity = 0; if (!ctx.reduced) play(el.seam, [{ opacity: 1 }, { opacity: 1, offset: .35 }, { opacity: 0 }], { duration: 120, fill: 'none' }); el.left.style.opacity = el.right.style.opacity = 1;
 
   if (ctx.reduced) {
     for (const [n, s] of [[el.left, -1], [el.right, 1]]) play(n, [{ opacity: 1, transform: `translateX(${s * 10}px)` }, { opacity: 0, transform: `translateX(${s * 10}px)` }], { duration: 500, delay: 250 });
@@ -170,9 +170,9 @@ function crack(side) {
     for (const n of el.lit) play(n, [{ opacity: .85 }, { opacity: .7, offset: .3 }, { opacity: 0 }], { duration: 380 });
     el.star.style.transform = `translate(${cx}px,${cy}px)`;
     // 黄色叠在蓝天上淡出会发灰，所以底下垫一团奶白的柔光（和背景里的大星芒一样），黄的先在白光上化掉，白光再慢慢散
-    play(el.flash, [{ opacity: 1, transform: 'scale(.3) rotate(-10deg)', easing: 'cubic-bezier(.1,.7,.3,1)' }, { opacity: 1, transform: 'scale(.86) rotate(-2deg)', offset: .3 }, { opacity: 1, transform: 'scale(.92) rotate(0deg)', offset: .6 }, { opacity: 0, transform: 'scale(.97) rotate(1deg)' }], { duration: 290 });
+    play(el.flash, [{ opacity: 1, transform: 'scale(.3) rotate(-10deg)', easing: 'cubic-bezier(.1,.7,.3,1)' }, { opacity: 1, transform: 'scale(.86) rotate(-2deg)', offset: .3 }, { opacity: .9, transform: 'scale(.92) rotate(0deg)', offset: .58 }, { opacity: 0, transform: 'scale(.97) rotate(1deg)' }], { duration: 270 });
     play(el.rays, [{ opacity: 0, transform: 'scale(.9)' }, { opacity: 1, transform: 'scale(.94)', offset: .2, easing: 'cubic-bezier(.15,.6,.4,1)' }, { opacity: .9, transform: 'scale(1.1) rotate(2deg)', offset: .6 }, { opacity: 0, transform: 'scale(1.16) rotate(3deg)' }], { duration: 270, delay: 150 });
-    play(el.halo, [{ opacity: .9, transform: 'scale(.35)', easing: 'ease-out' }, { opacity: 1, transform: 'scale(.9)', offset: .2 }, { opacity: 1, transform: 'scale(1)', offset: .4, easing: 'ease-in-out' }, { opacity: 0, transform: 'scale(1.22)' }], { duration: 500 });
+    play(el.halo, [{ opacity: .9, transform: 'scale(.35)', easing: 'ease-out' }, { opacity: 1, transform: 'scale(.9)', offset: .2 }, { opacity: 1, transform: 'scale(1)', offset: .42, easing: 'ease-in' }, { opacity: .8, transform: 'scale(.82)', offset: .7, easing: 'ease-out' }, { opacity: 0, transform: 'scale(.42)' }], { duration: 440 });
     toss(cx, cy);
     play(el.scene, [0, -4, 5, -3, 2, -1, 0].map((d, i) => ({ transform: `translate3d(${d * (i % 2 ? 1 : .6)}px,${d * .7}px,0)` })), { duration: 240, fill: 'none' });
     paper().burst(cx, cy);
@@ -184,10 +184,12 @@ function crack(side) {
 }
 /** 纸皇冠从爆开的地方抛起来，左右晃着落到松枝上 */
 function toss(cx, cy) {
-  const c = el.crown.getBoundingClientRect(), o = root.getBoundingClientRect(), h = Math.min(92, o.height * .108), w = c.width;
+  const c = el.crown.getBoundingClientRect(), o = root.getBoundingClientRect(), w = c.width;
+  // 最高只飞到标题下面，不碰字
+  const t = el.title.getBoundingClientRect(), h = Math.max(8, Math.min(92, c.top - (t.bottom - parseFloat(getComputedStyle(el.title).fontSize) * .3) - w * .13));
   const dx = cx - (c.left - o.left + w / 2), dy = cy - (c.top - o.top + c.height / 2);
   const at = (ms, px, py, r, s, opacity, easing = 'ease-in-out') => ({ offset: ms / 1060, opacity, easing, transform: `translate(${px.toFixed(1)}px,${py.toFixed(1)}px) rotate(${r}deg) scale(${s})` });
-  play(el.crown, [at(0, dx, dy, -50, .3, 0), at(50, dx, dy - h * .25, -40, .5, 1, 'cubic-bezier(.1,.6,.4,1)'), at(350, w * .16, -h, 20, 1, 1), at(590, -w * .16, -h * .56, -30, 1, 1), at(800, w * .06, -h * .1, 6, 1, 1, 'ease-in'),
+  play(el.crown, [at(0, dx, dy, -50, .3, 0), at(50, dx, dy - h * .25, -40, .5, 1, 'cubic-bezier(.1,.6,.4,1)'), at(350, w * .16, -h, 11, 1, 1), at(590, -w * .16, -h * .5, -20, 1, 1), at(800, w * .06, -h * .1, 6, 1, 1, 'ease-in'),
     at(880, 0, 3, -9, 1, 1, 'ease-out'), at(960, 0, -5, -2, 1, 1), at(1060, 0, 0, -5, 1, 1)], { duration: 1060, delay: 40 });
 }
 /** 点一下皇冠，它歪一歪 */
@@ -196,9 +198,9 @@ function wobble() { if (state === 'popped' && !ctx.reduced) play(el.crown, [-5, 
 /* ---------- 冷笑话纸条 ---------- */
 function tell(j) { el.q.innerHTML = T.jokes[j][0].split(/(?<=，)/).map(s => `<span>${s}</span>`).join(''); el.a.textContent = T.jokes[j][1]; }
 let punchT = 0, tapAt = 0;
-function punch() {                                 // 揭晓答案，抬头换成“还有一则”
+function punch() {                                 // 揭晓答案，过一会儿纸条底部说还有一则
   clearTimeout(punchT); root.classList.add('punch');
-  punchT = later(() => { el.slip.classList.add('swap'); punchT = later(() => { el.head.textContent = deck.length ? T.slipMore : T.slipEnd; el.head.classList.toggle('more', !!deck.length); el.slip.classList.remove('swap'); }, 200); }, CFG.slipMoreMs);
+  punchT = later(() => { el.more.textContent = deck.length ? T.slipMore : T.slipEnd; el.slip.classList.add('again'); }, CFG.slipMoreMs);
 }
 /** 点纸条：答案还没出就先揭晓，出了就换下一则 */
 function tapSlip() {
@@ -207,9 +209,11 @@ function tapSlip() {
   if (!root.classList.contains('punch')) return punch();
   if (!deck.length) return flip([0, -5, 4, -2, 0].map(d => ({ transform: `translateX(${d}px)` })));
   flip([{ transform: 'none', easing: 'ease-in' }, { transform: 'translateY(10px) rotate(3deg) scale(.95,.86)', offset: .3, easing: 'cubic-bezier(.2,1.3,.4,1)' }, { transform: 'none' }]);
-  clearTimeout(punchT); el.slip.classList.remove('swap');
-  later(() => { root.classList.remove('punch'); el.head.textContent = T.slipHead; el.head.classList.remove('more'); tell(lastJoke = deck.shift()); punchT = later(punch, 1500); }, 126);
+  clearTimeout(punchT);
+  later(() => { root.classList.remove('punch'); el.slip.classList.remove('again'); el.head.textContent = T.slipAgain; tell(lastJoke = deck.shift()); punchT = later(punch, 1500); }, 126);
 }
+/** 点姜饼小人：缩回去，再探出来 */
+function duck() { if (root.classList.contains('punch') && !ctx.reduced) play(el.ginger, [{ transform: 'rotate(15deg)', easing: 'ease-in' }, { transform: 'translate(-12px,50px) rotate(4deg)', offset: .3 }, { transform: 'translate(-12px,50px) rotate(4deg)', offset: .5, easing: 'cubic-bezier(.3,1.5,.5,1)' }, { transform: 'rotate(15deg)' }], { duration: 900, fill: 'none' }); }
 
 const paper = () => (confetti ||= makeConfetti(el.canvas, CFG.confetti));
 
@@ -275,18 +279,18 @@ export default {
             </div>
           </div>
           <div class="reveal" aria-live="polite">
-            <div class="crest"><i class="sprig l">${img(A.sprig)}</i><i class="sprig r">${img(A.sprig)}</i>${img(A.star, 'twinkle a')}${img(A.star, 'twinkle b')}<span class="crown">${img(A.crown)}</span></div>
+            <div class="crest"><i class="sprig l">${img(A.sprig)}</i><i class="sprig r">${img(A.sprig)}</i>${img(A.holly, 'sprig berries')}${img(A.star, 'twinkle a')}${img(A.star, 'twinkle b')}<span class="crown">${img(A.crown)}</span></div>
             <p class="line">${T.popped}</p>
             <button class="btn" type="button">${T.button}<svg class="go" viewBox="0 0 28 16" aria-hidden="true"><path d="M2 8.6c7-.9 14-1 22.5-.5M18.5 2.5c1.8 2.3 3.8 4.2 6.5 5.6-2.7 1.3-4.8 3-6.7 5.5"/></svg></button>
-            <div class="gift">${img(A.ginger, 'ginger')}<button class="slip" type="button"><span class="head"></span><span class="q"></span><span class="a"></span></button></div>
+            <div class="gift">${img(A.ginger, 'ginger')}<button class="slip" type="button"><span class="head"></span><span class="q"></span><span class="a"></span><span class="more"></span></button></div>
           </div>
         </div>
-      </div>
-      <canvas class="confetti" aria-hidden="true"></canvas>`;
+        <canvas class="confetti" aria-hidden="true"></canvas>
+      </div>`;
     const $ = s => root.querySelector(s), halves = root.querySelectorAll('.half');
     el = { scene: $('.scene'), play: $('.play'), zone: $('.zone'), cracker: $('.cracker'), pull: $('.pull'), full: $('.full'), left: halves[0], right: halves[1], seam: $('.seam'), arrows: $('.arrows'),
       arrL: $('.arrows .l'), arrR: $('.arrows .r'), lit: [...root.querySelectorAll('.lit')], crest: $('.crest'), line: $('.line'),
-      hint: $('.hint'), hintText: $('.hint .t'), reveal: $('.reveal'), next: $('.reveal .btn'), q: $('.slip .q'), a: $('.slip .a'), star: $('.star'), flash: $('.flash'), rays: $('.rays'), crown: $('.crown'), slip: $('.slip'), head: $('.slip .head'), halo: $('.halo'), canvas: $('.confetti') };
+      hint: $('.hint'), hintText: $('.hint .t'), reveal: $('.reveal'), next: $('.reveal .btn'), q: $('.slip .q'), a: $('.slip .a'), star: $('.star'), flash: $('.flash'), rays: $('.rays'), crown: $('.crown'), slip: $('.slip'), head: $('.slip .head'), more: $('.slip .more'), ginger: $('.ginger'), title: $('.title'), halo: $('.halo'), canvas: $('.confetti') };
     root.style.setProperty('--ck-label', `url("${new URL(A.label, document.baseURI)}")`);
     root.style.setProperty('--ck-night', `url("${new URL(A.night, document.baseURI)}")`);
     root.style.setProperty('--ck-grain', `url("${new URL(A.grain, document.baseURI)}")`);
@@ -298,7 +302,7 @@ export default {
     for (const t of ['contextmenu', 'gesturestart']) root.addEventListener(t, e => e.preventDefault());
     el.cracker.addEventListener('click', e => { if (moved || state !== 'idle') return; byKey = e.detail === 0; charge(); });   // 键盘和读屏软件走这里
     el.hint.addEventListener('click', e => { if (moved || state !== 'idle') return; byKey = e.detail === 0; charge(); });
-    el.slip.addEventListener('click', tapSlip); el.crown.addEventListener('click', wobble);
+    el.slip.addEventListener('click', tapSlip); el.crown.addEventListener('click', wobble); el.ginger.addEventListener('click', duck);
     el.next.addEventListener('click', leaveNext);
     loadHalves();
     (window.requestIdleCallback || (f => setTimeout(f, 300)))(() => paper());
@@ -323,7 +327,7 @@ export default {
     timers.forEach(clearTimeout); timers = []; anims.forEach(a => a.cancel()); anims = [];
     cancelAnimationFrame(raf); raf = 0; x = v = target = dir = tilt = 0; held = moved = false; hits = []; latePop = 0; pts.clear(); confetti?.stop();
     root.classList.remove('popped', 'revealed', 'ready', 'punch'); byKey = left = false; el.reveal.inert = true; el.play.inert = false;
-    el.hint.disabled = false; el.next.disabled = true; el.slip.classList.remove('swap'); el.head.classList.remove('more'); el.head.textContent = T.slipHead; el.hint.classList.remove('nag'); el.hintText.textContent = T.hint;
+    el.hint.disabled = false; el.next.disabled = true; el.slip.classList.remove('again'); el.more.textContent = T.slipMore; el.head.textContent = T.slipHead; el.hint.classList.remove('nag'); el.hintText.textContent = T.hint;
     el.pull.style.transform = ''; el.full.style.opacity = ''; el.left.style.opacity = el.right.style.opacity = ''; el.seam.style.opacity = 0; el.arrows.style.opacity = '';
   },
 
