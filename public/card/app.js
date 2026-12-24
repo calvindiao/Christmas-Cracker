@@ -4,10 +4,13 @@ import { startSnow } from './snow.js';
 import { startMusic } from './music.js';
 import { save } from './save.js';
 import { codeOf, decode, headline } from './sign.js';
+import { looking, mayOpen } from './seat.js';
+import { showClosed } from './closed.js';
 
 // 链接里带着署名就用链接里的
-const signed = decode(codeOf(location));
-if (signed.from || signed.to) Object.assign(CARD, signed);
+const code = codeOf(location), signed = decode(code);
+if (signed.from || signed.to) Object.assign(CARD, { from: signed.from, to: signed.to });
+CARD.id = signed.id || code; CARD.owner = looking(code);   // 收卡人的标识；寄卡的人从写署名的页面点「先看一眼」进来时 owner 为真
 if (CARD.from || CARD.to) {
   document.title = headline(CARD);
   document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: new URL('./fonts/names.css', import.meta.url).href }));   // 名字里的字可能不在裁剪过的字体里
@@ -17,6 +20,10 @@ const $ = s => document.querySelector(s), stage = $('#stage'), host = $('#pages'
 const N = CARD.pages.length, clamp = i => Math.max(0, Math.min(N - 1, i));
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const pages = CARD.pages.map(name => ({ name, el: null, mod: null, ready: null }));
+// 防转发：专属链接先问一声是不是已经被别人拉响过
+const guarded = !!signed.id && !CARD.owner;
+let closed = false;
+function close() { if (closed) return; closed = true; host.replaceChildren(); dots.style.display = 'none'; stage.dataset.page = 'closed'; showClosed(host, CARD); }
 let cur = -1, seen = 0, busy = false, queued = null, lockT = 0;
 
 /** 交给每一页的工具 */
@@ -29,6 +36,8 @@ const ctx = {
   /** 静默预加载图片，失败也不报错 */
   preload: urls => Promise.all(urls.map(u => new Promise(ok => { const i = new Image(); i.onload = i.onerror = ok; i.src = u; }))),
   save,
+  /** 拉炮拉响了：专属链接从这一刻起归这个人 */
+  opened: () => { if (guarded) mayOpen(signed.id, true).then(ok => ok || close()); },
 };
 
 function load(i) {
@@ -44,11 +53,12 @@ function load(i) {
 }
 
 async function go(i, fromHistory = false) {
-  i = clamp(i); if (i === cur) return;
+  i = clamp(i); if (i === cur || closed) return;
   if (busy) { queued = [i, fromHistory]; return; }
   busy = true; clearTimeout(lockT); host.style.pointerEvents = 'none';   // 连点不会落到刚翻出来的下一页上
   try {
     await load(i);
+    if (closed) return;
     if (queued?.[1]) return;   // 加载途中用户按了后退：以浏览器历史为准，这次翻页作废
     const a = pages[cur], b = pages[i];
     if (a) { a.el.classList.remove('on'); a.el.classList.add('gone'); a.el.inert = true; a.mod.leave?.(); }
@@ -105,4 +115,8 @@ if (!reduced && CARD.snow) startSnow($('#snow'), CARD.snow);
 // 开发时可以用 #3 直接打开第 3 页
 const start = clamp((parseInt(location.hash.slice(1), 10) || 1) - 1);
 window.__card = { go: i => go(i), ctx, pages, get current() { return cur; } };
-go(start);
+if (guarded) {
+  load(start).catch(() => {});
+  const ask = mayOpen(signed.id).then(ok => ok || close());
+  Promise.race([ask, new Promise(ok => setTimeout(ok, 1500))]).then(() => go(start));   // 网络慢就先开门，回话到了再说
+} else go(start);

@@ -9,17 +9,21 @@ export const gap = s => (/[!-~\u00c0-\u024f]$/.test(s) ? ' ' : '');
 export function clean(s) {
   return cut(String(s ?? '').normalize('NFC').replace(/[\p{Cc}\p{Zl}\p{Zp}\u202a-\u202e\u2066-\u2069]/gu, ' ').replace(/\s+/g, ' ').trim()).trim();
 }
-export function encode({ from, to } = {}) {
-  const text = [clean(from), clean(to)].join('\n').trimEnd(); if (!text) return '';
+/** 专属号：有它的链接只认第一个拉响拉炮的人（见 api/seat.js），没有的谁都能看 */
+export const isSeat = id => typeof id === 'string' && /^[\w-]{12}$/.test(id);
+/** 「先看一眼」用的号：只在写署名的那个标签页里打得开，被复制走也没用 */
+export const PEEK = 'just-looking';
+export function encode({ from, to, id } = {}) {
+  const text = [clean(from), clean(to), id || ''].join('\n').trimEnd(); if (!text) return '';
   return btoa(String.fromCharCode(...new TextEncoder().encode(text))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 export function decode(code) {
   try {
     if (!code || code.length > 200) throw 0;
     const bin = atob(code.replace(/-/g, '+').replace(/_/g, '/'));
-    const [from, to] = new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(bin, c => c.charCodeAt(0))).split('\n');
-    return { from: clean(from), to: clean(to) };
-  } catch { return { from: '', to: '' }; }
+    const [from, to, id] = new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(bin, c => c.charCodeAt(0))).split('\n');
+    return { from: clean(from), to: clean(to), id: isSeat(id) ? id : '' };
+  } catch { return { from: '', to: '', id: '' }; }
 }
 export function codeOf({ pathname, search }) {
   return pathname.match(/\/c\/([\w-]+)\/?$/)?.[1] || new URLSearchParams(search).get('c') || '';

@@ -1,0 +1,19 @@
+/* 拉炮已经被别人拉响过时看到的一页 */
+.page.closed{display:flex;flex-direction:column;align-items:center;gap:clamp(8px,1.8cqh,18px);background:url(../assets/cracker-night.webp) center/cover;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 20px);overflow:hidden auto}
+.closed>*{flex:none;margin:0}
+.closed .sub{margin-top:-.3em}
+.closed .burst{position:relative;width:calc(100% + 40px);max-width:420px;overflow-x:clip;height:min(21cqh,180px);margin:1cqh -20px}
+.closed .burst img{position:absolute}
+.closed .rays{left:50%;top:50%;width:min(46%,24cqh);transform:translate(-50%,-50%);opacity:.75}
+.closed .l,.closed .r{width:86%;top:50%;filter:drop-shadow(0 8px 10px #0c1f4980)}
+.closed .l{left:-9%;transform:translateY(-46%) rotate(-13deg)}
+.closed .r{right:-9%;transform:translateY(-46%) rotate(13deg)}
+.closed .paper{width:100%;max-width:360px;padding:20px 24px 22px;background:url(../assets/cracker-label.webp) center/100% 100% no-repeat;color:var(--ink);text-align:center;text-wrap:balance;filter:drop-shadow(0 5px 8px #0c1f4959)}
+.closed .paper p{margin:0}.closed .paper span{display:inline-block}.closed .wish{margin-top:.35em!important;font-weight:700;color:var(--red-deep)}
+.closed .joke{display:block;max-width:330px;padding:16px 26px 18px;border:0;background:url(../assets/cracker-slip.webp) center/100% 100% no-repeat;color:var(--ink);font:inherit;text-align:center;text-wrap:balance;cursor:pointer;transform:rotate(-1.5deg)}
+.closed .joke>*{display:block}.closed .joke small{font-size:15px;color:#7d4632}
+.closed .joke .a{margin-top:.15em;font-weight:700;color:var(--red-deep)}
+.closed .again{max-width:320px;margin-top:auto;font-size:14px;line-height:1.5;text-align:center;text-wrap:balance;opacity:.85;text-shadow:0 1px 6px #0c1f49}
+@container (max-height:670px){.page.closed{padding-top:calc(var(--bar) + 44px);gap:7px}.closed .burst{height:16cqh;margin:0 -20px}.closed .paper{padding:14px 22px 16px;line-height:1.45}.closed .joke{padding:10px 24px 12px;line-height:1.45}}
+@media(prefers-reduced-motion:no-preference){.closed.on .l{animation:cl-l .7s .25s var(--spring) backwards}.closed.on .r{animation:cl-r .7s .25s var(--spring) backwards}.closed.on .rays{animation:cl-s .8s .2s var(--ease) backwards}
+  @keyframes cl-l{from{transform:translate(9%,-46%)}}@keyframes cl-r{from{transform:translate(-9%,-46%)}}@keyframes cl-s{from{opacity:0;transform:translate(-50%,-50%) scale(.3)}}}

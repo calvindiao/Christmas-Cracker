@@ -18,10 +18,15 @@
     <h1 class="title">给贺卡署个名</h1>
     <form class="paper" autocomplete="off">
       <label>谁寄的<input id="from" name="from" placeholder="你的名字" enterkeyhint="done"></label>
-      <label>寄给谁<input id="to" name="to" placeholder="可以不填，一条链接发给所有人" enterkeyhint="done"></label>
+      <label>寄给谁<input id="to" name="to" placeholder="朋友的名字，可以不填" enterkeyhint="done"></label>
+      <fieldset><legend>怎么发</legend>
+        <label><input type="radio" name="mode" value="one" checked><span>发给一个人</span></label>
+        <label><input type="radio" name="mode" value="all"><span>发到群里</span></label>
+      </fieldset>
+      <p class="rule"></p>
     </form>
     <p class="cap">朋友在聊天里会看到</p>
-    <a class="bubble" target="_blank" rel="noopener"><img src="./assets/share.jpg" alt=""><b></b><small></small></a>
+    <a class="bubble"><img src="./assets/share.jpg" alt=""><b></b><small></small><em>先看一眼，不算拆开</em></a>
     <div class="row"><button class="btn" id="go" type="button">发给朋友</button><button class="btn soft" id="copy" type="button">复制链接</button></div>
     <button class="btn soft wide" id="pic" type="button">存成带二维码的图</button>
     <p class="tip">微信里直接粘贴链接可能只显示文字，<br>发这张图最稳，朋友长按就能打开</p>

@@ -30,7 +30,8 @@ python3 -m http.server 8000 -d public
 ## 圣诞贺卡
 
 - `public/index.html` 是四页互动贺卡，`public/send.html`（网址 `/send`）是写署名的页面。
-- 寄的人打开 `/send` 填自己的名字，得到自己的链接 `/c/…`。名字只写在链接里，没有数据库，几个人用都行。
+- 寄的人打开 `/send` 填自己的名字，得到自己的链接 `/c/…`。名字只写在链接里，几个人用都行。
+- 「发给一个人」的链接只认第一个拉响拉炮的人，转发给别人会看到一页「拉炮已经响过啦」；「发到群里」和旧链接谁都能看。规则和认人的办法写在 `api/seat.js` 开头，记录放在 Vercel Blob 私有仓库 `christmas-card-seats`，只存加密摘要。
 - 链接发到聊天里会显示成带图的小卡片，标题是「某某给你寄来一份圣诞惊喜」。这一步要在服务器上改网页标题，由 `api/card.js` 完成，放在 Vercel 上直接能用（配置在 `vercel.json`）。
 - 改了文案跑 `python3 tools/fonts.py`，换了背景或拉炮跑 `node tools/share.cjs` 重做分享图。首页的手写标题是 `tools/title.svg`，换颜色跑 `node tools/title.cjs`。
 
