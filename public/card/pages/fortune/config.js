@@ -53,8 +53,8 @@ export const CONFIG = {
     noteFrom: name => `${name}托姜饼人带来一张纸条，点一下放大看`,
     noteLands: '姜饼人带来一张纸条，点一下放大看',
     // 纸条写完以后，雪地上轮流出现的话
-    reply: name => `看完啦，去回${name}一句吧`,
-    replyAny: '看完啦，去跟寄卡的人说一声吧',
+    reply: name => `回到聊天里，跟${name}说一声吧`,
+    replyAny: '回到聊天里，跟寄卡的人说一声吧',
     keptOne: '你的好运在雪地上，点开还能再看',
     keptTwo: '两颗好运都在雪地上，点开还能再看',
     knobDone: '旋钮，你的好运已经在雪地上了',                  // 读屏用
