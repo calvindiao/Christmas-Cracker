@@ -4,25 +4,31 @@ const url = f => new URL(A + f, import.meta.url).href;
 
 export const CONFIG = {
   force: '',               // 固定抽到某一张，测试用，例如 'koi'；留空就是随机
-  autoOpenAfter: 2.6,      // 扭蛋滚到中间后，几秒没点就自己打开；0 表示一定要点
+  autoOpenAfter: 4.5,      // 扭蛋跳到眼前后，几秒没点就自己打开；0 表示一定要点
+  autoOpenAgain: 3,        // 第二次起等得短一点
   againAutoTurn: true,     // 点「再扭一颗」后旋钮自动转；false 表示让用户自己再转一次
   dragToTurn: 120,         // 拖着旋钮转多少度就算扭成功
   quipEvery: 5.2,          // 机器下面那句话几秒换一句
 
   text: {
     title: '扭一颗幸运签',
-    sub: '不用投币，许个愿就能转',
+    sub: '不用投币，许个愿，转一下旋钮',
     knob: '转动旋钮，扭出一颗幸运扭蛋',                        // 读屏用
+    hint: '往下看，转一转中间那个旋钮',                        // 点到机器别的地方
+    knob2: '别敲我啦，拧下面那个旋钮',                         // 一直敲玻璃
     more: '再多转一点点，它快出来了',                          // 旋钮没转够就松手
     turning: '咔嗒、咔嗒，好运正在排队',
     dropping: '有一颗自己举手了',
     egg: '就是它，点一下打开',
-    opened: '今晚的好运，归你了',
-    openedRare: '哇，扭到隐藏款了！',
+    opened: '今晚的好运归你了',
+    openedRare: '扭到隐藏款了',
     save: '保存这张签',
     again: '再扭一颗',
     restart: '从头再玩',
-    saved: '收好了，今年的好运归你',
+    saved: '收好了，新一年的好运归你',
+    savedBtn: '已收好',
+    count: (n, all) => `已扭到 ${n}/${all}`,
+    countAll: '8 张好运集齐了',
     declined: '没关系，想存的时候再点一次',
     manual: '长按图片，存进相册',
     manualClose: '存好了',
@@ -31,9 +37,9 @@ export const CONFIG = {
   // 机器下面轮流出现的话
   quips: [
     '圣诞老人刚来补过货，里面全是好消息',
-    '先在心里许个愿，再去拧那个小旋钮',
     '敲敲玻璃，好运会醒得快一点',
-    '手气这种事，今晚归你管',
+    '转旋钮的时候笑一下，签会更甜',
+    '手气这种事，转了才知道',
   ],
   // 敲玻璃时随机说一句
   knocks: ['别敲啦，里面的好运要晕了', '它们在里面换了个座位', '听见了听见了，正在挑最好的一颗'],
@@ -42,7 +48,7 @@ export const CONFIG = {
 
   // 8 张签：图、读屏文字、签下面的一句话。capsule 指定扭蛋颜色，不写就随机
   signs: [
-    { id: 'best-luck', name: '上上签', say: '备忘录里攒了很久的计划，今年一个个爽快打钩！想到就放手去干，顺风顺水带火花，件件都有响亮回音！', quip: '手气这么好，备忘录今晚就能开始打钩' },
+    { id: 'best-luck', name: '上上签', say: '备忘录里攒了很久的计划，今年一个个爽快打钩！想到就放手去干，顺风顺水带火花，件件都有响亮回音！', quip: '备忘录先放着，明年它自己会打钩' },
     { id: 'breakthrough', name: '破局签', say: '卡住的难题，在散步吹风、或吃顿热饭的功夫突然就通了。新念头冒出来别犹豫，大胆去试，准有惊喜！', quip: '卡住的事先放着，去吃顿热的再说' },
     { id: 'easter-egg', name: '彩蛋签', say: '恭喜扭到隐藏惊喜！快把这张签截图发我，咖啡、奶茶或者一顿热乎夜宵，随时找我请客兑现！', quip: '这张最值钱，先存好，凭签兑现', rare: true, capsule: 'white' },
     { id: 'freedom', name: '自在签', say: '想热闹就约上好友笑到深夜，想独处就窝进沙发追剧听歌。把不喜欢的日程通通划掉，怎么开心怎么来，新的一年，你说了算！', quip: '新年第一条规矩：你开心最大' },
@@ -55,7 +61,7 @@ export const CONFIG = {
   // 保存下来的签卡（1080×1920）
   poster: {
     title: '圣诞幸运签',
-    foot: '2026 圣诞扭蛋机',
+    foot: '圣诞快乐，2026',
     to: name => `送给 ${name}`,
     from: name => `来自 ${name}`,
     file: name => `圣诞幸运签-${name}.png`,
@@ -64,8 +70,8 @@ export const CONFIG = {
 
   img: {
     machine: url('machine.webp'), glass: url('glass.webp'), knob: url('knob.webp'), flap: url('flap.webp'), turn: url('turn.webp'),
-    balls: url('balls.webp'), snow: url('snow.webp'), burst: url('burst.webp'), leak: url('leak.webp'), ground: url('ground.webp'),
-    back: url('sign-back.webp'), signShadow: url('sign-shadow.webp'),
+    balls: url('balls.webp'), snowFar: url('snow-far.webp'), snowNear: url('snow-near.webp'), foot: url('foot.webp'), burst: url('burst.webp'), leak: url('leak.webp'), ground: url('ground.webp'),
+    back: url('sign-back.webp'), crease: url('sign-crease.webp'), signShadow: url('sign-shadow.webp'),
     capsule: c => url(`capsule-${c}.webp`), sign: id => url(`sign-${id}.webp`),
   },
 };

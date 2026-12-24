@@ -67,8 +67,8 @@ export function createJar(canvas, sheet, onHit) {
     for (const b of balls) { if (b.out) continue; const k = b.touch ? 0.988 : 0.9995; b.vx *= k; b.vy *= k; b.va *= b.touch ? 0.97 : 0.999; b.a += b.va * h; }
   }
 
-  function step(dt) {
-    if (out) moveOut(dt);
+  function step(dt, pace = 1) {
+    if (out) moveOut(dt * pace);
     if (still > 0.5 && stir < 0.01 && !out) return;
     acc = Math.min(acc + dt, 0.05); let top = 0;
     while (acc >= H) { sub(H); acc -= H; }

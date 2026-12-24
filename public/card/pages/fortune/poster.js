@@ -9,8 +9,8 @@ export async function makePoster(C, sign, names) {
     document.fonts?.load(`90px ${title}`, P.title).catch(() => {}), document.fonts?.load(`40px ${text}`, sign.quip + P.foot + to + from).catch(() => {})]);
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d'); c.imageSmoothingQuality = 'high';
   c.drawImage(bg, 0, 0, W, H);
-  const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#0c1f49b3'); g.addColorStop(0.25, '#0c1f4959'); g.addColorStop(0.75, '#0c1f4966'); g.addColorStop(1, '#0c1f49cc'); c.fillStyle = g; c.fillRect(0, 0, W, H);
-  c.globalAlpha = 0.6; c.drawImage(burst, W / 2 - 760, 960 - 760, 1520, 1520); c.globalAlpha = 1;
+  const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#0c1f49b3'); g.addColorStop(0.25, '#0c1f4959'); g.addColorStop(0.72, '#0c1f4966'); g.addColorStop(0.86, '#0c1f49d9'); g.addColorStop(1, '#0c1f49e6'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+  c.globalAlpha = 0.36; c.drawImage(burst, W / 2 - 760, 960 - 760, 1520, 1520); c.globalAlpha = 1;
   const cw = 860, ch = cw * 1026 / 740, x = (W - cw) / 2, y = 960 - ch / 2 + 10;
   c.drawImage(shadow, x - cw * 0.081, y - ch * 0.036, cw * 1.162, cw * 1.162 * shadow.height / shadow.width); c.drawImage(card, x, y, cw, ch);
   const line = (s, py, font, color = '#fff6e6') => { c.font = font; c.fillStyle = color; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.shadowColor = '#0c1f49'; c.shadowBlur = 18; let f = parseInt(font); while (c.measureText(s).width > W - 120 && f > 24) { f -= 2; c.font = font.replace(/\d+px/, f + 'px'); } c.fillText(s, W / 2, py); };

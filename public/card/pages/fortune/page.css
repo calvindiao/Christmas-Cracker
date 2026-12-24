@@ -3,9 +3,11 @@
 .p-fortune img{display:block;-webkit-user-drag:none;pointer-events:none}
 .p-fortune .head{position:relative;z-index:1;transition:opacity .35s,transform .5s var(--ease)}
 .p-fortune .sub{margin-top:.3em}
+.p-fortune .seg{display:inline-block}
 /* 机器 */
-.p-fortune .rig{position:relative;flex:none;width:var(--mw);height:var(--mh);margin:auto 0;z-index:1}
-.p-fortune .snow{position:absolute;z-index:0;left:0;width:100%;height:auto;bottom:0;transform-origin:50% 0}
+.p-fortune .rig{position:relative;flex:none;width:var(--mw);height:var(--mh);margin:auto 0 0;z-index:1}
+.p-fortune .snow{position:absolute;left:0;width:100%}.p-fortune .snow.far{z-index:0}.p-fortune .snow.near{z-index:1}
+.p-fortune .foot{position:absolute;left:-6%;bottom:-2.6%;width:112%;height:7%}
 .p-fortune .machine{position:absolute;inset:0;transform-origin:50% 100%;will-change:transform}
 .p-fortune .machine>*{position:absolute}
 .p-fortune .body,.p-fortune .glass{inset:0;width:100%;height:100%}
@@ -16,57 +18,77 @@
 .p-fortune .idle .turn{opacity:1;animation:f-turn 1.9s ease-in-out infinite}
 @keyframes f-turn{0%,100%{transform:rotate(-13deg) scale(.98)}55%{transform:rotate(15deg) scale(1.03)}}
 .p-fortune .knob{left:37.07%;top:75.18%;width:24.35%;aspect-ratio:1;will-change:transform}
-.p-fortune .idle .knob{animation:f-nudge 3.8s ease-in-out infinite}
+.p-fortune .idle .knob{animation:f-nudge 3.8s ease-in-out infinite}.p-fortune .idle.hey .knob{animation:f-hey .8s ease-in-out}
+@keyframes f-hey{15%{transform:rotate(-24deg) scale(1.07)}40%{transform:rotate(30deg) scale(1.1)}62%{transform:rotate(-14deg) scale(1.06)}82%{transform:rotate(9deg)}}
 @keyframes f-nudge{0%,62%,100%{transform:rotate(0)}70%{transform:rotate(17deg)}76%{transform:rotate(-5deg)}82%{transform:rotate(11deg)}89%{transform:rotate(0)}}
 .p-fortune .hit{border:0;padding:0;background:none;cursor:grab;touch-action:none;-webkit-touch-callout:none}
 .p-fortune .hit:active{cursor:grabbing}
 .p-fortune .hit.grip{left:32%;top:70.6%;width:34%;height:23.2%;border-radius:12%}
 .p-fortune .hit.tap{left:4%;top:10%;width:92%;height:57%;border-radius:22%;cursor:pointer;touch-action:manipulation}
 .p-fortune .hit.tap:focus-visible{outline-offset:-6px}
-.p-fortune .word{position:absolute;z-index:4;left:0;top:0;font:400 30px/1 var(--title);color:var(--butter);text-shadow:0 2px 0 #8f2620,0 0 10px #0c1f49cc;letter-spacing:-.06em;white-space:nowrap;pointer-events:none;animation:f-word .95s var(--ease) both}
+.p-fortune .word{position:absolute;z-index:4;left:0;top:0;font:400 30px/1 var(--title);color:var(--butter);text-shadow:-2px -2px 0 #7a1f1a,2px -2px 0 #7a1f1a,-2px 2px 0 #7a1f1a,2px 2px 0 #7a1f1a,0 -3px 0 #7a1f1a,3px 0 0 #7a1f1a,-3px 0 0 #7a1f1a,0 4px 0 #7a1f1a,0 5px 12px #0c1f49b3;letter-spacing:-.04em;white-space:nowrap;pointer-events:none;animation:f-word .95s var(--ease) both}
 @keyframes f-word{0%{opacity:0;transform:var(--at) translate(-50%,-30%) rotate(var(--r)) scale(.5)}22%{opacity:1;transform:var(--at) translate(-50%,-70%) rotate(var(--r)) scale(1.12)}60%{opacity:1}100%{opacity:0;transform:var(--at) translate(-50%,-150%) rotate(var(--r)) scale(1)}}
-.p-fortune .quip{position:relative;z-index:1;display:grid;place-items:center;flex:none;width:100%;height:82px;margin:0;padding-top:26px;text-align:center;text-shadow:0 1px 3px #0c1f49,0 0 14px #0c1f49}
-.p-fortune .quip span{grid-area:1/1;font-size:16px;line-height:1.5;text-wrap:balance;transition:opacity .45s,transform .6s var(--ease)}
-.p-fortune .quip .off{opacity:0;transform:translateY(8px)}
+.p-fortune .quip{position:relative;z-index:1;display:grid;place-items:center;flex:none;width:100%;height:82px;margin:0 0 auto;padding-top:10px;text-align:center;color:#22386f}      /* 写在雪地上的字 */
+.p-fortune .quip>span{grid-area:1/1;font-size:17px;line-height:1.45;text-wrap:balance;transition:opacity .3s .2s,transform .5s .2s var(--ease)}
+.p-fortune .quip .off{opacity:0;transform:translateY(6px);transition:opacity .16s,transform 0s .16s}
 /* 扭蛋和签：都以舞台左上角为原点，用 transform 摆位置 */
 .p-fortune .veil{position:absolute;inset:0;z-index:2;background:radial-gradient(circle at 50% 44%,#0f2857b8,#0c1f49e8 78%);opacity:0;pointer-events:none}
 .p-fortune .show{position:absolute;inset:0;z-index:3;pointer-events:none}
 .p-fortune .show>*{position:absolute;left:0;top:0;will-change:transform,opacity}
-.p-fortune .egg>i{position:absolute;inset:0;background-size:300% 100%}
-.p-fortune .egg .cb{background-position:0 0}.p-fortune .egg .cf{background-position:50% 0}.p-fortune .egg .ct{background-position:100% 0}
+.p-fortune .egg>i{position:absolute;inset:0;background-size:500% 100%}
+.p-fortune .egg .cb{background-position:0 0}.p-fortune .egg .cf{background-position:25% 0}.p-fortune .egg .ct{background-position:50% 0}.p-fortune .egg .cw{background-position:75% 0}.p-fortune .egg .cg{background-position:100% 0}
 .p-fortune .egg .leak{position:absolute;inset:0;width:100%;height:100%;opacity:0}
 .p-fortune .sign{perspective:1100px}
 .p-fortune .sign .sheet,.p-fortune .sign .strip{position:absolute;inset:0;transform-style:preserve-3d}
-.p-fortune .sign .strip{overflow:hidden;height:33.34%;transform-style:flat}
-.p-fortune .strip img{position:absolute;left:0;width:100%;height:300%}
-.p-fortune .strip.s0{top:0;transform-origin:50% 100%}.p-fortune .strip.s1{top:33.33%}.p-fortune .strip.s2{top:66.66%;transform-origin:50% 0}
-.p-fortune .s0 img{top:0}.p-fortune .s1 img{top:-100%}.p-fortune .s2 img{top:-200%}
-.p-fortune .s1 .b{opacity:0}
+/* 签高 1026，折痕在 395 和 760。三截各多出一点点，接缝处不会漏出背景 */
+.p-fortune .sign{--f1:calc(var(--ch)*.385);--f2:calc(var(--ch)*.7407)}
+.p-fortune .sign .strip{overflow:hidden;bottom:auto;transform-style:flat}
+.p-fortune .strip>*{position:absolute;left:0;width:100%;height:var(--ch)}
+.p-fortune .strip.s0{height:calc(var(--f1) + .8px);transform-origin:50% var(--f1)}.p-fortune .s0>*{top:0}
+.p-fortune .strip.s1{top:var(--f1);height:calc(var(--f2) - var(--f1))}.p-fortune .s1>*{top:calc(var(--f1)*-1)}
+.p-fortune .strip.s2{top:calc(var(--f2) - .8px);height:calc(var(--ch) - var(--f2) + .8px);transform-origin:50% .8px}.p-fortune .s2>*{top:calc(.8px - var(--f2))}
+.p-fortune .strip .b{opacity:0}
+.p-fortune .strip .dim{opacity:0;background:#3a2030;-webkit-mask:url(../../../assets/fortune/sign-back.webp) 0 0/100% 100%;mask:url(../../../assets/fortune/sign-back.webp) 0 0/100% 100%}
+.p-fortune .s1 .dim{background:linear-gradient(#3a203000 38%,#3a2030 38.6%,#3a203000 68%)}.p-fortune .s1 .dim.up{background:linear-gradient(#3a203000 48%,#3a2030 74%)}
+.p-fortune .sign .crease{position:absolute;inset:0;width:100%;height:100%;opacity:0}
 .p-fortune .sign .whole{position:absolute;inset:0;width:100%;height:100%}
 .p-fortune .sign .shade{position:absolute;left:-8.108%;top:-3.6%;width:116.2%;height:auto;opacity:0}
-.p-fortune canvas.fx{position:absolute;inset:0;width:100%;height:100%;z-index:4;pointer-events:none}
+.p-fortune canvas.fx{position:absolute;inset:0;width:100%;height:100%;z-index:4;pointer-events:none}.p-fortune canvas.fx.under{z-index:2}
 .p-fortune .open{position:absolute;inset:0;z-index:5;border:0;padding:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .p-fortune .open:focus-visible{outline-offset:-8px}
-.p-fortune .tip{position:absolute;z-index:4;left:20px;right:20px;margin:0;text-align:center;pointer-events:none;opacity:0;transition:opacity .35s}
+.p-fortune .tip{position:absolute;z-index:4;margin:0;font-size:19px;text-align:center;pointer-events:none;opacity:0;transition:opacity .35s}
 .p-fortune .tip.on{opacity:1;animation:f-pulse 1.5s ease-in-out infinite}
 @keyframes f-pulse{50%{transform:translateY(-4px)}}
 /* 结果 */
 .p-fortune .result{position:absolute;inset:0;z-index:5;padding:var(--top) 16px var(--bottom);display:flex;flex-direction:column;align-items:center;pointer-events:none}
 .p-fortune .result>*{opacity:0;transform:translateY(12px);transition:opacity .45s,transform .6s var(--ease)}
-.p-fortune .result .slot{flex:1;width:100%;min-height:0;margin:6px 0 8px}
+.p-fortune .result .slot{flex:1;width:100%;min-height:0;margin:8px 0 12px}
 .p-fortune .result .title{font-size:clamp(24px,7.4cqw,33px)}
 .p-fortune .result .line{margin:0 0 12px;font-size:17px;line-height:1.5;text-align:center;text-wrap:balance;text-shadow:0 1px 6px #0c1f49}
 .p-fortune .result .row{display:flex;gap:12px;justify-content:center}
-.p-fortune .result .row .btn{padding-inline:22px;white-space:nowrap}
-.p-fortune .result .link{min-height:44px;margin-top:4px;padding:6px 18px;border:0;background:none;color:var(--cream);font:400 16px/1.4 var(--text);text-decoration:underline;text-decoration-color:#fff6e680;text-underline-offset:5px;cursor:pointer}
+.p-fortune .result .row .btn{padding-inline:22px;white-space:nowrap}.p-fortune .save{min-width:134px}.p-fortune .btn:disabled{opacity:.72;cursor:default}
+.p-fortune .foot-row{display:flex;align-items:center;gap:4px;margin-top:4px;font-size:16px}
+.p-fortune .count{color:var(--butter);text-shadow:0 1px 4px #0c1f49}
+.p-fortune .result .link{min-height:44px;padding:6px 14px;border:0;background:none;color:var(--cream);font:400 16px/1.4 var(--text);text-decoration:underline;text-decoration-color:#fff6e680;text-underline-offset:5px;cursor:pointer}
 .p-fortune .result.on>*{opacity:1;transform:none}
-.p-fortune .result.on .line{transition-delay:.12s}.p-fortune .result.on .row{transition-delay:.24s}.p-fortune .result.on .link{transition-delay:.36s}
-.p-fortune .result.on button{pointer-events:auto}
+.p-fortune .result.on .line{transition-delay:.12s}.p-fortune .result.on .row{transition-delay:.24s}.p-fortune .result.on .foot-row{transition-delay:.36s}
+.p-fortune .result.live button{pointer-events:auto}
 /* 长按保存 */
 .p-fortune .keep{position:absolute;inset:0;z-index:25;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;background:#0c1f49f2}
 .p-fortune .keep[hidden]{display:none}
 .p-fortune .keep img{max-width:86%;max-height:calc(100% - 130px);border-radius:14px;pointer-events:auto;-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto;box-shadow:0 10px 40px #0008}
 .p-fortune .keep p{margin:0}
-@container (max-height:700px){.p-fortune .result .title{display:none}.p-fortune .result .line{font-size:16px;margin-bottom:8px}.p-fortune .result .link{margin-top:0}.p-fortune .quip{height:66px;padding-top:18px}.p-fortune{--mh:min(128cqw,100cqh - var(--top) - var(--bottom) - 142px)}}
-@media(prefers-reduced-motion:reduce){.p-fortune .idle .turn,.p-fortune .idle .knob,.p-fortune .tip.on{animation:none}}
+/* 矮屏：普通签省掉标题，隐藏款留一行小标题 */
+@container (max-height:700px){.p-fortune{--mh:min(128cqw,100cqh - var(--top) - var(--bottom) - 142px)}
+  .p-fortune .quip{height:66px;padding-top:12px}.p-fortune .quip>span{font-size:16px;line-height:1.4}
+  .p-fortune .result .title{display:none}.p-fortune .result.rare .title{display:block;font-size:22px}.p-fortune .result .slot{margin:4px 0 10px}.p-fortune .result .line{font-size:16px;margin-bottom:8px}.p-fortune .foot-row{margin-top:0}}
+@container (max-width:345px){.p-fortune .result .row{gap:8px}.p-fortune .result .row .btn{padding-inline:15px;font-size:17px}}
+/* 手机横过来：机器和签在一边，字和按钮在另一边 */
+@container (min-aspect-ratio:1/1){.p-fortune{--mh:calc(100cqh - 100px);display:grid;grid-template:1fr auto auto 1fr/1fr 1fr;padding-block:14px 48px}
+  .p-fortune .head{grid-area:2/2}.p-fortune .rig{grid-area:1/1/5/2;margin:0 auto}
+  .p-fortune .quip{grid-area:3/2;color:var(--cream);text-shadow:0 1px 6px #0c1f49}
+  .p-fortune .result{display:grid;grid-template:1fr auto auto auto auto 1fr/1fr 1fr;padding-block:14px 14px;justify-items:center}
+  .p-fortune .result .slot{grid-area:1/1/7/2;height:100%;margin:0}.p-fortune .result .title,.p-fortune .result.rare .title{display:block;grid-area:2/2;font-size:24px}
+  .p-fortune .result .line{grid-area:3/2;margin-top:8px}.p-fortune .result .row{grid-area:4/2}.p-fortune .foot-row{grid-area:5/2}}
+@media(prefers-reduced-motion:reduce){.p-fortune .idle .turn,.p-fortune .idle .knob,.p-fortune .idle.hey .knob,.p-fortune .tip.on{animation:none}}
 .p-fortune .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;margin:0}
