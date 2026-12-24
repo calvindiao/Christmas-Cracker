@@ -7,7 +7,7 @@ const $ = s => document.querySelector(s), stage = $('#stage'), host = $('#pages'
 const N = CARD.pages.length, clamp = i => Math.max(0, Math.min(N - 1, i));
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const pages = CARD.pages.map(name => ({ name, el: null, mod: null, ready: null }));
-let cur = -1, seen = 0, busy = false, queued = null, playing = false;
+let cur = -1, seen = 0, busy = false, queued = null, playing = false, lockT = 0;
 
 /** 交给每一页的工具 */
 const ctx = {
@@ -36,7 +36,7 @@ function load(i) {
 async function go(i) {
   i = clamp(i); if (i === cur) return;
   if (busy) { queued = i; return; }
-  busy = true;
+  busy = true; clearTimeout(lockT); host.style.pointerEvents = 'none';   // 连点不会落到刚翻出来的下一页上
   try {
     await load(i);
     const a = pages[cur], b = pages[i];
@@ -53,6 +53,7 @@ async function go(i) {
   } catch (e) {
     console.error(e); toast('这一页没有加载出来，请检查网络后再试一次');
   } finally {
+    lockT = setTimeout(() => { host.style.pointerEvents = ''; }, 500);
     busy = false; if (queued !== null) { const q = queued; queued = null; go(q); }
   }
 }
