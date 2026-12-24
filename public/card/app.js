@@ -1,12 +1,13 @@
 import { CARD } from './config.js';
 import { sound } from './audio.js';
 import { startSnow } from './snow.js';
+import { startMusic } from './music.js';
 
 const $ = s => document.querySelector(s), stage = $('#stage'), host = $('#pages'), dots = $('#dots');
 const N = CARD.pages.length, clamp = i => Math.max(0, Math.min(N - 1, i));
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const pages = CARD.pages.map(name => ({ name, el: null, mod: null, ready: null }));
-let cur = -1, seen = 0, busy = false, queued = null;
+let cur = -1, seen = 0, busy = false, queued = null, playing = false;
 
 /** 交给每一页的工具 */
 const ctx = {
@@ -45,6 +46,7 @@ async function go(i) {
     $('#bg .bg1').classList.toggle('on', CARD.backgrounds[i] === 1);
     $('#bg .bg2').classList.toggle('on', CARD.backgrounds[i] === 2);
     drawDots();
+    if (CARD.music && i > 0 && !playing) { playing = true; startMusic(CARD.musicVolume); }   // 拉响拉炮之后配乐才响起
     await b.mod.enter?.();
     // 后台预加载下一页
     if (i + 1 < N) setTimeout(() => load(i + 1).then(() => pages[i + 1].mod.preload?.()).catch(() => {}), 600);
