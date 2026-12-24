@@ -63,7 +63,7 @@ export default {
   revealMs: 550,         // 裂开后多久浮现文字和按钮
   buttonReadyMs: 1200,   // 裂开后多久按钮才能点，免得连点时误触、错过皇冠和笑话
   punchlineMs: 2700,     // 裂开后多久揭晓冷笑话的答案
-  slipMoreMs: 1600,      // 答案揭晓后多久提示可以换一则
+  slipMoreMs: 700,       // 答案揭晓后多久提示可以换一则
 
   // —— 彩纸：25 到 35 片，其中 crayons 列出的几片是蜡笔小雪花和星光 ——
   confetti: {

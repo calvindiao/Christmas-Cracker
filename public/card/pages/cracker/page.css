@@ -1,16 +1,16 @@
 /* 第 1 页：拉炮 */
 .p-cracker{padding:0;touch-action:none}
 /* 拆开以后天黑下来、灯亮起来。翻页时整页会上下移一点，这一层反着移，始终和外壳的背景对齐 */
-.p-cracker .veil{position:absolute;inset:0;opacity:0;background:var(--ck-night) center/cover no-repeat;transform:translateY(-18px);transition:opacity .55s ease .3s,transform .7s var(--ease)}
+.p-cracker .veil{position:absolute;inset:0;opacity:0;background:var(--ck-night) center/cover no-repeat;transform:translateY(-18px);transition:opacity .6s ease .16s,transform .7s var(--ease)}
 .p-cracker.on .veil{transform:none}
 .p-cracker.gone .veil{transform:translateY(14px)}
 .p-cracker.popped .veil{opacity:1}
 .p-cracker .scene{position:absolute;inset:0;display:flex;flex-direction:column;padding:var(--top) 0 var(--bottom)}
-.p-cracker header{flex:none;padding:0 20px;margin-top:max(-6px,1.2cqh)}
+.p-cracker header{position:relative;z-index:2;pointer-events:none;flex:none;padding:0 20px;margin-top:max(-6px,1.2cqh)}
 
 /* 标题 */
 .p-cracker .title{position:relative;width:max-content;margin:0 auto;font-size:min(17.4cqw,9.2cqh,78px);line-height:.95;text-align:left;text-shadow:none;filter:drop-shadow(0 .03em .012em #0c1f49a6) drop-shadow(0 .05em .12em #0c1f4999)}
-.p-cracker .title span{display:block;padding:.06em .1em .12em;margin:-.06em -.1em -.12em}
+.p-cracker .title span{display:block;padding:.1em .14em .42em;margin:-.1em -.14em -.42em}   /* 留足上下，y 的尾巴才不会被纸纹的边框切掉 */
 @supports(-webkit-background-clip:text) or (background-clip:text){.p-cracker .title span{background:var(--ck-grain) 0 0/320px,linear-gradient(#fff8e8,#ffeccb);-webkit-background-clip:text;background-clip:text;color:transparent}}
 .p-cracker .title span:first-child{margin-left:-.22em}
 .p-cracker .title span:nth-child(2){margin-left:.52em}
@@ -39,8 +39,8 @@
 .p-cracker .seam polyline{fill:none;stroke:#fff0bd;stroke-linejoin:round;stroke-linecap:round}
 
 /* 拉炮上方两支蜡笔箭头，轻轻往两边引 */
-.p-cracker .arrows{position:absolute;z-index:1;left:50%;top:50%;width:0;height:0;margin-top:calc(min(82cqw,430px)*-.18);pointer-events:none}
-.p-cracker .arrows span{position:absolute;bottom:0;width:min(28cqw,134px)}
+.p-cracker .arrows{position:absolute;z-index:1;left:50%;top:50%;width:0;height:0;margin-top:calc(min(82cqw,430px)*-.195);pointer-events:none}
+.p-cracker .arrows span{position:absolute;bottom:0;width:min(23cqw,112px)}
 .p-cracker .arrows .l{right:min(2.4cqw,12px)}.p-cracker .arrows .r{left:min(2.4cqw,12px)}
 .p-cracker .arrows img{display:block;width:100%;animation:ck-out 2.4s ease-in-out infinite}
 .p-cracker .arrows .l img{--m:-1}
@@ -61,7 +61,7 @@
 .p-cracker .star{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none}
 .p-cracker .flash,.p-cracker .rays,.p-cracker .halo{position:absolute;opacity:0;will-change:transform,opacity}
 .p-cracker .flash,.p-cracker .rays{width:104cqw;max-width:560px;aspect-ratio:1;left:max(-52cqw,-280px);top:max(-52cqw,-280px);transform-origin:50% 50%}
-.p-cracker .halo{width:74cqw;height:74cqw;max-width:400px;max-height:400px;left:max(-37cqw,-200px);top:max(-37cqw,-200px);background:radial-gradient(closest-side,#ffedcf,#ffcf90c4 42%,#ffb36a4d 70%,#ffa65a00)}
+.p-cracker .halo{width:96cqw;height:96cqw;max-width:500px;max-height:500px;left:max(-48cqw,-250px);top:max(-48cqw,-250px);background:radial-gradient(closest-side,#fffdf6,#fff7e8e6 26%,#ffefd694 48%,#ffe6c238 72%,#ffe2ba00)}
 .p-cracker .confetti{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 
 /* 拆封以后 */
@@ -97,7 +97,8 @@
 .p-cracker .slip>span{display:block}
 .p-cracker .slip .q{display:flex;flex-wrap:wrap;justify-content:center;align-content:center;min-height:min(2.9em,6.6cqh)}  /* 一行两行的笑话占一样高，换一则时上面不跳 */
 .p-cracker .slip .q span{display:inline-block}
-.p-cracker .slip .head{transition:opacity .25s ease}
+.p-cracker .slip .head{transition:opacity .2s ease}
+.p-cracker .slip .head.more{color:var(--red-deep);font-weight:700;font-size:16px}
 .p-cracker .slip.swap .head{opacity:0}
 .p-cracker .reveal>.gift{transform:translateY(26px) rotate(3deg)}
 .p-cracker.revealed .reveal>.gift{transform:rotate(-1.3deg);transition-delay:.85s;transition-duration:.45s,.8s}

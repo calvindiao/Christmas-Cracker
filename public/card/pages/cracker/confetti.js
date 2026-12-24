@@ -18,14 +18,17 @@ function sprite(color, size) {
     const g = cv.getContext('2d'), base = back ? mix(color, '#fff3dc', .34) : color;
     g.lineJoin = 'round'; g.save(); g.fillStyle = base; g.fill(path); g.clip(path);
     const dir = R(0, TAU);
-    for (let i = 0; i < 26; i++) {                                   // 干笔触
-      const x = R(0, n), y = R(0, n), l = R(.3, .8) * px;
+    for (let i = 0; i < 30; i++) {                                   // 干笔触，方向有点乱，两头带弯
+      const x = R(0, n), y = R(0, n), l = R(.2, .5) * px, d = dir + R(-.6, .6), b = R(-.3, .3) * l;
       g.strokeStyle = mix(color, Math.random() < .55 ? '#fff0d2' : '#3a1c18', R(.12, .4)); g.globalAlpha = R(.12, .34); g.lineWidth = R(1, px * .12);
-      g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(dir) * l, y + Math.sin(dir) * l); g.stroke();
+      g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + Math.cos(d) * l * .5 - Math.sin(d) * b, y + Math.sin(d) * l * .5 + Math.cos(d) * b, x + Math.cos(d) * l, y + Math.sin(d) * l); g.stroke();
     }
     for (let i = 0; i < px * 5; i++) { g.globalAlpha = R(.06, .22); g.fillStyle = Math.random() < .5 ? '#fff6e6' : '#4a2c22'; g.fillRect(R(0, n), R(0, n), R(.8, 2), R(.8, 2)); }  // 纸的颗粒
-    g.globalAlpha = .5; g.strokeStyle = mix(color, '#3a1c18', .45); g.lineWidth = 1.6; g.stroke(path);
-    g.restore(); return cv;
+    g.restore();
+    // 边缘啃毛，像手撕的蜡笔纸
+    g.globalCompositeOperation = 'destination-out';
+    for (let i = 0; i < v.length; i++) { const p = v[i], q = v[(i + 1) % m]; for (let k = 0; k < 1; k += .035) { g.globalAlpha = R(.3, 1); g.beginPath(); g.arc(p[0] + (q[0] - p[0]) * k + R(-2, 2), p[1] + (q[1] - p[1]) * k + R(-2, 2), R(.6, 2.6), 0, TAU); g.fill(); } }
+    return cv;
   });
 }
 
@@ -90,7 +93,7 @@ export function makeConfetti(cv, cfg) {
       fit();
       bits = kit.map(k => [Math.random(), k]).sort((a, b) => a[0] - b[0]).map(([, k], i) => {
         // 扇面均匀铺开，主要往上和两侧
-        const a = -Math.PI / 2 + ((i + .5) / kit.length * 2 - 1) * 2.3 + R(-.14, .14), v = (i % 6 === 3 ? R(180, 420) : R(560, 1720)) * u * (1 - .28 * Math.abs(Math.sin(a + Math.PI / 2)) ** 3);
+        const a = -Math.PI / 2 + ((i + .5) / kit.length * 2 - 1) * 2.3 + R(-.14, .14), v = (i % 4 === 1 ? R(120, 460) : R(560, 1720)) * u * (1 - .28 * Math.abs(Math.sin(a + Math.PI / 2)) ** 3);
         return { a1: 1, star: k.star, glow: k.glow, size: k.size, face0: k.faces[0], face1: k.faces[1], x: x + R(-16, 16) * u, y: y + R(-26, 26) * u, vx: Math.cos(a) * v, vy: Math.sin(a) * v,
           k: R(2.7, 3.7), g: R(205, 330) * u * (k.star ? 1.1 : 1), t: R(-.03, 0), sw: R(1.7, 3), sa: R(26, 58) * u, ph: R(0, TAU), a: R(0, TAU), spin: R(-9, 9), f: R(0, TAU), fv: R(4, 11) * (Math.random() < .5 ? -1 : 1) };
       }).sort(() => Math.random() - .5);
