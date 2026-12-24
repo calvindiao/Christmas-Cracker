@@ -27,6 +27,13 @@ python3 -m http.server 8000 -d public
 
 然后打开 http://localhost:8000/squishy/
 
+## 圣诞贺卡
+
+- `public/index.html` 是四页互动贺卡，`public/send.html`（网址 `/send`）是写署名的页面。
+- 寄的人打开 `/send` 填自己的名字，得到自己的链接 `/c/…`。名字只写在链接里，没有数据库，几个人用都行。
+- 链接发到聊天里会显示成带图的小卡片，标题是「某某给你寄来一份圣诞惊喜」。这一步要在服务器上改网页标题，由 `api/card.js` 完成，放在 Vercel 上直接能用（配置在 `vercel.json`）。
+- 改了文案跑 `python3 tools/fonts.py`，换了背景或拉炮跑 `node tools/share.cjs` 重做分享图。
+
 ## 图片对照表
 
 文件名用英文，方便在网页里引用。除两张背景外都是透明底。

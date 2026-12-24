@@ -2,6 +2,16 @@ import { CARD } from './config.js';
 import { sound } from './audio.js';
 import { startSnow } from './snow.js';
 import { startMusic } from './music.js';
+import { save } from './save.js';
+import { codeOf, decode, headline } from './sign.js';
+
+// 链接里带着署名就用链接里的
+const signed = decode(codeOf(location));
+if (signed.from || signed.to) Object.assign(CARD, signed);
+if (CARD.from || CARD.to) {
+  document.title = headline(CARD);
+  document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: new URL('./fonts/names.css', import.meta.url).href }));   // 名字里的字可能不在裁剪过的字体里
+}
 
 const $ = s => document.querySelector(s), stage = $('#stage'), host = $('#pages'), dots = $('#dots');
 const N = CARD.pages.length, clamp = i => Math.max(0, Math.min(N - 1, i));
@@ -72,23 +82,6 @@ function toast(msg) {
   stage.append(toastEl); setTimeout(() => toastEl?.remove(), 3200);
 }
 ctx.toast = toast;
-
-/** 保存图片。返回 'saved' | 'declined' | 'manual'；manual 表示请用户长按图片保存 */
-async function save(blob, filename) {
-  const inClaude = !!window.claude?.use;
-  if (inClaude) {
-    const d = await Promise.race([window.claude.use('downloads').catch(() => null), new Promise(r => setTimeout(r, 2500, null))]);
-    if (!d) return 'manual';
-    try { await d.save({ filename, data: blob }); return 'saved'; } catch { return 'declined'; }
-  }
-  const file = new File([blob], filename, { type: blob.type });
-  if (/iP(hone|ad|od)|Android/.test(navigator.userAgent) && navigator.canShare?.({ files: [file] })) {
-    try { await navigator.share({ files: [file] }); return 'saved'; } catch (e) { if (e.name === 'AbortError') return 'declined'; }
-  }
-  if (/MicroMessenger/i.test(navigator.userAgent)) return 'manual';
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 30000); return 'saved';
-}
 
 // 舞台永远不滚动：浏览器在获得焦点时会试着把画外的元素滚进来，整页就会歪掉
 stage.addEventListener('scroll', () => stage.scrollTo(0, 0));

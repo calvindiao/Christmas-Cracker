@@ -1,4 +1,6 @@
 // 第 1 页「拉开圣诞拉炮」的全部可调参数。改这里就行，不用动 page.js
+import { width } from '../../sign.js';
+
 export default {
   // —— 素材（路径相对 index.html；三张拉炮图同尺寸、同位置，叠起来严丝合缝）——
   assets: {
@@ -25,6 +27,7 @@ export default {
     title: ['Merry', 'Christmas'],
     sub: '拆一份来自冬夜的圣诞惊喜',
     note: ['在英式圣诞传统里，拉响圣诞拉炮', '就能拆出藏在里面的小礼物与祝福。'],
+    sign: (from, to) => (to && width(to + from) <= 22 ? `给 ${to}，来自 ${from}` : `来自 ${from}`),   // 链接里带署名时，写在纸片最后一行；两个名字太长就只写寄的人
     hint: '点击拉开',                         // 拖拽、双指、轻甩也能拉开，只是不写出来
     almost: '再用力一点点',                   // 没拉够就松手时，提示区短暂换成这句
     sideways: '往两边拉哦',                   // 上下划的时候提示

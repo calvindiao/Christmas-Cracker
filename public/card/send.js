@@ -1,0 +1,73 @@
+// 写署名的页面：填名字 → 得到自己的链接 → 发给朋友。名字只写进链接里，不上传、不存在服务器上
+import { BLURB, clean, cut, encode, headline } from './sign.js';
+import { save } from './save.js';
+import qrcode from './lib/qrcode.js';
+
+const $ = s => document.querySelector(s), from = $('#from'), to = $('#to'), form = $('#send form');
+const KEY = 'xmas-card-from', root = new URL('../', import.meta.url);
+try { from.value = localStorage.getItem(KEY) || ''; } catch { /* 隐私模式 */ }
+
+const names = () => ({ from: clean(from.value), to: clean(to.value) });
+const link = () => new URL('c/' + encode(names()), root).href;
+function draw() {
+  const b = $('.bubble b'), text = headline(names().from ? names() : { from: '你的名字', to: names().to });
+  if (b.textContent !== text) { b.textContent = text; b.classList.remove('new'); void b.offsetWidth; b.classList.add('new'); }
+  $('.bubble small').textContent = BLURB;
+  if (names().from) { $('.bubble').href = link(); form.classList.remove('need'); } else $('.bubble').removeAttribute('href');
+}
+/** 没写名字就先请人写上 */
+function ready() {
+  const ok = !!names().from; form.classList.toggle('need', !ok); if (!ok) { from.focus(); return false; }
+  try { localStorage.setItem(KEY, names().from); } catch { /* 同上 */ }
+  return true;
+}
+let sayT = 0;
+function say(btn, text) { const was = btn.dataset.text ||= btn.textContent; btn.textContent = text; clearTimeout(sayT); sayT = setTimeout(() => { btn.textContent = was; }, 1800); }
+async function copy(btn) {
+  const url = link();
+  try { await navigator.clipboard.writeText(url); }
+  catch {   // 有些内置浏览器不给剪贴板
+    const t = document.createElement('textarea'); t.value = url; t.style.cssText = 'position:fixed;opacity:0;font-size:16px;user-select:text;-webkit-user-select:text'; document.body.append(t); t.select(); t.setSelectionRange(0, 999);
+    const ok = document.execCommand('copy'); t.remove(); if (!ok) { prompt('长按复制这条链接', url); return; }
+  }
+  say(btn, '复制好了');
+}
+for (const i of [from, to]) i.addEventListener('input', () => { if (!i.composing && cut(i.value) !== i.value) i.value = cut(i.value); draw(); });
+for (const i of [from, to]) { i.addEventListener('compositionstart', () => { i.composing = true; }); i.addEventListener('compositionend', () => { i.composing = false; i.dispatchEvent(new Event('input')); }); }
+form.addEventListener('submit', e => { e.preventDefault(); document.activeElement.blur(); });
+$('#copy').onclick = e => ready() && copy(e.currentTarget);
+$('#go').onclick = async e => {
+  const btn = e.currentTarget; if (!ready()) return;
+  if (!navigator.share) return copy(btn);
+  try { await navigator.share({ title: headline(names()), url: link() }); } catch (err) { if (err.name !== 'AbortError') copy(btn); }
+};
+
+// ---------- 带二维码的图 ----------
+const load = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = new URL(src, root).href; });
+async function picture() {
+  const W = 1080, H = 1440, cv = Object.assign(document.createElement('canvas'), { width: W, height: H }), c = cv.getContext('2d'), n = names();
+  const [bg, label] = await Promise.all([load('assets/share-tall.jpg'), load('assets/cracker-label.webp')]);
+  const text = `${n.to ? `给 ${n.to}，` : ''}来自 ${n.from}`;
+  await Promise.all([document.fonts.load('700 50px "Card Text"', text), document.fonts.load('50px "Card Name"', text)]).catch(() => {});
+  c.drawImage(bg, 0, 0, W, H);
+  c.drawImage(label, 90, 900, 900, 450);
+  const qr = qrcode(0, 'M'); qr.addData(link()); qr.make(); const k = qr.getModuleCount(), cell = Math.floor(300 / k), size = cell * k, x0 = 160, y0 = 900 + (450 - size) / 2;
+  c.fillStyle = '#fff'; c.fillRect(x0 - 18, y0 - 18, size + 36, size + 36); c.fillStyle = '#3a211a';
+  for (let y = 0; y < k; y++) for (let x = 0; x < k; x++) if (qr.isDark(y, x)) c.fillRect(x0 + x * cell, y0 + y * cell, cell, cell);
+  const css = getComputedStyle(document.documentElement).getPropertyValue('--text'), x = x0 + size + 54, room = 930 - x;
+  const lines = [...(n.to ? [[`给 ${n.to}`, 46, '#4a2c22']] : []), [`来自 ${n.from}`, 46, '#8f2620'], ['长按或扫一扫', 38, '#4a2c22'], ['拆开看看', 38, '#4a2c22']];
+  let y = 1125 - (lines.length - 1) * 35 + 14;
+  for (const [s, px, color] of lines) { let f = px; do { c.font = `700 ${f}px ${css}`; } while (c.measureText(s).width > room && --f > 22); c.fillStyle = color; c.fillText(s, x, y); y += 70; }
+  return new Promise((ok, no) => cv.toBlob(b => b ? ok(b) : no(new Error('toBlob')), 'image/jpeg', .92));
+}
+$('#pic').onclick = async e => {
+  const btn = e.currentTarget; if (!ready() || btn.disabled) return;
+  btn.disabled = true;
+  try {
+    const blob = await picture(), r = await save(blob, `圣诞贺卡-${names().from}.jpg`);
+    if (r === 'manual') { $('#hold img').src = URL.createObjectURL(blob); $('#hold').hidden = false; } else if (r === 'saved') say(btn, '图片好了');
+  } catch (err) { console.error(err); say(btn, '没存成，再点一次'); }
+  btn.disabled = false;
+};
+$('#hold button').onclick = () => { $('#hold').hidden = true; URL.revokeObjectURL($('#hold img').src); };
+draw();
