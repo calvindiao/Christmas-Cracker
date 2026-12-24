@@ -1,11 +1,12 @@
 // 第 2 页：点一下，随机一张邮票像落叶一样飘到中间，再慢慢展开
 import C from './config.js';
 import { PaperStage, rotation } from './paper.js';
-import { hover, rest, fall, leave, scatter, blend, smooth } from './flight.js';
+import { VIEW, hover, rest, fall, leave, scatter, blend, smooth } from './flight.js';
 
 const T = C.time, R = Math.random, pick = n => Math.floor(R() * n);
 let root, ctx, el, stage, g, raf = 0, last = 0, active = false, ready = null;
-let mode, cards, now, count, lastImage, got, events, dots, tilt, drag, skipClick, hurry = 1, nap = 0;
+let mode, cards, now, count, lastImage, got, events, dots, tilt, drag, skipClick, hurry = 1, nap = 0, restAt = 0;
+got = new Set();   // 收到的邮票：翻走再回来还在
 
 const loadImage = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
 
@@ -15,13 +16,14 @@ const loadImage = src => new Promise((ok, no) => { const i = new Image(); i.onlo
 class FlatStage {
   constructor(host) { this.host = host; this.els = []; this.used = 0; }
   setImage() {}
+  setBack() {}
   resize(w, h) { this.w = w; this.h = h; }
   begin() { this.used = 0; }
   draw(s) {
     const e = this.els[this.used] ||= (() => { const d = document.createElement('div'); d.className = 'flat'; d.innerHTML = '<i></i><img alt="">'; this.host.append(d); return d; })();
     this.used++;
     const im = e.lastChild, src = C.stamps[s.image].image; if (im.src !== src) im.src = src;
-    e.firstChild.style.cssText = `background-color:rgb(${s.backTint.map(v => v * 235 | 0)});-webkit-mask-image:url(${src});mask-image:url(${src})`;
+    e.firstChild.style.cssText = `background-image:url(${C.backs[s.back]});-webkit-mask-image:url(${src});mask-image:url(${src})`;
     const m = rotation(s);
     e.style.cssText = `width:${s.width}px;height:${s.height}px;margin:${-s.height / 2}px 0 0 ${-s.width / 2}px;opacity:${s.alpha};transform:perspective(1500px) matrix3d(${m[0]},${m[1]},${m[2]},0,${m[3]},${m[4]},${m[5]},0,${m[6]},${m[7]},${m[8]},0,${s.x},${s.y},${s.z},1)`;
   }
@@ -82,14 +84,14 @@ function say(text) {
 }
 
 function reset() {
-  mode = 'idle'; now = 0; count = 0; lastImage = null; got = new Set(); events = []; dots = []; drag = null; skipClick = false;
+  mode = 'idle'; now = 0; count = 0; lastImage = null; events = []; dots = []; drag = null; skipClick = false;
   tilt = { x: 0, y: 0, tx: 0, ty: 0 };
-  const order = [0, 1, 2].sort(() => R() - 0.5);
-  cards = [0, 2, 1].map(i => ({ image: order[i], slot: i, tint: C.backs[i], phase: 'hover', t: 0 }));
-  root.classList.remove('landed');
+  const order = [0, 1, 2]; for (let i = 2; i; i--) { const j = pick(i + 1); [order[i], order[j]] = [order[j], order[i]]; }
+  cards = [0, 2, 1].map(i => ({ image: order[i], slot: i, back: i, phase: 'hover', t: 0 }));
+  root.classList.remove('landed', 'lift', 'flying');
   el.start.classList.remove('off'); el.start.inert = false;
   el.result.className = 'result'; el.result.inert = true;
-  el.slots.forEach(s => s.classList.remove('got')); label();
+  label();
   el.spot.setAttribute('aria-label', C.drawLabel);
   el.sub.textContent = C.intro;
 }
@@ -102,7 +104,8 @@ function choose() {
   return pool[pick(pool.length)];
 }
 
-function draw() {
+/** slot：开场点中的是哪一张，按钮和键盘默认中间那张 */
+function draw(slot = 1) {
   if (!active) return;
   if (!stage) { prepare().then(wake).catch(() => ctx.toast('邮票还在路上，请检查网络后再点一下')); return; }
   if (mode === 'flying') { hurry = T.hurry; return; }
@@ -111,27 +114,30 @@ function draw() {
   root.classList.remove('landed'); el.result.classList.remove('show', 'done'); el.result.inert = true;
   tilt.tx = tilt.ty = 0;
   S.gust();
-  const line = C.flying[(count - 1) % C.flying.length];
-  const side = count % 2 ? 1 : -1;
+  el.line.textContent = C.flying[(count - 1) % C.flying.length]; root.classList.add('lift', 'flying');
+  const side = first ? (slot ? 1 : -1) : count % 2 ? 1 : -1;
   let start = 0;
   if (first) {
     el.start.classList.add('off'); el.start.inert = true; el.result.classList.add('on');
-    // 随机的是图案，不是位置：中间那张先飘起来
-    const mid = cards.find(c => c.slot === 1), other = cards.find(c => c.image === image);
-    [mid.image, other.image] = [other.image, mid.image];
-    for (const c of cards) { c.from = { ...c.pose, yaw: c.pose.yaw + (c === mid ? Math.PI * 2 * side : 0) }; c.t = 0; c.phase = c === mid ? 'fall' : 'scatter'; c.side = side; c.lead = 0.75; }
-    cards.sort((a, b) => (a === mid) - (b === mid));
+    // 随机的是图案，不是位置：点中哪张就飞哪张，图案在这一刻换过去
+    const mine = cards.find(c => c.slot === slot), other = cards.find(c => c.image === image);
+    [mine.image, other.image] = [other.image, mine.image];
+    for (const c of cards) {
+      c.from = { ...c.pose }; c.t = 0; c.phase = c === mine ? 'fall' : 'scatter'; c.side = side; c.lead = 0.75;
+      if (c === mine) { c.from.spin += Math.PI * 2 * side; if (side < 0) c.from.yaw -= Math.PI * 2; }
+    }
+    cards.sort((a, b) => (a === mine) - (b === mine));
   } else {
     const old = cards.at(-1);
-    Object.assign(old, { phase: 'leave', from: old.pose, t: 0, side: -side });
+    Object.assign(old, { phase: 'leave', from: old.pose, t: 0, side });
     start = -T.overlap;
-    cards = [old, { image, tint: C.backs[pick(C.backs.length)], phase: 'fall', t: start, side }];
+    cards = [old, { image, back: pick(C.backs.length), phase: 'fall', t: start, side }];
   }
-  if (ctx.reduced) { cards = [{ image, tint: C.backs[0], phase: 'fall', t: T.fall, side }]; start = T.unfold; }
+  if (ctx.reduced) { cards = [{ image, back: 0, phase: 'fall', t: T.fall, side }]; start = T.unfold; }
   const card = cards.at(-1); lastImage = image;
   const on = (t, f) => { if (t >= start) events.push([t, f]); };
-  [0.5, 0.9, 1.75, 2.6].forEach((t, i) => on(t, () => S.flap(1 - i * 0.12)));
-  on(T.line, () => say(line));   // 等邮票飞过标题再换字，不然会被挡住
+  [0.35, 0.85, 1.8, 2.5].forEach((t, i) => on(t, () => S.flap(1 - i * 0.12)));
+  on(T.title[first ? 0 : 1], () => root.classList.remove('lift'));
   on(T.unfold, S.unfold);
   on(T.fall - 0.05, () => {
     root.classList.add('landed'); S.land();
@@ -139,20 +145,23 @@ function draw() {
   });
   on(T.caption, () => arrive(image));
   on(T.mark, () => { card.inkAt = card.t; S.mark(); });
-  on(T.mark + 0.15, () => { mode = 'rest'; el.result.classList.add('done'); el.result.inert = false; });
+  on(T.mark + 0.15, () => { mode = 'rest'; restAt = now; el.result.classList.add('done'); el.result.inert = false; });
   events.sort((a, b) => a[0] - b[0]);
-  if (ctx.reduced) { events.forEach(e => e[1]()); events = []; card.t = T.mark + 2; card.inkAt = 0; }
+  if (ctx.reduced) { root.classList.remove('lift'); events.forEach(e => e[1]()); events = []; card.t = T.mark + 2; card.inkAt = 0; }
   wake();
 }
 
+const phrases = list => list.map(t => `<span>${t}</span>`).join('');
+const turn = list => list[count % list.length];
+
 function arrive(image) {
   const s = C.stamps[image], fresh = !got.has(image); got.add(image);
-  el.name.textContent = s.name; el.value.textContent = `面值 ${s.value}`; el.text.textContent = s.text;
-  el.result.classList.add('show'); el.slots[image].classList.add('got'); label();
+  el.name.textContent = s.name; el.value.textContent = `面值 ${s.value}`; el.text.innerHTML = phrases(s.text);
+  root.classList.remove('flying'); el.result.classList.add('show'); el.slots[image].classList.add('got'); label();
   el.spot.setAttribute('aria-label', `${s.alt}。${C.againLabel}`);
   const done = got.size === C.stamps.length;
-  say(done && fresh ? C.complete : fresh ? C.collected[got.size - 1] : done ? C.complete : C.repeated);
-  if (done && fresh) { S.complete(); for (let i = 0; i < 40; i++) spark((R() - 0.5) * g.w, -g.h * 0.5 + R() * g.h * 0.2, { vy: 70, life: 3.2, size: 22, kind: 1 }); }
+  say(done && fresh ? C.complete : fresh ? C.collected[got.size - 1] : turn(done ? C.after : C.repeated));
+  if (done && fresh) { S.complete(); for (let i = 0; i < 40; i++) spark((R() - 0.5) * g.w, g.cy + (R() - 0.7) * g.sh, { vx: (R() - 0.5) * 60, vy: 30, life: 3.2, size: 22, kind: 1 }); }
 }
 
 /* ---------- 每一帧 ---------- */
@@ -170,6 +179,7 @@ function pose(c) {
     if (!still) { p.z -= 150 * d * smooth(q / 0.03); p.y += 9 * d; p.roll += 0.03 * d * c.side; p.pitch -= 0.1 * d; p.yaw += 0.07 * d; }
     p.ink = 0.96 * smooth(q / 0.05);
   }
+  if (c.pokeAt !== undefined) { const q = c.t - c.pokeAt, d = Math.exp(-6 * q) * Math.sin(26 * q); p.roll += 0.045 * d; p.z += 40 * d; }
   p.yaw += tilt.x; p.pitch -= tilt.y; p.x += tilt.x * 22; p.y += tilt.y * 22;
   return p;
 }
@@ -180,7 +190,7 @@ function render(dt) {
   for (const c of cards) {
     const p = c.pose = c.t < 0 ? null : pose(c); if (!p) continue;
     const s = C.stamps[c.image];
-    stage.draw({ ...p, image: c.image, width: g.sw, height: g.sh, backTint: c.tint, markBox: s.mark, inkColor: s.ink });
+    stage.draw({ ...p, image: c.image, width: g.sw, height: g.sh, back: c.back, markBox: s.mark, inkColor: s.ink });
     if (c.phase === 'fall' && c.t > 0.2 && c.t < T.fall - 0.3 && R() < dt * 13) spark(p.x + (R() - 0.5) * g.sw * 0.5, p.y + (R() - 0.5) * g.sh * 0.3, { speed: 22, life: 1.5, size: 15 });
   }
   stage.end();
@@ -206,6 +216,14 @@ const wake = () => { if (active && stage && g && !raf) raf = requestAnimationFra
 
 /* ---------- 手指 ---------- */
 
+/** 开场点中了哪一张：先看最上面的中间那张，再看左右 */
+function slotAt(e) {
+  const r = root.getBoundingClientRect(), k = r.width / g.w || 1, x = (e.clientX - r.left) / k - g.w / 2, y = (e.clientY - r.top) / k - g.h / 2;
+  const p = cards.find(c => c.slot === 1).pose, f = VIEW / (VIEW - p.z);
+  if (Math.abs(x - p.x * f) < g.sw * f / 2 && Math.abs(y - p.y * f) < g.sh * f / 2) return 1;
+  return Math.abs(x) < g.w * 0.06 ? 1 : x < 0 ? 0 : 2;
+}
+
 function pointer() {
   const s = el.spot, lean = e => {
     const r = s.getBoundingClientRect(), k = v => Math.max(-1, Math.min(1, v));
@@ -219,17 +237,24 @@ function pointer() {
     if (drag ? skipClick : e.pointerType === 'mouse') lean(e);
   });
   for (const n of ['pointerup', 'pointercancel', 'pointerleave']) s.addEventListener(n, settle);
-  s.addEventListener('click', () => { if (skipClick) { skipClick = false; return; } draw(); });
+  s.addEventListener('click', e => {
+    e.stopPropagation();
+    if (skipClick) { skipClick = false; return; }
+    if (mode === 'rest' && now - restAt < T.guard) { const c = cards.at(-1); c.pokeAt = c.t; S.flap(0.8); return; }
+    draw(mode === 'idle' && e.detail ? slotAt(e) : 1);
+  });
+  // 开场和飘落时，点空白处也算数
+  root.addEventListener('click', e => { if (!e.target.closest('button') && mode !== 'rest') draw(); });
 }
 
 /* ---------- 页面接口 ---------- */
 
 function prepare() {
-  return ready ||= Promise.all(C.stamps.map(s => loadImage(s.image))).then(async list => {
+  return ready ||= Promise.all([...C.stamps.map(s => s.image), ...C.backs].map(loadImage)).then(async list => {
     await document.fonts?.ready;
     const cv = root.querySelector('.sky');
     try { stage = new PaperStage(cv, { markText: C.postmark }); } catch (e) { cv.remove(); stage = new FlatStage(root); }
-    list.forEach((im, i) => stage.setImage(i, im));
+    const n = C.stamps.length; list.forEach((im, i) => (i < n ? stage.setImage(i, im) : stage.setBack(i - n, im)));
     measure();
   }).catch(e => { ready = null; throw e; });
 }
@@ -240,23 +265,23 @@ export default {
     root.innerHTML = `
       <div class="glow" aria-hidden="true"></div>
       <div class="album" role="img">${C.stamps.map(s => `<i style="--m:url(${s.mini})"><img src="${s.mini}" alt=""></i>`).join('')}<span>${C.albumLabel}</span></div>
-      <h1 class="title">${C.title}</h1>
-      <p class="sub" role="status"></p>
+      <header><h1 class="title">${C.title}</h1><p class="sub" role="status"></p></header>
       <button class="spot" type="button"></button>
       <canvas class="sky" aria-hidden="true"></canvas>
       <div class="foot">
         <div class="result">
           <div class="slip"><div><h2><span class="name"></span><small class="value"></small></h2><p class="text"></p></div></div>
-          <div class="acts"><button class="btn soft again" type="button">${C.againLabel}</button><button class="btn next" type="button">${C.nextLabel}</button></div>
+          <div class="acts"><button class="btn soft again" type="button">${C.againLabel}</button><button class="btn next" type="button">${C.nextLabel}<svg viewBox="0 0 28 16" aria-hidden="true"><path d="M2 8.6c7-.9 14-1 22.5-.5M18.5 2.5c1.8 2.3 3.8 4.2 6.5 5.6-2.7 1.3-4.8 3-6.7 5.5"/></svg></button></div>
         </div>
-        <div class="start"><button class="btn" type="button">${C.drawLabel}</button></div>
+        <div class="aloft" aria-hidden="true"><p class="line"></p><p class="note">${C.hurryHint}</p></div>
+        <div class="start"><p class="note">${C.pickHint}</p><button class="btn" type="button">${C.drawLabel}</button></div>
       </div>`;
     const q = s => root.querySelector(s);
-    el = { spot: q('.spot'), sub: q('.sub'), album: q('.album'), slots: [...root.querySelectorAll('.album i')], start: q('.start'), result: q('.result'), name: q('.name'), value: q('.value'), text: q('.text') };
+    el = { spot: q('.spot'), sub: q('.sub'), album: q('.album'), slots: [...root.querySelectorAll('.album i')], start: q('.start'), line: q('.aloft .line'), result: q('.result'), name: q('.name'), value: q('.value'), text: q('.text') };
     // 先放最长的一句，让位置从一开始就定好，后面不会跳
-    const long = C.stamps.reduce((a, b) => (b.text.length > a.text.length ? b : a));
-    el.name.textContent = long.name; el.value.textContent = `面值 ${long.value}`; el.text.textContent = long.text;
-    q('.start .btn').onclick = q('.again').onclick = draw;
+    const long = C.stamps.reduce((a, b) => (b.text.join('').length > a.text.join('').length ? b : a));
+    el.name.textContent = long.name; el.value.textContent = `面值 ${long.value}`; el.text.innerHTML = phrases(long.text);
+    q('.start .btn').onclick = q('.again').onclick = () => draw();
     q('.next').onclick = () => ctx.next();
     pointer(); reset();
     new ResizeObserver(measure).observe(el.spot);

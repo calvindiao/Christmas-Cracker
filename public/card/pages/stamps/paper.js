@@ -1,7 +1,7 @@
 // 会弯曲的纸：用 WebGL 画一张真的能卷、能展开、有光影的邮票。
 // 坐标单位是 CSS 像素，原点在画面中心，x 向右、y 向下、z 朝向看的人。
 
-const VIEW = 1500; // 眼睛离画面的距离，越小透视越强
+import { VIEW, mix, smooth } from './flight.js';
 
 const BEND = `
 uniform vec2 uSize;      // 邮票宽高
@@ -54,8 +54,8 @@ const FS = `#version 300 es
 precision highp float;
 in vec2 vUV; in vec3 vN; in vec3 vP; in vec2 vS;
 uniform sampler2D uTex, uBack, uMark;
-uniform float uSide, uAlpha, uShadow, uInk, uCurl;
-uniform vec3 uInkColor, uBackTint;
+uniform float uSide, uAlpha, uShadow, uInk, uCurl, uFringe;
+uniform vec3 uInkColor;
 uniform vec4 uMarkBox;   // 邮戳中心、宽度、角度
 out vec4 o;
 void main(){
@@ -78,14 +78,12 @@ void main(){
       }
     }
   } else {
-    vec4 b = texture(uBack, vec2(1.0 - vUV.x, vUV.y));
     float a = texture(uTex, vUV).a;
-    // 背面底图里 r 通道是花纹，g 通道是纸纹
-    vec3 cream = vec3(0.985, 0.935, 0.825);
-    vec3 col = mix(uBackTint, cream, b.r) * (0.86 + 0.28 * b.g);
+    vec3 col = texture(uBack, vec2(1.0 - vUV.x, vUV.y)).rgb;
     c = vec4(col * a, a);
   }
-  if (c.a < 0.04) discard;
+  // 先画实心部分，再补半透明的毛边，免得边缘挡住后面的纸留下黑线
+  if (uFringe > 0.5 ? (c.a >= 0.5 || c.a < 0.02) : c.a < 0.5) discard;
   vec3 N = normalize(vN) * uSide;
   vec3 L = normalize(vec3(-0.42, -0.62, 0.95));
   vec3 V = normalize(vec3(0.0, 0.0, ${VIEW}.0) - vP);
@@ -169,44 +167,6 @@ export function rotation({ spin = 0, yaw = 0, pitch = 0, roll = 0 }) {
 
 const canvas2d = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
 
-// 邮票背面的花纹：白色部分会变成奶油色，黑色部分会染成底色
-function drawBack() {
-  const W = 480, H = 640, c = canvas2d(W, H), g = c.getContext('2d');
-  g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
-  g.strokeStyle = g.fillStyle = '#f00';
-  g.fillRect(0, 0, W, 34); g.fillRect(0, H - 34, W, 34); g.fillRect(0, 0, 34, H); g.fillRect(W - 34, 0, 34, H);
-  g.lineWidth = 3; g.strokeRect(50, 50, W - 100, H - 100);
-  g.lineCap = 'round';
-  const flake = (x, y, r, w) => {
-    g.save(); g.translate(x, y); g.lineWidth = w;
-    for (let i = 0; i < 6; i++) {
-      g.rotate(Math.PI / 3); g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -r);
-      for (const [a, b] of [[0.42, 0.26], [0.68, 0.2]]) { g.moveTo(-r * b, -r * (a + b * 0.8)); g.lineTo(0, -r * a); g.lineTo(r * b, -r * (a + b * 0.8)); }
-      g.stroke();
-    }
-    g.restore();
-  };
-  const star = (x, y, r) => {
-    g.beginPath();
-    for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, q = i % 2 ? r * 0.26 : r; g.lineTo(x + Math.sin(a) * q, y - Math.cos(a) * q); }
-    g.fill();
-  };
-  flake(W / 2, H / 2, 104, 9);
-  for (const [x, y] of [[110, 118], [W - 110, 118], [110, H - 118], [W - 110, H - 118]]) star(x, y, 26);
-  for (const [x, y, r] of [[W / 2, 118, 30], [W / 2, H - 118, 30], [112, H / 2, 24], [W - 112, H / 2, 24]]) flake(x, y, r, 4);
-  for (const [x, y] of [[175, 175], [W - 175, 175], [175, H - 175], [W - 175, H - 175]]) { g.beginPath(); g.arc(x, y, 5, 0, 7); g.fill(); }
-  // 磨旧和纸纹
-  const im = g.getImageData(0, 0, W, H), d = im.data;
-  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  for (let i = 0; i < d.length; i += 4) {
-    const n = rnd();
-    if (d[i] > 90 && n > 0.93) d[i] *= 0.45; else if (d[i] < 90 && n > 0.985) d[i] = 120;
-    d[i + 1] = 118 + rnd() * 30; d[i + 2] = 0; d[i + 3] = 255;
-  }
-  g.putImageData(im, 0, 0);
-  return c;
-}
-
 // 圣诞邮局的邮戳，只用透明度，颜色由每张邮票决定
 function drawMark(text) {
   const c = canvas2d(640, 320), g = c.getContext('2d');
@@ -221,23 +181,26 @@ function drawMark(text) {
       g.save(); g.rotate(a); g.translate(0, -r); if (flip) g.rotate(Math.PI); g.fillText(ch, 0, 0); g.restore();
     });
   };
-  g.font = '700 32px Georgia, "Times New Roman", serif';
+  g.font = '700 34px Georgia, "Times New Roman", serif';
   arc(text.top, 115, 0, 0.27); arc(text.bottom, 115, Math.PI, 0.27, true);
-  g.font = '700 58px Georgia, "Times New Roman", serif'; g.fillText(text.day, 0, -18);
-  g.font = '700 30px Georgia, "Times New Roman", serif'; g.fillText(text.date, 0, 34);
+  g.font = '700 62px Georgia, "Times New Roman", serif'; g.fillText(text.day, 0, -20);
+  g.font = '700 33px Georgia, "Times New Roman", serif'; g.fillText(text.date, 0, 34);
   g.lineWidth = 7;
   for (let i = 0; i < 5; i++) {
     g.beginPath();
     for (let x = 0; x <= 300; x += 6) { const y = -84 + i * 42 + Math.sin(x / 24) * 9; x ? g.lineTo(150 + x, y) : g.moveTo(150 + x, y); }
     g.stroke();
   }
-  // 印得不太匀才像真的
-  const im = g.getImageData(0, 0, 640, 320), d = im.data;
-  let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  for (let i = 3; i < d.length; i += 4) if (d[i]) {
-    const p = (i - 3) / 4, x = p % 640, y = (p / 640) | 0;
-    const patch = 0.82 + 0.18 * Math.sin(x * 0.021 + 1) * Math.sin(y * 0.033 + 2);
-    d[i] *= patch * (rnd() > 0.88 ? 0.45 : 1);
+  // 印得不匀才像真的：边缘发毛，有的地方墨厚，有的地方漏印
+  const im = g.getImageData(0, 0, 640, 320), d = im.data, ink = new Uint8Array(640 * 320);
+  for (let i = 0; i < ink.length; i++) ink[i] = d[i * 4 + 3];
+  const hash = (x, y) => { const v = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return v - Math.floor(v); };
+  const noise = (x, y) => { const i = Math.floor(x), j = Math.floor(y), u = smooth(x - i), v = smooth(y - j); return mix(mix(hash(i, j), hash(i + 1, j), u), mix(hash(i, j + 1), hash(i + 1, j + 1), u), v); };
+  for (let y = 0; y < 320; y++) for (let x = 0; x < 640; x++) {
+    const sx = Math.round(x + (noise(x / 5, y / 5) - 0.5) * 3), sy = Math.round(y + (noise(x / 5 + 90, y / 5) - 0.5) * 3);
+    const a = sx < 0 || sy < 0 || sx > 639 || sy > 319 ? 0 : ink[sy * 640 + sx];
+    const lack = noise(x / 2.2, y / 2.2) * 0.55 + noise(x / 60 + 7, y / 60) * 0.75;
+    d[(y * 640 + x) * 4 + 3] = a * (1 - 0.75 * smooth((lack - 0.86) / 0.2));
   }
   g.putImageData(im, 0, 0);
   return c;
@@ -262,11 +225,11 @@ function drawShadow(img) {
 
 export class PaperStage {
   constructor(canvas, { markText }) {
-    this.canvas = canvas; this.markText = markText; this.images = [];
+    this.canvas = canvas; this.markText = markText; this.images = []; this.backs = [];
     const gl = this.gl = canvas.getContext('webgl2', { alpha: true, antialias: true, premultipliedAlpha: true, powerPreference: 'low-power' });
     if (!gl) throw new Error('webgl2');
     canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); this.lost = true; });
-    canvas.addEventListener('webglcontextrestored', () => { this.lost = false; this.init(); this.images.forEach((im, i) => im && this.setImage(i, im)); this.resize(this.w, this.h, this.dpr); });
+    canvas.addEventListener('webglcontextrestored', () => { this.lost = false; this.init(); this.images.forEach((im, i) => im && this.setImage(i, im)); this.backs.forEach((im, i) => im && this.setBack(i, im)); this.resize(this.w, this.h, this.dpr); });
     this.init();
   }
 
@@ -289,7 +252,7 @@ export class PaperStage {
     gl.enableVertexAttribArray(a2); gl.vertexAttribPointer(a2, 4, gl.FLOAT, false, 32, 16);
     gl.bindVertexArray(null);
     this.tex = []; this.shadowTex = [];
-    this.back = this.texture(drawBack());
+    this.backTex = [];
     this.mark = this.texture(drawMark(this.markText));
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     gl.depthFunc(gl.LEQUAL);
@@ -314,6 +277,8 @@ export class PaperStage {
     this.tex[i] = this.texture(img);
     this.shadowTex[i] = this.shadowTex.find(Boolean) || this.texture(drawShadow(img));
   }
+
+  setBack(i, img) { this.backs[i] = img; this.backTex[i] = this.texture(img); }
 
   resize(w, h, dpr) {
     this.w = w; this.h = h; this.dpr = dpr;
@@ -340,7 +305,7 @@ export class PaperStage {
     gl.uniform3f(u.uWave, ...(s.wave || [0, 0, 0]));
     gl.uniform4f(u.uCorner, ...(s.corner || [0, 0, 0, 0]));
     gl.uniform1i(u.uTex, 0); gl.uniform1i(u.uBack, 1); gl.uniform1i(u.uMark, 2);
-    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.back);
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.backTex[s.back]);
     gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, this.mark);
     gl.activeTexture(gl.TEXTURE0);
     if (s.shadow > 0.002) {
@@ -354,13 +319,17 @@ export class PaperStage {
     gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE);
     gl.uniform1f(u.uShadow, 0); gl.uniform1f(u.uPad, 1); gl.uniform1f(u.uAlpha, s.alpha);
     gl.uniform1f(u.uInk, s.ink || 0); gl.uniform3f(u.uInkColor, ...(s.inkColor || [0, 0, 0]));
-    gl.uniform4f(u.uMarkBox, ...(s.markBox || [0, 0, 1, 0])); gl.uniform3f(u.uBackTint, ...(s.backTint || [0.6, 0.1, 0.1]));
+    gl.uniform4f(u.uMarkBox, ...(s.markBox || [0, 0, 1, 0]));
     gl.bindTexture(gl.TEXTURE_2D, this.tex[s.image]);
     // y 轴朝下，所以正面在屏幕上是逆时针
-    for (const side of [-1, 1]) {
-      gl.cullFace(side > 0 ? gl.BACK : gl.FRONT); gl.uniform1f(u.uSide, side);
-      gl.drawElements(gl.TRIANGLES, this.count, gl.UNSIGNED_SHORT, 0);
+    for (const fringe of [0, 1]) {
+      gl.depthMask(!fringe); gl.uniform1f(u.uFringe, fringe);
+      for (const side of [-1, 1]) {
+        gl.cullFace(side > 0 ? gl.BACK : gl.FRONT); gl.uniform1f(u.uSide, side);
+        gl.drawElements(gl.TRIANGLES, this.count, gl.UNSIGNED_SHORT, 0);
+      }
     }
+    gl.depthMask(true);
   }
 
   end() {}

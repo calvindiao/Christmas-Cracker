@@ -1,6 +1,7 @@
 // 邮票怎么飞：每个函数只由时间决定姿态，不存状态，方便逐帧检查。
 // 画面单位是 CSS 像素，原点在画面中心，y 向下。g = { w, h, sw, sh, cx, cy }
 
+export const VIEW = 1500; // 眼睛离画面的距离，越小透视越强
 export const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 export const mix = (a, b, k) => a + (b - a) * k;
 export const smooth = v => { v = clamp(v); return v * v * (3 - 2 * v); };
@@ -40,38 +41,37 @@ export function rest(g, t, side, still) {
 }
 
 /**
- * 飘落。右、左、右、左地荡，越荡越小；荡到两头时停一下、往上飘一点，经过中间时最快。
- * 先一路落到比中间低一点的地方，再被一口风托回中间，边托边展开。
- * 第一次经过中间时整个翻一圈（一闪就能看到正面），之后背面朝人慢慢晃，快到时才翻过来。
- * 最后纸从卷着弹开，过一点头再收回来。
+ * 飘落。右、左、右、左地荡，越荡越小；每荡一次下一个台阶：荡到两头时停一下，经过中间时最快。
+ * 一路在自己的平面里打着转，背面朝人，每次荡过中间都侧一下身，漏出一点点正面；
+ * 快到时才翻过来，比终点多沉一点，再被一口风托住，慢慢展开。
+ * first：开场那张从原地被托起来；之后的从画面上方进来。
  */
-export function fall(g, t, side, T, unfold, low) {
-  const u = clamp(t / T), left = 1 - u;
-  const phase = Math.PI * (u - 0.1) / 0.285, c = Math.cos(phase), s2 = Math.sin(2 * phase), c2 = Math.cos(2 * phase);
+export function fall(g, t, side, T, unfold, first) {
+  const u = clamp(t / T), left = 1 - u, W = Math.PI / 0.285;
+  const phase = W * (u - 0.1), c = Math.cos(phase), s = Math.sin(phase);
   const env = (1 - Math.pow(u, 1.7)) * smooth(left / 0.12), soft = smooth(left / 0.35);
-  const amp = g.w * 0.33 * env;
-  // low：开场那张从半空起飞，不去挡标题；之后的从画面上方进来
-  const top = low ? -g.h * 0.17 : -g.h * 0.5 - g.sh * 0.42;
-  const r = rest(g, t, side, false);
-  const sink = mix(top, r.y + g.h * 0.125, 1 - Math.pow(1 - clamp(u / 0.7), low ? 1.15 : 1.5));
-  const y = mix(sink, r.y, smooth((u - 0.6) / 0.36));
-  const flip = Math.PI * (3 - 2 * smooth((u - 0.14) / 0.235) - smooth((u - 0.64) / 0.27)) + 0.42 * Math.sin(phase * 0.9 + 0.6) * env;
-  const after = t - T, bounce = after > 0 ? Math.exp(-3.6 * after) * Math.sin(8.5 * after) : 0;
-  const o = t - unfold;
-  const hold = 1.36 - 0.42 * c * c * soft;   // 荡到头时松一点，冲下来时卷紧
-  const curl = o <= 0 ? hold : (hold - r.curl) * Math.exp(-3.9 * o) * Math.cos(7.4 * o) + r.curl;
-  const k = smooth((t - T * 0.82) / (T * 0.18));   // 收进停稳的姿态
+  const r = rest(g, t, side, false), after = t - T, bounce = after > 0 ? Math.exp(-3.6 * after) * Math.sin(7 * after) : 0;
+  const z = -1000 * Math.pow(left, 0.95) + (after > -0.4 ? 46 * Math.sin(clamp((after + 0.4) / 1.3) * Math.PI) : 0);
+  const far = (VIEW - z) / VIEW;   // 下面的 x、y 按屏幕上看到的位置算，再换回空间里的位置
+  const stair = p => p - 0.4 * Math.sin(2 * p), s0 = stair(-0.1 * W), s1 = stair(3 * Math.PI);
+  const down = u >= 0.955 ? 1 : (stair(phase) - s0) / (s1 - s0);
+  const top = first ? -g.h * 0.35 : -g.h * 0.5 - g.sh * 0.32;
+  const sink = Math.sin(smooth((u - 0.62) / 0.38) * Math.PI) * g.h * 0.03;
+  const flip = Math.PI * (1 - smooth((u - 0.6) / 0.27)) + 1.12 * s * smooth(u / 0.12) * smooth((0.64 - u) / 0.14);
+  const o = t - unfold, hold = 1.36 - 0.42 * c * c * soft;   // 荡到头时松一点，冲下来时卷紧
+  const curl = o <= 0 ? hold : (hold - r.curl) * Math.exp(-2.5 * o) * Math.cos(3.1 * o) + r.curl;
+  const k = smooth((t - T * 0.8) / (T * 0.2));   // 收进停稳的姿态
   return {
-    x: r.x + side * amp * c,
-    y: y - g.h * 0.04 * c2 * env * smooth(u / 0.12) + bounce * 7,
-    z: -720 * Math.pow(left, 1.25) + (after > -0.35 ? 70 * Math.sin(clamp((after + 0.35) / 1.0) * Math.PI) : 0),
-    spin: side * 4.3 * Math.pow(left, 1.35),
+    x: r.x + side * g.w * 0.215 * env * c * far,
+    y: (mix(top, r.y, down) + sink) * far + bounce * 6,
+    z,
+    spin: side * 6.9 * Math.pow(left, 1.6),
     yaw: r.yaw * k + side * flip,
-    pitch: r.pitch * k + (0.22 + 0.62 * (1 - c * c)) * soft * Math.pow(left, 0.3),
-    roll: r.roll * k - side * 0.78 * c * env + bounce * 0.03 * side,
+    pitch: r.pitch * k + (0.2 + 0.5 * s * s) * soft * Math.pow(left, 0.3),
+    roll: r.roll * k - side * 0.7 * c * env + bounce * 0.03 * side,
     curl, dir: mix(0.62 * side, r.dir, k), cup: 0.06 * (1 - k),
     wave: [mix(5, r.wave[0], k), 5, t * 7], corner: r.corner.map(v => v * k),
-    alpha: 1, shadow: mix(0.05, r.shadow, smooth((t - T * 0.86) / 0.8)),
+    alpha: 1, shadow: mix(0.05, r.shadow, smooth((t - T * 0.88) / 0.7)),
   };
 }
 
