@@ -45,6 +45,8 @@ body{display:grid;place-items:center;color:var(--cream);font:400 17px/1.6 var(--
 :focus-visible{outline:3px solid var(--butter);outline-offset:3px}
 /* 外壳控件 */
 #sound{position:absolute;z-index:20;top:var(--bar);right:14px;width:46px;height:46px;padding:10px;border:0;border-radius:50% 46% 52% 48%;background:var(--paper);color:var(--red);cursor:pointer;box-shadow:inset 0 0 0 2px #4a2c2226,0 4px 12px #0c1f4959;transition:transform .16s}
+#sound-hint{position:absolute;z-index:20;top:var(--bar);right:68px;line-height:46px;font-size:15px;color:var(--cream);text-shadow:0 1px 6px #0c1f49cc,0 0 2px #0c1f4999;pointer-events:none;opacity:0;transform:translateX(8px);transition:opacity .4s,transform .4s var(--ease)}
+#sound-hint.on{opacity:1;transform:none}
 #sound:active{transform:scale(.92)}
 #sound svg{display:block;width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 #sound .bell{fill:currentColor}#sound .mute{display:none;stroke:var(--ink);stroke-width:2.4}

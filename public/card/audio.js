@@ -13,18 +13,21 @@ function ensure() {
     lim.threshold.value = -10; lim.ratio.value = 8; lim.attack.value = 0.002; lim.release.value = 0.12;
     master = ac.createGain(); master.gain.value = on ? 1 : 0;
     master.connect(lim).connect(ac.destination);
+    ac.addEventListener('statechange', () => subs.forEach(f => f(on)));
   }
   if (ac.state !== 'running' && !document.hidden) ac.resume().catch(() => {});
   return ac;
 }
 // 手机浏览器只在手指抬起或点击时才允许出声
-for (const e of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(e, ensure, { capture: true, passive: true });
+for (const e of ['mousedown', 'pointerup', 'touchend', 'click', 'keydown']) addEventListener(e, ensure, { capture: true, passive: true });
 document.addEventListener('visibilitychange', () => { if (ac) document.hidden ? ac.suspend().catch(() => {}) : ac.resume().catch(() => {}); });
 
 export const sound = {
   get on() { return on; },
   /** AudioContext；还没被允许出声时返回 null，调用方直接跳过即可 */
   get ac() { const c = ensure(); return c && c.state === 'running' ? c : null; },
+  /** 现在能不能出声。只看状态，不会去尝试打开 */
+  get running() { return ac?.state === 'running'; },
   /** 所有声音都接到这里，不要直接接 destination */
   get out() { return master; },
   set(v) {

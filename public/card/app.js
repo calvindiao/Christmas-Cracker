@@ -7,7 +7,7 @@ const $ = s => document.querySelector(s), stage = $('#stage'), host = $('#pages'
 const N = CARD.pages.length, clamp = i => Math.max(0, Math.min(N - 1, i));
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const pages = CARD.pages.map(name => ({ name, el: null, mod: null, ready: null }));
-let cur = -1, seen = 0, busy = false, queued = null, playing = false, lockT = 0;
+let cur = -1, seen = 0, busy = false, queued = null, lockT = 0;
 
 /** 交给每一页的工具 */
 const ctx = {
@@ -49,7 +49,6 @@ async function go(i, fromHistory = false) {
     $('#bg .bg1').classList.toggle('on', CARD.backgrounds[i] === 1);
     $('#bg .bg2').classList.toggle('on', CARD.backgrounds[i] === 2);
     drawDots();
-    if (CARD.music && i > 0 && !playing) { playing = true; startMusic(CARD.musicVolume); }   // 拉响拉炮之后配乐才响起
     await b.mod.enter?.();
     // 后台预加载下一页
     if (i + 1 < N) setTimeout(() => load(i + 1).then(() => pages[i + 1].mod.preload?.()).catch(() => {}), 600);
@@ -96,10 +95,18 @@ stage.addEventListener('scroll', () => stage.scrollTo(0, 0));
 
 addEventListener('popstate', e => { if (Number.isInteger(e.state?.card)) go(e.state.card, true); });
 
-const btn = $('#sound');
-const showSound = on => { btn.setAttribute('aria-pressed', on); btn.setAttribute('aria-label', on ? '声音已开，点一下静音' : '已静音，点一下打开声音'); };
-btn.onclick = () => { sound.toggle(); if (sound.on) sound.chime(); };
+// 右上角的铃铛。浏览器通常要等收卡人碰一下屏幕才放行声音；在那之前铃铛旁边写一句提示，这时点铃铛是打开声音，不是静音
+const btn = $('#sound'), hint = $('#sound-hint');
+let asleep = false;
+const showSound = on => {
+  btn.setAttribute('aria-pressed', on); btn.setAttribute('aria-label', on ? '声音已开，点一下静音' : '已静音，点一下打开声音');
+  if (sound.running || !on) hint.classList.remove('on');
+};
+for (const e of ['pointerdown', 'keydown']) btn.addEventListener(e, () => { asleep = sound.on && !sound.running; });
+btn.onclick = () => { if (asleep) { asleep = false; return; } sound.toggle(); if (sound.on) sound.chime(); };
 sound.onChange(showSound); showSound(sound.on);
+if (CARD.music) startMusic(CARD.musicVolume);
+setTimeout(() => hint.classList.toggle('on', CARD.music && sound.on && !sound.running), 1200);
 
 if (!reduced && CARD.snow) startSnow($('#snow'), CARD.snow);
 // 开发时可以用 #3 直接打开第 3 页
