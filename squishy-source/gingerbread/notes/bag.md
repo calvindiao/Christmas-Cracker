@@ -1,41 +1,39 @@
-# 碎壳掉色和揉匀的快慢（可以合并上线，2026-12-23 06:50Z）
-按 Chenhao 06:14Z（帽子是红的，揉出来却没有红色）、06:15Z（揉透太久）改。预览：preview-red.jpg（只揉帽子 6 秒、乱搅 12 秒、28 秒；28 秒那张拍在最后一处颜色小改之前）。
-## 怎么合
-- 底子是手感 06:33Z 版（建在线上 06:07Z 版上，含清晰度补丁和声音 05:51Z）。拿 `all/` 的 app.js、sim.js、audio.js、index.html，加 `web/film.js`。model.json、shade.jpg 和线上一样，不用换。
-- 重新生成：`python3 tools/pigment.py <app.js> tools/src/film-0607.js <输出目录>`。它直接打在合好的 app.js 上（现在的是 `all/source-app.js`），只能打一次。film-0607.js 是线上那份。**不要再用 port2.py**：它打在更早的源文件上，没有后来的补丁。
-## 改了什么
-- 新的颜色图（378×528，跟 tDye 用同一个流场）：红、焦糖、白、「这团泥被搅了多少」。壳的覆盖图顺便记下每片壳的颜色；泥从壳下面流过时，那种颜色一粒一粒地掉进泥里，再被拉成条。大部分在头几秒掉完，不会越搅越红。
-- 红色从奶白先到粉再到草莓红，不经过棕色。
-- 快慢看每团泥自己被搅了多少，不看总时间：持续乱搅时约等于秒数（12 秒→11.7，28 秒→26）。12 到 35 之间花纹慢慢变淡，留两成。手停就停；没揉的地方不变。
-- 膜：只揉帽子时，身体周围的膜上会有一圈像描边的折线（线上 06:07Z 版有）。现在泥往上顶的地方，旁边的膜会跟着顺过去；松手马上停。
-## 量过的（软件渲染）
-- 防漏种子 3、5、8、21 全在里面，最近泥 .026、壳 .020。鼠标、触屏没有报错。换一只恢复原样。
-- 松手后画面变化还留着（.1 秒→2 秒）：点一下 100%，按住 98%。
-- 每帧比线上版慢约 6–10%（1330→1411、1454→1607 毫秒，交替各量两次）。真显卡没量。
-- 防漏之后只又改过一处颜色（粉色里的淡黄细丝减弱）。
+# Bag, clay colours and shell material
 
----
-# 袋子和材质，最后一版（可以合并上线，2026-12-23 06:00Z）
-按 Chenhao 05:25Z（褶太多、太刻意，像保鲜膜）、05:23Z（硬壳按一下会回弹）和 reviews/round4-bag.md 改。预览：preview-last.jpg（静止、按住 .67 秒、揉开）。
-## 怎么合
-- 整套：`all/`（app.js、audio.js、index.html、sim.js）加 `web/`（film.js、shade.jpg、**model.json**）。其他文件用网页上现在的。
-- 和线上 04:44Z 版比，变了的：app.js、sim.js、audio.js、film.js、shade.jpg、model.json。model.json 只有法线数组 `sn` 变了（蝴蝶结、嘴、眼睛抹平棱面），别的数组一个字节没动。
-- 底子是手感 C 版（05:45Z，已含声音 05:11Z），就是 `all/source-app.js`。手感 port2.py 里多出来的几处（坑的颜色、揉开处不画背壳）已经并进来。patch_film.py 的三个改动 film.js 里已经有，**不要再跑**，再跑会报错。
-- 重新生成：`python3 tools/port2.py all/source-app.js tools/src/material-app.js <输出>`。
-## 改了什么
-- **褶**：去掉静止时的整张褶皱图、从腰上放射出来的线、手指周围的一圈褶。现在静止只有靠角和缝线的四道宽浅起伏；按下去手指旁边一两道短而宽的软褶；揉开以后只剩低矮的起伏。shade.jpg 里烘进去的白色光斑看上去也像褶，抹平了。
-- **膜不回弹**：原来一按下去整张膜会鼓一下、松手再缩回，远处的反光跟着滑。现在只有手指旁边的膜会动，压下去就留着，松手后不再动。只点一下时袋边不动。
-- **大理石**：颜色只从奶白单向变到黄，没有等高线似的描边；一侧边界清楚、一侧化开，加细丝。
-- **碎壳**：断口有厚度和毛边，影子更重；拉长的壳面不画，露出泥；缝里的泥更低；泥的外缘是圆的。
-## 省显卡
-- 去掉膜上两张褶皱图的读取；去掉手指褶的扇形循环；泥和壳法线用的几组三次噪声合成一次；壳上没糊泥的地方不算泥的颜色；没揉的地方不算叠缝；揉透的泥不算没揉时的花纹；换一只时膜不重算。
-- 软件渲染量不出差别：线上版 1378 毫秒一帧，这一版 1398 毫秒，在误差以内。真显卡没量过。
-## 量过的（都是软件渲染）
-- 松手后画面变化还留着多少（.1 秒 → 2 秒，`tools/reb.mjs`）：点一下 95%，按住 .67 秒 98%。按没有泥的空膜 92%，按手臂边 89%。
-- 颜色差（蓝色通道 95% 减 5%，满分 255，重放录下的流场，流场是手感 A 版录的）：2 秒 70、5 秒 70、15 秒 67、30 秒 65、60 秒 65、100 秒 60、150 秒 29。
-- 防漏 gpuleak.mjs：种子 3、5、8、21 全在缝线里面，离缝线最近的泥 .020、壳 .020。交付的文件又单独拼起来跑了种子 3、5，一样在里面。
-- 真鼠标、模拟触屏：没有报错。换一只：膜恢复平整（`tools/renew.mjs`）。手机尺寸 390×844 看过。
-## 没做、没查
-- 真手机、真显卡的手感和帧率。这一版没有别人打过分。
-- 在整页里搅 30、60 秒看花纹，是合手感 C 版之前做的；合了以后只看过较短的搅动。
-- 近看碎壳里还有个别小片颜色偏灰。很斜的角度下按手臂，膜边还有点像破洞。
+These notes explain decisions in `film.js` and in the shaders in `app.js`.
+
+## The bag
+
+- **Few folds.** At rest there are only four wide, shallow waves near the corners and the stitching. A press adds one or two short, soft folds beside the finger. More than that looks like cling film.
+- **No bounce.** Only the film next to a finger moves. It stays where it was pressed.
+- White spots baked into the table shadow looked like folds too, so they were smoothed out of `shade.jpg`.
+
+## Marbled clay
+
+- The base colour changes in one direction only, from cream to yellow. Going back and forth creates outlines, like the lines on a map.
+- One side of each band is sharp and the other fades, with fine threads in between.
+- Mixing follows how much each bit of clay has been moved. It fades between 12 and 35 seconds of kneading, and about a fifth of the pattern always stays.
+
+## Colour from the shell
+
+- A separate map tracks red, caramel and white pigment, plus how much the clay has been stirred. It moves with the same flow as the clay.
+- As clay passes under a coloured piece, that colour drops in as grains and is then pulled into streaks. Most of it comes off in the first seconds, so the clay does not keep getting redder.
+- Red goes from cream through pink to strawberry. It never passes through brown.
+
+## Shell pieces
+
+- Broken edges have thickness and a rough rim, and cast a stronger shadow.
+- Stretched parts of the shell are not drawn, so the clay shows through.
+
+## Measured
+
+| Check | Result |
+|---|---|
+| Picture change kept 2 seconds after release | 100% after a tap, 98% after a hold |
+| Closest distance to the stitching, seeds 3, 5, 8, 21 | Clay 0.026, shell 0.020 units, all inside |
+| Cost of the pigment map | 6 to 10% more time per frame |
+
+## Known weak spots
+
+- A few small pieces look grey up close.
+- Pressing an arm at a very shallow angle can make the edge of the film look torn.

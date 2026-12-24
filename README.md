@@ -1,72 +1,139 @@
-# Christmas Cracker
+<p align="center">
+  <a href="https://gift.techliker.com"><img src="docs/images/hero.webp" width="100%" alt="Four phones showing the pages of the Christmas card: a cracker to pull, a Santa stamp, a gingerbread squishy toy and a gumball machine"></a>
+</p>
 
-圣诞互动小礼物的素材和网页：三款可以捏碎的捏捏乐，加上签文、邮票、扭蛋机、拉炮和背景图。
+<h1 align="center">Christmas Cracker</h1>
 
-## 目录
+<p align="center">
+  An interactive Christmas card for the browser. Pull a cracker, catch a stamp,<br>
+  crush a squishy toy, and take home a fortune from the gumball machine.
+</p>
 
-```
-public/              可以放上网站的东西
-  squishy/           三款捏捏乐的成品网页，打开就能玩
-  images/            图片素材
-    fortunes/        签文 8 张
-    toys/            捏捏乐参考图 3 张
-    stamps/          邮票 3 张
-    props/           扭蛋机、英式拉炮
-    backgrounds/     竖版背景 2 张
-squishy-source/      捏捏乐的制作源文件（Blender 模型、脚本、引擎、测试），不用放上网站
-docs/                说明文档
-```
+<p align="center">
+  <a href="https://gift.techliker.com"><b>Open the card</b></a> ·
+  <a href="https://gift.techliker.com/send"><b>Send one to a friend</b></a> ·
+  <a href="docs/architecture.md">Architecture</a> ·
+  <a href="docs/development.md">Development guide</a>
+</p>
 
-## 在自己电脑上看
+<p align="center">
+  <img src="https://img.shields.io/badge/JavaScript-ES%20modules-f7df1e" alt="JavaScript ES modules">
+  <img src="https://img.shields.io/badge/WebGL%202-Three.js%20r186-4f7358" alt="WebGL 2 with Three.js r186">
+  <img src="https://img.shields.io/badge/build%20step-none-b9483d" alt="No build step">
+  <img src="https://img.shields.io/badge/hosted%20on-Vercel-16356f" alt="Hosted on Vercel">
+</p>
 
-直接双击 `index.html` 打不开捏捏乐，要在仓库根目录运行：
+The card is made for phones held upright and also works on a computer. Its on-screen text is in Chinese, because that is the language of the people it was made for. This page explains what each screen says.
+
+## The four pages
+
+<table>
+  <tr>
+    <td width="25%"><img src="docs/images/page-1-cracker.webp" alt="Page 1: a striped Christmas cracker in a snowy forest"></td>
+    <td width="25%"><img src="docs/images/page-2-stamp.webp" alt="Page 2: a postmarked stamp with Santa and a small reindeer"></td>
+    <td width="25%"><img src="docs/images/page-3-squishy.webp" alt="Page 3: a gingerbread man sealed in a clear bag"></td>
+    <td width="25%"><img src="docs/images/page-4-fortune.webp" alt="Page 4: a red gumball machine standing in the snow"></td>
+  </tr>
+  <tr>
+    <td valign="top"><b>1. Pull the cracker</b><br>Tap, drag, pinch or flick the phone. It snaps open with confetti, a paper crown and a bad joke.</td>
+    <td valign="top"><b>2. Catch a stamp</b><br>The wind drops one of three stamps. The paper bends as it falls, then gets a postmark.</td>
+    <td valign="top"><b>3. Crush a squishy</b><br>One of three toys with a brittle shell and soft clay inside. Knead it for about 20 seconds until it gives in.</td>
+    <td valign="top"><b>4. Draw a fortune</b><br>Turn the knob, open the capsule and keep one of eight fortune slips as a picture.</td>
+  </tr>
+</table>
+
+### In motion
+
+<table>
+  <tr>
+    <td width="33%"><img src="docs/images/motion-cracker.webp" alt="Animation: the cracker splits and a paper crown falls out"></td>
+    <td width="33%"><img src="docs/images/motion-stamp.webp" alt="Animation: a stamp falls like a leaf and unfolds"></td>
+    <td width="33%"><img src="docs/images/motion-fortune.webp" alt="Animation: a capsule rolls out of the gumball machine and opens"></td>
+  </tr>
+</table>
+
+## The squishy toys
+
+<table>
+  <tr>
+    <td width="33%"><a href="https://gift.techliker.com/squishy/gingerbread/index.html"><img src="public/squishy/covers/gingerbread.jpg" alt="Gingerbread man squishy toy"></a></td>
+    <td width="33%"><a href="https://gift.techliker.com/squishy/sock/index.html"><img src="public/squishy/covers/sock.jpg" alt="Christmas stocking squishy toy"></a></td>
+    <td width="33%"><a href="https://gift.techliker.com/squishy/snowman/index.html"><img src="public/squishy/covers/snowman.jpg" alt="Snowman squishy toy"></a></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Gingerbread man</b></td>
+    <td align="center"><b>Christmas stocking</b></td>
+    <td align="center"><b>Snowman</b></td>
+  </tr>
+</table>
+
+Each toy also runs on its own, outside the card. [Pick one and play](https://gift.techliker.com/squishy/index.html), or [put one on your own site](docs/squishy-toys.md) with two lines of HTML.
+
+## What makes it interesting
+
+- **The shell really breaks.** Cracks grow from where you press, along the way your finger moves. Pieces keep breaking down the longer you knead, and the dents stay.
+- **The colours mix.** Bits of red hat and white icing bleed into the clay and stretch into marbled streaks.
+- **No sound files.** The snap of the cracker, the crunch of the shell and the music box playing *Silent Night* are all generated in the browser.
+- **Made for slower phones.** Inside the card, the toy uses a lighter renderer that picks its resolution by timing the device.
+- **Personal links.** The sender's name travels inside the link and appears in the chat preview. A one-person link belongs to whoever pulls the cracker first.
+- **Easy to read.** Plain JavaScript modules, no framework and no build step.
+
+## Run it locally
+
+You need Git and Python 3. There is nothing to install.
 
 ```sh
+git clone https://github.com/calvindiao/Christmas-Cracker.git
+cd Christmas-Cracker
 python3 -m http.server 8000 -d public
 ```
 
-然后打开 http://localhost:8000/squishy/
+| Address | What you get |
+|---|---|
+| <http://localhost:8000/> | The card, from page 1 |
+| <http://localhost:8000/#3> | The card, starting at page 3 (`#1` to `#4`) |
+| <http://localhost:8000/squishy/> | The three toys on their own |
+| <http://localhost:8000/send.html> | The sender page |
 
-## 圣诞贺卡
+Opening `index.html` by double-clicking does not work, because browsers block modules loaded from disk. The static server also does not run the two functions in `api/`, so the `/c/...` links made by the sender page only open on Vercel. See [Architecture](docs/architecture.md#running-the-server-functions) for running them.
 
-- `public/index.html` 是四页互动贺卡，`public/send.html`（网址 `/send`）是写署名的页面。
-- 寄的人打开 `/send` 填自己的名字，得到自己的链接 `/c/…`。名字只写在链接里，几个人用都行。
-- 「发给一个人」的链接只认第一个拉响拉炮的人，转发给别人会看到一页「拉炮已经响过啦」；「发到群里」和旧链接谁都能看。规则和认人的办法写在 `api/seat.js` 开头，记录放在 Vercel Blob 私有仓库 `christmas-card-seats`，只存加密摘要。
-- 链接发到聊天里会显示成带图的小卡片，标题是「某某给你寄来一份圣诞惊喜」。这一步要在服务器上改网页标题，由 `api/card.js` 完成，放在 Vercel 上直接能用（配置在 `vercel.json`）。
-- 改了文案跑 `python3 tools/fonts.py`，换了背景或拉炮跑 `node tools/share.cjs` 重做分享图。首页的手写标题是 `tools/title.svg`，换颜色跑 `node tools/title.cjs`。
+## Project layout
 
-## 图片对照表
+```
+public/            Everything that is served
+  index.html       The card
+  send.html        The sender page
+  card/            Card code: shell, sound, snow, and one folder per page
+  assets/          Artwork used by the card
+  squishy/         The three toys, playable on their own or embedded
+  images/          Original artwork
+api/               Vercel functions: signed links and the one-person rule
+tools/             Scripts that rebuild fonts, share pictures and toy data
+squishy-source/    Blender files, build scripts and tests behind the toys
+docs/              Documentation
+```
 
-文件名用英文，方便在网页里引用。除两张背景外都是透明底。
+## Documentation
 
-| 原名 | 现在的位置（`public/images/` 下） | 尺寸 |
-|---|---|---|
-| 上上签 | `fortunes/best-luck.webp` | 864×1152 |
-| 健康签 | `fortunes/health.webp` | 864×1152 |
-| 彩蛋签 | `fortunes/easter-egg.webp` | 864×1152 |
-| 破局签 | `fortunes/breakthrough.webp` | 864×1152 |
-| 自在签 | `fortunes/freedom.webp` | 864×1152 |
-| 财气签 | `fortunes/wealth.webp` | 864×1152 |
-| 远行签 | `fortunes/travel.webp` | 864×1152 |
-| 锦鲤签 | `fortunes/koi.webp` | 864×1152 |
-| 姜饼人捏捏乐 | `toys/gingerbread.webp` | 864×1152 |
-| 袜子捏捏乐 | `toys/sock.webp` | 864×1152 |
-| 雪人捏捏乐 | `toys/snowman.webp` | 864×1152 |
-| 邮票1（圣诞老人） | `stamps/santa.webp` | 864×1152 |
-| 邮票2（姜饼人） | `stamps/gingerbread.webp` | 864×1152 |
-| 邮票3（雪人） | `stamps/snowman.webp` | 864×1152 |
-| 扭蛋机 | `props/gumball-machine.webp` | 1024×1024 |
-| 英式拉炮 | `props/christmas-cracker.webp` | 1152×864 |
-| 背景1（雪景） | `backgrounds/snowy-forest.webp` | 756×1344 |
-| 背景2（星空） | `backgrounds/starry-sky.webp` | 756×1344 |
+| Guide | Read it to |
+|---|---|
+| [Architecture](docs/architecture.md) | See how the card, links, one-person rule and hosting fit together |
+| [Development guide](docs/development.md) | Change a page, its text or its artwork |
+| [Squishy toys](docs/squishy-toys.md) | Embed a toy on another site, or change its colours and text |
+| [Making a new toy](docs/making-a-toy.md) | Model a fourth toy and keep the same feel |
+| [Artwork](docs/artwork.md) | Find the original pictures |
 
-## 文档
+## Known limits
 
-- [使用教程](docs/使用教程.md)：怎么放进网站、怎么玩、出问题怎么办
-- [技术文档](docs/技术文档.md)：代码结构，改文字和颜色
-- [做新款说明](docs/做新款说明.md)：做第四款捏捏乐时看
-- [手感与外观要求](docs/手感与外观要求.md)：改手感之前先看
+- Frame rate and sound were tuned with measurements on a computer, not on a range of real phones.
+- The card is designed for portrait. Phones held sideways are asked to turn.
+- The standalone toys load a 13 MB mesh and a title font from Google Fonts. The versions inside the card do neither.
 
-## 圣诞互动贺卡
+## Credits and licences
 
-`public/index.html` 是四页的互动贺卡，代码在 `public/card/`，素材在 `public/assets/`。约定见 [贺卡开发约定](docs/贺卡开发约定.md)，改文案后跑 `python3 tools/fonts.py`。
+- [Three.js](https://threejs.org) r186, MIT.
+- [LXGW WenKai](https://github.com/lxgw/LxgwWenKai) and ZCOOL XiaoWei, SIL Open Font License 1.1. Mountains of Christmas, Apache License 2.0. Details are in [`public/card/fonts/LICENSE.txt`](public/card/fonts/LICENSE.txt).
+- [QR Code Generator for JavaScript](http://www.d-project.com/) by Kazuhiko Arase, MIT.
+- *Silent Night*, Franz Xaver Gruber, 1818, public domain.
+
+The project's own code and artwork have no open-source licence yet, so all rights are reserved.
