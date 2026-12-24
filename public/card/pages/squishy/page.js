@@ -8,19 +8,22 @@ let ctx, $ = {};
 
 // ------------------------------------------------------------ 下载：每只只下一次，留在内存里，返回再进不用重下
 const store = {};
+// 代码由 iframe 自己去取，这里先取一遍，让它们躺在浏览器的缓存里。手机上存的要是旧版（version 对不上），每个文件都去问一声有没有新的，全换好了才开玩具，免得新旧混着用
+const code = toy => [`${toy}/card.html`, `${toy}/app.js`, `${toy}/sim.js`, `${toy}/film.js`, `${toy}/audio.js`, ...(toy === 'gingerbread' ? [] : [`${toy}/toy.js`]), 'card/embed.js', 'card/view.js', 'card/lite.js', 'gingerbread/lib/three.module.js', 'gingerbread/lib/three.core.js'];
+const stamp = toy => `card-squishy-v-${toy}`, isOld = toy => { try { return localStorage.getItem(stamp(toy)) !== C.version; } catch { return true; } };
 function fetchToy(toy) {
-  const s = store[toy] ||= { got: 0, more: 0, files: null, job: null, listen: null }, dir = `${BASE}${toy}/`;
-  return s.job ||= Promise.all(C.files.map(async name => {
-    let r = name === 'model.bin' && !window.DecompressionStream ? null : await fetch(dir + name).catch(e => { if (name !== 'model.bin') throw e; });
-    if (name === 'model.bin' && !r?.ok) { name = 'model.json'; s.more = 9.5e6; r = await fetch(dir + name); } // 旧浏览器解不开，或者网站不收 .bin：用原来的 model.json，大一些但一样能玩
+  const s = store[toy] ||= { got: 0, more: 0, files: null, job: null, listen: null }, dir = `${BASE}${toy}/`; if (s.job) return s.job;
+  const old = isOld(toy), how = old ? { cache: 'no-cache' } : {}, codes = Promise.all(code(toy).map(f => fetch(BASE + f, how).then(async r => { await r.blob(); return r.ok; }).catch(() => false)));
+  return s.job = Promise.all(C.files.map(async name => {
+    let r = name === 'model.bin' && !window.DecompressionStream ? null : await fetch(dir + name, how).catch(e => { if (name !== 'model.bin') throw e; });
+    if (name === 'model.bin' && !r?.ok) { name = 'model.json'; s.more = 9.5e6; r = await fetch(dir + name, how); } // 旧浏览器解不开，或者网站不收 .bin：用原来的 model.json，大一些但一样能玩
     if (!r.ok) throw new Error(`${name} ${r.status}`);
     if (!r.body?.getReader) { const b = await r.blob(); s.got += b.size; return [name, b]; }
     const rd = r.body.getReader(), parts = [];
     for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); s.got += value.length; s.listen?.(Math.min(.99, s.got / (C.toys[toy].bytes + s.more))); }
     return [name, new Blob(parts, { type: name.endsWith('.jpg') ? 'image/jpeg' : 'application/octet-stream' })];
-  })).then(list => (s.files = Object.fromEntries(list))).catch(e => { s.job = null; s.got = s.more = 0; throw e; });
+  })).then(async list => { if (old && !(await codes).every(Boolean)) throw new Error('代码没换全'); /* 不拿新旧混着的去开，让贴纸变成「再试一次」 */ if (old) try { localStorage.setItem(stamp(toy), C.version); } catch { /* 不让存就每次都问 */ } return (s.files = Object.fromEntries(list)); }).catch(e => { s.job = null; s.got = s.more = 0; throw e; });
 }
-const warm = toy => { for (const f of [`${toy}/card.html`, `${toy}/app.js`, `${toy}/sim.js`, `${toy}/film.js`, `${toy}/audio.js`, ...(toy === 'gingerbread' ? [] : [`${toy}/toy.js`]), 'card/embed.js', 'gingerbread/lib/three.module.js', 'gingerbread/lib/three.core.js']) fetch(BASE + f).catch(() => {}); };
 
 // ------------------------------------------------------------ 抽一只。这次打开期间一直是它；回到第一页从头再玩，或者下次再打开，会换成别的
 let toy = null, played = false;
@@ -238,7 +241,7 @@ export default {
   },
   enter() { ctx.sound.duck(true); show(true); },
   leave() { stopAll(); retire(650); ctx.sound.duck(false); },
-  preload() { warm(toy); ctx.preload([`${ART}poster-${toy}.webp`]); fetchToy(toy).catch(() => {}); },
+  preload() { ctx.preload([`${ART}poster-${toy}.webp`]); fetchToy(toy).catch(() => {}); },
 };
 /** 同一只换新的：小票和纸屑先让开，然后引擎让旧的滑出去、新的滑进来 */
 function again() {
