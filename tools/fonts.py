@@ -19,3 +19,15 @@ for name, path in FONTS.items():
     out = ROOT / f'card/fonts/{name}.woff2'
     subprocess.run(['pyftsubset', str(ttf), f'--text-file={txt}', '--flavor=woff2', '--layout-features=*', f'--output-file={out}'], check=True)
     print(out.name, out.stat().st_size // 1024, 'KB')
+
+# 署名是寄的人自己填的，什么字都可能有：常用简体、繁体字切成小份，名字里用到哪份才下载哪份
+def table(enc, hi, lo): return {bytes([a, b]).decode(enc, 'ignore') for a in hi for b in lo} - {''}
+names = table('gb2312', range(0xB0, 0xF8), range(0xA1, 0xFF)) | table('big5', range(0xA4, 0xC7), [*range(0x40, 0x7F), *range(0xA1, 0xFF)]) | set('喆堃玥珺昇祎赟翀旻昊珮瑄沄芃翊瀞珈玹彧犇淼垚')
+names = sorted(c for c in names if len(c) == 1 and '\u4e00' <= c <= '\u9fff')
+out = ROOT / 'card/fonts/names'; out.mkdir(exist_ok=True); css = []
+for i in range(0, len(names), 200):
+    part = names[i:i + 200]; f = out / f'{i // 200:02d}.woff2'
+    subprocess.run(['pyftsubset', str(CACHE / 'LXGWWenKai-Medium.ttf'), '--text=' + ''.join(part), '--flavor=woff2', f'--output-file={f}'], check=True)
+    css.append(f'@font-face{{font-family:"Card Name";src:url(./names/{f.name}) format("woff2");font-weight:400 700;font-display:swap;unicode-range:{",".join(f"U+{ord(c):X}" for c in part)}}}')
+(ROOT / 'card/fonts/names.css').write_text('\n'.join(css) + '\n', 'utf-8')
+print('names', len(names), 'chars', sum(f.stat().st_size for f in out.glob('*.woff2')) // 1024, 'KB in', len(css), 'files')

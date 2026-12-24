@@ -1,7 +1,8 @@
 // 整张贺卡的配置。每一页自己的文案、素材路径、阈值在 pages/<页>/config.js
 export const CARD = {
-  to: '',            // 收卡人，例如 '小雪'。留空就不显示
-  from: '',          // 署名，例如 'Chenhao'。留空就不显示
+  // 署名平时写在链接里（用 send.html 生成，见 sign.js）。这里填的是链接里没有署名时的默认值，留空就不显示
+  to: '',
+  from: '',
   pages: ['cracker', 'stamps', 'squishy', 'fortune'],
   backgrounds: [1, 2, 2, 2],   // 每页用背景 1 还是背景 2
   snow: 46,          // 飘雪的数量，0 是关掉

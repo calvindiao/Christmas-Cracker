@@ -1,0 +1,15 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "",
+  "buildCommand": "",
+  "outputDirectory": "public",
+  "cleanUrls": true,
+  "functions": { "api/card.js": { "includeFiles": "public/index.html" } },
+  "rewrites": [{ "source": "/c/:c", "destination": "/api/card?c=:c" }],
+  "headers": [
+    { "source": "/(assets|squishy)/(.*)", "headers": [{ "key": "cache-control", "value": "public, max-age=86400, stale-while-revalidate=604800" }] },
+    { "source": "/card/fonts/(.*)", "headers": [{ "key": "cache-control", "value": "public, max-age=604800" }] },
+    { "source": "/(.*)", "headers": [{ "key": "x-robots-tag", "value": "noindex" }, { "key": "x-content-type-options", "value": "nosniff" }] }
+  ]
+}
