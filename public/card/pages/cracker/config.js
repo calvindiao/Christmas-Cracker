@@ -4,6 +4,7 @@ import { width } from '../../sign.js';
 export default {
   // —— 素材（路径相对 index.html；三张拉炮图同尺寸、同位置，叠起来严丝合缝）——
   assets: {
+    title: './assets/title.webp',           // 手写的 Merry Christmas，由 tools/title.cjs 生成
     full: './assets/cracker-full.png',      // 完整拉炮
     left: './assets/cracker-left.png',      // 裂开的左半（没有或加载失败时，自动用整图按锯齿线切开）
     right: './assets/cracker-right.png',    // 裂开的右半
@@ -24,7 +25,7 @@ export default {
 
   // —— 文案 ——
   text: {
-    title: ['Merry', 'Christmas'],
+    title: 'Merry Christmas',               // 标题是图，这里只给读屏软件念
     sub: '拆一份来自冬夜的圣诞惊喜',
     note: ['在英式圣诞传统里，拉响圣诞拉炮', '就能拆出藏在里面的小礼物与祝福。'],
     sign: (from, to) => (to && width(to + from) <= 22 ? `给 ${to}，来自 ${from}` : `来自 ${from}`),   // 链接里带署名时，写在纸片最后一行；两个名字太长就只写寄的人
