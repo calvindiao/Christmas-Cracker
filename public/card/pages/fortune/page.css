@@ -6,7 +6,7 @@
 .p-fortune .seg{display:inline-block}
 /* 装饰：左上角的松枝，机器旁边的姜饼人 */
 .p-fortune .sprig{position:absolute;z-index:3;left:-2.5cqw;top:.5cqh;width:min(46cqw,25cqh)}
-.p-fortune .ginger{position:absolute;transform-origin:50% 100%}
+.p-fortune .ginger{position:absolute;transform-origin:50% 100%}.p-fortune .tuck .ginger{pointer-events:auto;cursor:pointer}
 /* 机器 */
 .p-fortune .rig{position:relative;flex:none;width:var(--mw);height:var(--mh);margin:auto 0 0;z-index:1}
 .p-fortune picture{display:contents}
@@ -43,13 +43,15 @@
 .p-fortune .kept:focus-visible{outline-offset:2px;border-radius:50%}
 /* 小影子和机器的影子同一个方向 */
 .p-fortune .shades{position:absolute;inset:0;z-index:1;pointer-events:none}.p-fortune .shades img{position:absolute;transform-origin:14% 20%}
-/* 收尾的小纸条，贴在玻璃罐上 */
-.p-fortune .note{position:absolute;z-index:2;pointer-events:none;transform-origin:50% 6%;will-change:transform}.p-fortune .note[hidden]{display:none}
-.p-fortune .note img{position:absolute;left:0;top:0;width:100%;height:100%}.p-fortune .note .pin{left:auto;right:1%;top:auto;bottom:1%;width:19%;height:auto;transform:rotate(-14deg)}
-.p-fortune .ink{position:absolute;inset:17% 9% 12% 10%;display:flex;flex-direction:column;justify-content:center;gap:.28em;color:var(--ink);font:700 18px/1.5 "Card Name","Card Text","Kaiti SC","KaiTi",serif;line-break:strict;text-wrap:pretty}
-.p-fortune .ink p{margin:0;overflow-wrap:anywhere}.p-fortune .ink p[hidden]{display:none}.p-fortune .ink .by{align-self:flex-end;margin-right:14%}
-.p-fortune .ink b{position:relative;font-weight:inherit;line-height:1;opacity:0}.p-fortune .note.write .ink b{animation:f-ink .3s ease-out forwards}
-@keyframes f-ink{to{opacity:1}}
+/* 收尾的小纸条，贴在玻璃罐上，点一下放大 */
+.p-fortune .note{position:absolute;z-index:2;padding:0;border:0;background:none;text-align:left;transform-origin:50% 6%;cursor:zoom-in;-webkit-tap-highlight-color:transparent}.p-fortune .note[hidden]{display:none}
+.p-fortune .note img{position:absolute;left:0;top:0;width:100%;height:100%}.p-fortune .note .pin{left:auto;right:2.5%;top:auto;bottom:3%;width:18%;height:auto;transform:rotate(-14deg);filter:drop-shadow(1.5px 2.5px 1.5px #6b4a3866)}
+.p-fortune .note.big{z-index:4}.p-fortune.reading .note{cursor:zoom-out}.p-fortune.reading .note::after{content:"";position:absolute;inset:-300%}
+.p-fortune .ink{position:absolute;inset:17% 8% 12% 10%;display:flex;flex-direction:column;justify-content:center;gap:.28em;color:var(--ink);font:700 18px/1.5 "Card Name","Card Text","Kaiti SC","KaiTi",serif;line-break:strict;overflow-wrap:anywhere}
+.p-fortune .ink>[hidden]{display:none}.p-fortune .ink .by{align-self:flex-end;margin-right:15%}
+.p-fortune .ink .word{display:inline-block}.p-fortune .ink .said.run .seg{display:inline}
+.p-fortune .ink b{position:relative;display:inline-block;font-weight:inherit;line-height:1;opacity:0}.p-fortune .note.write .ink b{animation:f-ink .17s linear both}
+@keyframes f-ink{0%{opacity:0;clip-path:inset(-10% 100% -10% -5%)}1%{opacity:var(--dark)}to{opacity:var(--dark);clip-path:inset(-10% -10% -10% -5%)}}      /* 从左往右写出来 */
 /* 扭蛋和签：都以舞台左上角为原点，用 transform 摆位置 */
 .p-fortune .veil{position:absolute;inset:0;z-index:2;background:radial-gradient(circle at 50% 44%,#0f2857b8,#0c1f49e8 78%);opacity:0;pointer-events:none}
 .p-fortune .show{position:absolute;inset:0;z-index:3;pointer-events:none}
@@ -98,10 +100,13 @@
 .p-fortune .result:not(.on)>*{transition:opacity .14s}
 .p-fortune .result.swap.on>:is(.title,.line){opacity:0;transition:opacity .14s 0s}
 .p-fortune .result.live button:not(.restart),.p-fortune .result.ready button{pointer-events:auto}
+/* 纸条还没看：按钮隔一会儿轻轻晃一下 */
+.p-fortune .result.ready.waits .again{animation:f-peek 3.4s 1s ease-in-out infinite}
+@keyframes f-peek{0%,70%,100%{rotate:0deg}76%{rotate:-3deg}82%{rotate:2.6deg}88%{rotate:-1.6deg}94%{rotate:.8deg}}
 /* 放大看签时，字和按钮先退场，也不能再点 */
 .p-fortune.looking .result.on>:not(.slot){opacity:0;transition:opacity .12s 0s}.p-fortune.looking .result.on :is(.row,.foot-row) button{pointer-events:none}
 .p-fortune .back-hint{position:absolute;z-index:4;left:0;right:0;bottom:calc(var(--bottom) - 2px);margin:0;font-size:16px;text-align:center;color:var(--butter);text-shadow:0 1px 4px #0c1f49;pointer-events:none;opacity:0;transition:opacity .2s}
-.p-fortune.looking .back-hint{opacity:1;transition-delay:.25s}
+.p-fortune:is(.looking,.reading) .back-hint{opacity:1;transition-delay:.25s}.p-fortune.reading .quip>span{opacity:0;transition:opacity .15s}
 /* 长按保存 */
 .p-fortune .keep{position:absolute;inset:0;z-index:25;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;background:#0c1f49}
 .p-fortune .keep[hidden]{display:none}
@@ -110,7 +115,7 @@
 /* 矮屏：普通签省掉标题，隐藏款留一行小标题 */
 @container (max-height:700px){.p-fortune{--mh:min(128cqw,100cqh - var(--top) - var(--bottom) - 164px)}
   .p-fortune .quip{height:72px;padding-top:14px}.p-fortune.tucked .quip{padding-top:26px}.p-fortune .quip>span{font-size:16px;line-height:1.4}
-  .p-fortune .result .title{display:none}.p-fortune .result.rare .title{display:block;font-size:22px}.p-fortune .result .slot{margin:16px 0 45px}.p-fortune .result .line{font-size:16px;margin-bottom:12px}.p-fortune .foot-row{margin-top:4px}}
+  .p-fortune .result .title{display:none}.p-fortune .result.rare .title{display:block;font-size:22px}.p-fortune .result .slot{margin:16px 0 45px}.p-fortune .result.rare .slot{margin-top:24px}.p-fortune .result .line{font-size:16px;margin-bottom:12px}.p-fortune .foot-row{margin-top:4px}}
 @container (max-width:345px){.p-fortune .result .row{gap:8px}.p-fortune .result .row .btn{padding-inline:15px;font-size:17px}}
 /* 手机横过来：机器和签在一边，字和按钮在另一边 */
 @container (min-aspect-ratio:1/1){.p-fortune{--mh:calc(100cqh - 100px);display:grid;grid-template:1fr auto auto 1fr/1fr 1fr;padding-block:14px 48px}
@@ -120,5 +125,5 @@
   .p-fortune .sprig{width:150px}
   .p-fortune .result .slot{grid-area:1/1/7/2;height:100%;margin:0}.p-fortune .result .title,.p-fortune .result.rare .title{display:block;grid-area:2/2;font-size:24px}
   .p-fortune .result .line{grid-area:3/2;margin-top:8px}.p-fortune .result .row{grid-area:4/2}.p-fortune .foot-row{grid-area:5/2}}
-@media(prefers-reduced-motion:reduce){.p-fortune .rig.idle:not(.full) .turn,.p-fortune .rig.idle:not(.full) .knob,.p-fortune .rig.idle.hey:not(.full) .knob,.p-fortune .tip.on{animation:none}.p-fortune .note .ink b{opacity:1;animation:none!important}}
+@media(prefers-reduced-motion:reduce){.p-fortune .rig.idle:not(.full) .turn,.p-fortune .rig.idle:not(.full) .knob,.p-fortune .rig.idle.hey:not(.full) .knob,.p-fortune .tip.on{animation:none}.p-fortune .note .ink b{opacity:var(--dark);animation:none!important}.p-fortune .result.waits .again{animation:none}}
 .p-fortune .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;margin:0}
