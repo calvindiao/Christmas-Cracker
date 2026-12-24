@@ -175,7 +175,7 @@ function burst() {
 }
 function print() {
   const d = { ...last, name: T().name, from: ctx.card.from }, R = C.receipt; hideReceipt();
-  const dl = rows => { const l = document.createElement('dl'); for (const [k, f] of rows) { if (!f(d)) continue; const a = document.createElement('dt'), b = document.createElement('dd'); a.textContent = k; b.textContent = f(d); l.append(a, b); } return l; };
+  const dl = rows => { const l = document.createElement('dl'); for (const [k, f] of rows) { if (!f(d)) continue; const a = document.createElement('dt'), b = document.createElement('dd'); a.textContent = k; b.textContent = f(d); if (b.textContent === d.from) b.style.fontWeight = 700; l.append(a, b); } return l; };
   $.bill.replaceChildren(dl(R.rows), dl(R.foot)); $.receipt.classList.add('on'); $.root.classList.add('billed'); $.receipt.inert = false; $.receipt.style.transform = 'rotate(-1.5deg)';
   inked = ctx.reduced; if (ctx.reduced) { $.stamp.style.opacity = 1; return; }
   // 一截一截往上吐：走一格、顿一下，跟着打印头「滋、滋」
