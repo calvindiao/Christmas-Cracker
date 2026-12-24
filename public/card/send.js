@@ -8,7 +8,7 @@ const KEY = 'xmas-card-from', root = new URL('../', import.meta.url);
 try { from.value = localStorage.getItem(KEY) || ''; } catch { /* 隐私模式 */ }
 
 const names = () => ({ from: clean(from.value), to: clean(to.value) });
-const link = () => new URL('c/' + encode(names()), root).href;
+const link = (n = names()) => new URL('c/' + encode(n), root).href;
 function draw() {
   const b = $('.bubble b'), text = headline(names().from ? names() : { from: '你的名字', to: names().to });
   if (b.textContent !== text) { b.textContent = text; b.classList.remove('new'); void b.offsetWidth; b.classList.add('new'); }
@@ -44,14 +44,14 @@ $('#go').onclick = async e => {
 
 // ---------- 带二维码的图 ----------
 const load = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = new URL(src, root).href; });
-async function picture() {
-  const W = 1080, H = 1440, cv = Object.assign(document.createElement('canvas'), { width: W, height: H }), c = cv.getContext('2d'), n = names();
+async function picture(n) {
+  const W = 1080, H = 1440, cv = Object.assign(document.createElement('canvas'), { width: W, height: H }), c = cv.getContext('2d');
   const [bg, label] = await Promise.all([load('assets/share-tall.jpg'), load('assets/cracker-label.webp')]);
   const text = `${n.to ? `给 ${n.to}，` : ''}来自 ${n.from}`;
   await Promise.all([document.fonts.load('700 50px "Card Text"', text), document.fonts.load('50px "Card Name"', text)]).catch(() => {});
   c.drawImage(bg, 0, 0, W, H);
   c.drawImage(label, 90, 900, 900, 450);
-  const qr = qrcode(0, 'M'); qr.addData(link()); qr.make(); const k = qr.getModuleCount(), cell = Math.floor(300 / k), size = cell * k, x0 = 160, y0 = 900 + (450 - size) / 2;
+  const qr = qrcode(0, 'M'); qr.addData(link(n)); qr.make(); const k = qr.getModuleCount(), cell = Math.floor(300 / k), size = cell * k, x0 = 160, y0 = 900 + (450 - size) / 2;
   c.fillStyle = '#fff'; c.fillRect(x0 - 18, y0 - 18, size + 36, size + 36); c.fillStyle = '#3a211a';
   for (let y = 0; y < k; y++) for (let x = 0; x < k; x++) if (qr.isDark(y, x)) c.fillRect(x0 + x * cell, y0 + y * cell, cell, cell);
   const css = getComputedStyle(document.documentElement).getPropertyValue('--text'), x = x0 + size + 54, room = 930 - x;
@@ -64,7 +64,7 @@ $('#pic').onclick = async e => {
   const btn = e.currentTarget; if (!ready() || btn.disabled) return;
   btn.disabled = true;
   try {
-    const blob = await picture(), r = await save(blob, `圣诞贺卡-${names().from}.jpg`);
+    const n = names(), blob = await picture(n), r = await save(blob, `圣诞贺卡-${n.from}.jpg`);
     if (r === 'manual') { $('#hold img').src = URL.createObjectURL(blob); $('#hold').hidden = false; } else if (r === 'saved') say(btn, '图片好了');
   } catch (err) { console.error(err); say(btn, '没存成，再点一次'); }
   btn.disabled = false;
