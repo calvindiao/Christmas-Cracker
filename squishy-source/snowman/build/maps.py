@@ -22,7 +22,7 @@ def side(w,hh,sc,sgn):
 def hexc(h): return np.array([int(h[i:i+2],16) for i in(0,2,4)],np.float32)/255
 def paint(p,ds,fr,sc,sgn):
     H_,W_=p.shape[:2];r=np.argmin(ds,-1)
-    # 围巾缝里有几粒采样没落准的小白点：小块并到周围的大块里
+    # A few badly sampled white specks in the scarf: merge small patches into the large ones around them
     for c in range(6):
         l,n=ndi.label(r==c);z=np.bincount(l.ravel());sm=(z<500)[l]&(l>0)
         if sm.any(): ix=ndi.distance_transform_edt(ndi.binary_dilation(sm,iterations=6),return_distances=False,return_indices=True);q=ndi.binary_dilation(sm,iterations=6);r=np.where(q,r[tuple(ix)],r);ds=np.where(q[...,None],ds[tuple(ix)],ds);p=np.where(q[...,None],p[tuple(ix)],p);fr=np.where(q[...,None],fr[tuple(ix)],fr)
@@ -32,11 +32,11 @@ def paint(p,ds,fr,sc,sgn):
         for i in range(o): s=s+a*S(q+i*7.3,f);t+=a;a*=.5;f*=2.03
         return s/t
     n1=sf(p,1.2);n2=sf(p+3,5,3);n3=sf(p+8,22,2);n4=sf(p*[1,1.25,1]+15,9,3)
-    # 白身体：手捏的陶土，暖白，有浅浅的指印和抹痕
+    # White body: hand-shaped clay, warm white, with faint fingerprints and smears
     base=hexc('e2e1df')[None,None]*(1+.012*n1[...,None]+.014*n2[...,None])
     e=sst(-.60,-.02,np.minimum(np.minimum(head2(p[...,:2].reshape(-1,2)),belly2(p[...,:2].reshape(-1,2))),arm2(p[...,:2].reshape(-1,2))).reshape(H_,W_))[...,None]
-    base=base*(1-e*np.array([.10,.095,.08])) # 边上偏冷一点点，白身体才有体积
-    smth=np.exp(-(((p[...,0]-P(487,0)[0])/.42)**2+((p[...,1]-P(0,815)[1])/.42)**2)**2) # 肚子右边一块被抹得很平
+    base=base*(1-e*np.array([.10,.095,.08])) # Slightly cooler at the edges, which gives the white body its volume
+    smth=np.exp(-(((p[...,0]-P(487,0)[0])/.42)**2+((p[...,1]-P(0,815)[1])/.42)**2)**2) # A very smooth area on the right of the belly
     ht=(.015*np.abs(n4)+.010*n2+.0026*n3)*(1-.75*smth)
     dent=np.zeros((H_,W_),np.float32);R2=np.random.default_rng(3)
     for i in range(150):

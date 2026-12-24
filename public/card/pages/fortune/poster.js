@@ -1,4 +1,4 @@
-// 保存下来的竖版签卡：星空底 + 星芒 + 签 + 一句话
+// The portrait picture to save: starry sky, rays, slip and one line of text
 const load = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
 const W = 1080, H = 1920;
 

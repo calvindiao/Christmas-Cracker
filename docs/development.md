@@ -55,6 +55,7 @@ The shell draws the sound button, page dots, background and snow. Pages must not
 - Leave room at the top for the phone's status bar, and keep space between the main object and the text around it.
 - Do not give away the next page. A button says "see the next surprise", not what the surprise is.
 - Stamps and toys arrive at random. Do not say how many there are.
+- Code comments, docs and commit messages are in English. Only text shown to visitors is in Chinese.
 - No written sound effects and no emoji. Real sounds are welcome.
 - Body text is at least 15px.
 - Everything must fit without overlap at 360×640, 390×844, 430×932 and 1280×800.

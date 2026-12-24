@@ -1,14 +1,14 @@
-// 贺卡第三页用的内嵌外壳：引擎（app.js、sim.js、film.js、audio.js）和单独玩的页面共用，这里只在外面接线，并让它用轻装画法（lite.js）。
-//   画布变透明，桌面只留下影子；原来的标题和按钮不显示；模型用压小的 model.bin；和贺卡用 postMessage 通信。
-// 贺卡 → 这里：init{files,sound,pad} sound{on} squeeze{down} renew{round} pause bye
-// 这里 → 贺卡：hello ready state{round,p,done,held,count,taps,secs,pieces} press{k} crack{n} mute again error
+// Embedded shell for page 3 of the card. The engine (app.js, sim.js, film.js, audio.js) is shared with the standalone page. This file only connects it from outside and switches it to the light renderer (lite.js).
+//   The canvas becomes transparent and only the shadow of the table remains. The original title and buttons are hidden, the smaller model.bin is used, and it talks to the card through postMessage.
+// Card → here: init{files,sound,pad} sound{on} squeeze{down} renew{round} pause bye
+// Here → card: hello ready state{round,p,done,held,count,taps,secs,pieces} press{k} crack{n} mute again error
 import { VIEW as ALL } from './view.js';
 const up = parent === window ? null : parent, post = (type, more) => up?.postMessage({ squishy: 1, type, ...more }, '*');
 const toy = document.documentElement.dataset.toy, VIEW = ALL[toy];
-// 贺卡里的进度：一半看碎了多少（引擎的 FULL 的 ENOUGH 倍就算满），一半看实际捏了多久。连续捏 17 到 22 秒到 100%，手法笨的人也不会卡在最后。只改进度的算法，物理一点没动
+// Progress inside the card: half is how much broke (ENOUGH times the FULL of the engine counts as complete), half is how long it was really kneaded. Steady kneading reaches 100% in 17 to 22 seconds, and nobody gets stuck at the end. Only the way progress is counted differs, the physics is untouched
 const FULL = .38, ENOUGH = .75, PER_SEC = .03;
 
-// 按住圆贴纸不放：一把一把接着捏，不然捏一下就停在那里，像坏了
+// While the round sticker is held, squeezes follow one after another. A single squeeze that stops would look broken
 const REGRIP = 850; let grip = 0, auto = false;
 function whole(down) { document.getElementById('all').dispatchEvent(new PointerEvent(down ? 'pointerdown' : 'pointerup', { pointerId: 99, pointerType: 'touch', button: 0 })); if (down) count++; }
 function regrip() { if (over) return; whole(false); grip = setTimeout(() => { whole(true); grip = setTimeout(regrip, REGRIP); }, 110); }
@@ -25,10 +25,10 @@ const on = {
 };
 addEventListener('message', e => { if (e.source === up && e.data?.squishy) on[e.data.cmd]?.(e.data); });
 addEventListener('pagehide', () => { for (const n of tails) n.disconnect(); });
-addEventListener('keydown', e => { if (e.key === 'm' || e.key === 'M') { e.stopImmediatePropagation(); post('mute'); } else if ((e.key === 'r' || e.key === 'R') && up) { e.stopImmediatePropagation(); if (!e.repeat) post('again'); } }, true); // 声音开关只有贺卡右上角那一个；换新的也要先告诉贺卡，进度和小票才跟着归零
+addEventListener('keydown', e => { if (e.key === 'm' || e.key === 'M') { e.stopImmediatePropagation(); post('mute'); } else if ((e.key === 'r' || e.key === 'R') && up) { e.stopImmediatePropagation(); if (!e.repeat) post('again'); } }, true); // The only sound switch is the one in the top right corner of the card. A new toy must be announced to the card first, so progress and receipt reset with it
 
-// ---------------------------------------------------------------- 载入
-/** model.bin → 引擎认得的 model.json。编码方法见 tools/squishy_pack.py */
+// ---------------------------------------------------------------- Loading
+/** model.bin → the model.json the engine understands. For the encoding see tools/squishy_pack.py */
 async function unpack(blob) {
   const b = new Uint8Array(await new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
   const n = new DataView(b.buffer).getUint32(0, true), J = JSON.parse(new TextDecoder().decode(b.subarray(4, 4 + n))), raw = new ArrayBuffer(J.size); let at = 4 + n;
@@ -40,7 +40,7 @@ async function unpack(blob) {
     at += N * size;
   }
   const u = new Uint8Array(raw), old = window.atob;
-  window.atob = () => { window.atob = old; return { length: u.length, charCodeAt: i => u[i] }; }; // 引擎会把 base64 解回字节；这里直接把字节给它，省掉一来一回
+  window.atob = () => { window.atob = old; return { length: u.length, charCodeAt: i => u[i] }; }; // The engine would decode base64 back to bytes. The bytes are handed over directly to save the round trip
   return new Response(JSON.stringify({ ...J, b64: '-' }));
 }
 const web = window.fetch.bind(window);
@@ -50,31 +50,31 @@ window.fetch = async (u, o) => {
   return files[name] ? new Response(files[name]) : web(u, o);
 };
 
-// ---------------------------------------------------------------- 声音：能用贺卡已经解锁的那一个就用它，手机上第一下就有声
+// ---------------------------------------------------------------- Sound: use the context the card has already unlocked if possible, so phones play from the first touch
 function borrow() {
-  try { shared = parent !== window && parent.__card?.ctx.sound.ac || null; } catch { shared = null; } // 发布后可能不同源，那就用自己的
+  try { shared = parent !== window && parent.__card?.ctx.sound.ac || null; } catch { shared = null; } // Once published the origin may differ, then use our own
   if (!shared) return;
   const own = window.AudioContext;
   window.AudioContext = function () {
     window.AudioContext = own; const make = shared.createWaveShaper;
-    shared.createWaveShaper = function () { delete shared.createWaveShaper; const n = make.call(shared); tails.push(n); return n; }; // 最后一级，离开时从这里断开
+    shared.createWaveShaper = function () { delete shared.createWaveShaper; const n = make.call(shared); tails.push(n); return n; }; // Last stage, disconnected here when leaving
     return shared;
   };
 }
 
-// ---------------------------------------------------------------- 状态
+// ---------------------------------------------------------------- State
 let round = 0, count = 0, taps = 0, secs = 0, busy = 0, over = false, swapping = false, seen = new Set(), sent = '', sentAt = 0, last = 0, broke = 0, crackAt = 0, movedAt = -1e4; const was = new Map();
 function reset() { taps = count = secs = busy = broke = 0; over = false; seen.clear(); was.clear(); sent = ''; }
 function pieces() { const P = T.sim.pose; let n = 0; for (let p = 1; p < P.top; p++) if (P.on[p]) n++; return n; }
 function watch(t) {
   if (!T) return; requestAnimationFrame(watch); const dt = Math.min(.1, (t - last) / 1000 || 0); last = t;
-  if (swapping) { if (document.body.classList.contains('done') || T.sim.progress > .001) return; swapping = false; } // 旧的那只还没滑走，它的进度不能算给新的
+  if (swapping) { if (document.body.classList.contains('done') || T.sim.progress > .001) return; swapping = false; } // The old toy has not slid away yet, its progress must not count for the new one
   for (const s of T.ptr.values()) if (!seen.has(s) && s.k !== 'wait') { seen.add(s); if (s.k === 'press') count++; post('press', { k: s.k }); }
   const F = T.sim.fingers, held = F.size > 0 || auto, b = T.sim.progress * 1e4;
   for (const [id, f] of F) { const o = was.get(id); if (!o || Math.hypot(f.x - o[0], f.y - o[1]) > .05) { was.set(id, [f.x, f.y, o ? o[2] : t]); movedAt = t; } }
-  for (const [id, o] of was) if (!F.has(id)) { was.delete(id); if (!auto) taps = t - o[2] < 420 ? taps + 1 : 0; } // 连着点了几下、一次都没按住：贺卡会指一指圆贴纸
+  for (const [id, o] of was) if (!F.has(id)) { was.delete(id); if (!auto) taps = t - o[2] < 420 ? taps + 1 : 0; } // Several taps in a row without a single hold: the card points to the round sticker
   if (auto) movedAt = t;
-  if (held) { secs += dt; if (t - movedAt < 600) busy += dt; } // 按着一动不动不算在捏
+  if (held) { secs += dt; if (t - movedAt < 600) busy += dt; } // Holding without moving does not count as kneading
   if (b > broke + 6 && t - crackAt > 260) { post('crack', { n: b - broke }); broke = b; crackAt = t; } else if (b < broke) broke = b;
   if (t - sentAt < 100) return; sentAt = t;
   const v = Math.min(1, T.sim.progress / FULL / ENOUGH) * .5 + busy * PER_SEC; if (v >= 1) over = true;
@@ -82,19 +82,19 @@ function watch(t) {
   if (key !== sent) { sent = key; post('state', m); }
 }
 
-// ---------------------------------------------------------------- 接线
+// ---------------------------------------------------------------- Wiring
 function dress() {
   const { THREE, gl, cam, toy: bag } = T, scene = bag.parent, tan = Math.tan(cam.fov * Math.PI / 360);
-  // 透明画布：没有背景色，桌面换成只画影子的一层，落在贺卡的星空上
+  // Transparent canvas: no background colour, and the table becomes a layer that draws only the shadow on the starry sky of the card
   scene.background = null; gl.setClearColor(0, 0);
   const table = scene.children.find(m => m.isMesh && m.geometry.parameters?.width === 60), img = new Image(), tS = new THREE.Texture(img); tS.colorSpace = THREE.SRGBColorSpace;
   table.visible = false; img.onload = () => { table.visible = true; tS.needsUpdate = true; T?.dead(); T?.draw(); }; Promise.resolve(files['shade.jpg'] || web('shade.jpg').then(r => r.blob())).then(b => { img.src = URL.createObjectURL(b); });
   table.renderOrder = -1; table.receiveShadow = false;
   table.material = new THREE.ShaderMaterial({ uniforms: { t: { value: tS }, o: { value: bag.position } }, transparent: true, depthWrite: false, premultipliedAlpha: true,
     vertexShader: 'varying vec2 v; void main(){ v=position.xy; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-    fragmentShader: 'varying vec2 v; uniform sampler2D t; uniform vec3 o; void main(){ vec2 u=(v-o.xy+vec2(6.,7.5))/vec2(12.,14.); vec2 e=smoothstep(vec2(0.),vec2(.12),u)*smoothstep(vec2(0.),vec2(.12),1.-u); float a=smoothstep(.05,1.,1.-dot(texture2D(t,clamp(u,0.,1.)).rgb,vec3(.3333))/.2140)*1.15*e.x*e.y; /* 引擎里 .2140 是没有影子的地方 */ gl_FragColor=vec4(vec3(.018,.045,.13)*a,min(a,.85)); }' });
-  // 构图由贺卡定：原来给标题和按钮留的边不要了。四周多出来的 pad 像素是给袋子晃动、拖动的余地，不算进构图
-  const px = () => Math.min((innerWidth - pad.side * 2) / VIEW.w, (innerHeight - pad.up - pad.down) / VIEW.h); // 一个玩具单位占多少像素
+    fragmentShader: 'varying vec2 v; uniform sampler2D t; uniform vec3 o; void main(){ vec2 u=(v-o.xy+vec2(6.,7.5))/vec2(12.,14.); vec2 e=smoothstep(vec2(0.),vec2(.12),u)*smoothstep(vec2(0.),vec2(.12),1.-u); float a=smoothstep(.05,1.,1.-dot(texture2D(t,clamp(u,0.,1.)).rgb,vec3(.3333))/.2140)*1.15*e.x*e.y; /* In the engine, .2140 is where there is no shadow */ gl_FragColor=vec4(vec3(.018,.045,.13)*a,min(a,.85)); }' });
+  // The card decides the framing, so the margins once kept for title and buttons are dropped. The extra pad pixels on each side leave room for the bag to swing and be dragged, and do not count towards the framing
+  const px = () => Math.min((innerWidth - pad.side * 2) / VIEW.w, (innerHeight - pad.up - pad.down) / VIEW.h); // How many pixels one toy unit takes
   Object.defineProperties(cam.userData, { d: { get: () => innerHeight / px() / (2 * tan), set() { } }, x: { get: () => VIEW.x, set() { } }, y: { get: () => VIEW.y + (pad.up - pad.down) / 2 / px(), set() { } } });
   dispatchEvent(new Event('resize'));
 }
@@ -102,9 +102,9 @@ function dress() {
 try {
   if (up) { post('hello'); await Promise.race([init, new Promise(r => setTimeout(r, 4000))]); }
   borrow();
-  window.__lite = !/[?&]full\b/.test(location.search); // 网址带 ?full 可以看全套画法，只为对比
+  window.__lite = !/[?&]full\b/.test(location.search); // Add ?full to the address to see the full renderer, for comparison only
   await import(new URL(`../${toy}/app.js`, import.meta.url).href);
   T = window.__toy; T.audio.on = soundOn; dress();
-  const load = document.getElementById('load'); if (load?.classList.contains('ready')) load.click(); // 原来的「点一下开始」用贺卡自己的引导代替
+  const load = document.getElementById('load'); if (load?.classList.contains('ready')) load.click(); // The card has its own introduction instead of the original tap to start
   T.draw(); requestAnimationFrame(() => requestAnimationFrame(t => { post('ready'); watch(t); }));
 } catch (e) { console.error(e); post('error', { text: String(e?.message || e) }); }

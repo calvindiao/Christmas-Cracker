@@ -1,10 +1,10 @@
-// 第 1 页：拉开圣诞拉炮。可调的东西都在 config.js
+// Page 1: pull the Christmas cracker. Everything adjustable is in config.js
 import CFG from './config.js';
 import { pop, creak } from './pop.js';
 import { makeConfetti } from './confetti.js';
 
 const A = CFG.assets, T = CFG.text, G = CFG.gesture;
-// 裂缝折线，百分比坐标，和 cracker-left / right 的裂口是同一条线
+// The crack as a zigzag in percent, the same line as the torn edges of cracker-left / right
 const TEAR = [[49.17, 10.5], [50.1, 13.3], [50.19, 16], [49.56, 18.7], [49.12, 21.4], [49.32, 24.2], [50.75, 26.9], [50.06, 29.6], [49.35, 32.3], [49.77, 35.1], [50.31, 37.8], [50.66, 40.5], [49.96, 43.3], [48.9, 46], [49.79, 48.7], [50.65, 51.4], [51.15, 54.2], [49.49, 56.9], [48.9, 59.6], [49.65, 62.3], [49.94, 65.1], [50.74, 67.8], [49.8, 70.5]];
 const clip = side => `polygon(${[[side, 0], [TEAR[0][0], 0], ...TEAR, [TEAR.at(-1)[0], 100], [side, 100]].map(p => `${p[0]}% ${p[1]}%`).join()})`;
 const seam = TEAR.map(([x, y]) => `${x},${(y * .3682).toFixed(2)}`).join(' ');
@@ -17,8 +17,8 @@ let timers = [], anims = [], stopTimer = 0, lastJoke = -1;
 const later = (f, ms) => { const t = setTimeout(f, ms); timers.push(t); return t; };
 const play = (node, frames, opt) => { const a = node.animate(frames, { fill: 'both', easing: 'linear', ...opt }); anims.push(a); return a; };
 
-/* ---------- 声音 ---------- */
-// 触屏要等手指抬起才算“用户操作过”，在那之前碰 AudioContext 只会换来一条警告
+/* ---------- Sound ---------- */
+// On touch screens a gesture counts only when the finger lifts. Touching the AudioContext before that only produces a warning
 const mayPlay = () => ctx.sound.on && (!navigator.userActivation || navigator.userActivation.hasBeenActive);
 const audio = () => (mayPlay() ? ctx.sound.ac : null);
 let latePop = 0;
@@ -26,13 +26,13 @@ function playPop() {
   const c = audio(); if (!c) return false;
   pop(c, ctx.sound.out); return true;
 }
-function lateSound() {                            // 手指抬起后，补上刚才没能出声的「啪」
+function lateSound() {                            // When the finger lifts, play the snap that could not sound earlier
   if (performance.now() > latePop) return;
   if (playPop()) latePop = 0; else later(lateSound, 25);
 }
-function buzz(p) { if (navigator.userActivation?.hasBeenActive) try { navigator.vibrate?.(p); } catch { /* 不支持就算了 */ } }
+function buzz(p) { if (navigator.userActivation?.hasBeenActive) try { navigator.vibrate?.(p); } catch { /* Not supported, never mind */ } }
 
-/* ---------- 绷紧：一根弹簧 ---------- */
+/* ---------- Tension: one spring ---------- */
 let x = 0, v = 0, target = 0, held = false, dir = 0, tilt = 0, raf = 0, last = 0, creakAt = 0, charge0 = 0, chargeX = 0, downAt = 0;
 function wake() { if (!raf) { last = performance.now(); raf = requestAnimationFrame(tick); } }
 function tick(t) {
@@ -42,11 +42,11 @@ function tick(t) {
     x = chargeX + (1 - chargeX) * (1 - (1 - k) ** 2.4); v = 0;
     if (k >= 1) crack(0);
   } else if (held) {
-    // 按住不动也会慢慢绷起来，发一点光
+    // Holding still also tightens it slowly, with a faint glow
     if (pts.size && !moved && onIt) target = Math.min(.62, Math.max(0, (t - downAt - 140) / 1100));
     x += (target - x) * (1 - Math.exp(-38 * dt)); v = 0;
   } else {
-    // 松手：弹回去，过冲一点再停
+    // Released: springs back, overshoots a little, then stops
     for (let i = 0; i < 4; i++) { v += (-860 * (x - target) - 15 * v) * dt / 4; x += v * dt / 4; }
   }
   if (state !== 'popped' && x - creakAt > .13) { creakAt = x; const c = audio(); if (c) creak(c, ctx.sound.out, x); }
@@ -63,14 +63,14 @@ function draw() {
   el.arrows.style.opacity = Math.max(0, 1 - p * 1.7).toFixed(3);
 }
 
-/* ---------- 手势 ---------- */
+/* ---------- Gestures ---------- */
 const pts = new Map(); let base = 0, carry = 0, pull = 0, moved = false;
 const span = () => { const q = [...pts.values()]; return q.length > 1 ? Math.abs(q[0].x - q[1].x) : q[0].x; };
 function down(e) {
   if (state !== 'idle' || e.button > 0 || pts.size > 1) return;
   byKey = false;
   if (e.pointerType === 'mouse') audio();
-  try { root.setPointerCapture(e.pointerId); } catch { /* 指针已经离开 */ }
+  try { root.setPointerCapture(e.pointerId); } catch { /* The pointer is already gone */ }
   if (!pts.size) { onIt = !!e.target.closest('.zone,.hint'); moved = false; pull = 0; carry = 0; dir = 0; tilt = 0; } else carry = Math.abs(pull);
   pts.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY });
   base = span(); held = true; downAt = performance.now(); clearTimeout(nudgeT); wake();
@@ -82,7 +82,7 @@ function move(e) {
   pull = two ? Math.max(0, d) : d;
   if (Math.hypot(p.x - p.x0, p.y - p.y0) > G.tapSlop) moved = true;
   dir = two ? 0 : Math.sign(pull); tilt = two ? 0 : Math.max(-2.4, Math.min(2.4, (p.y - p.y0) * .05)) * (dir || 1);
-  // 从糖纸两头往外拉，离屏幕边太近就少拉一点也算
+  // Pulling outwards from the wrapper ends: close to the edge of the screen a shorter pull counts
   const room = pull < 0 ? p.x0 : innerWidth - p.x0, need = two ? G.threshold : Math.max(G.edgeMin, Math.min(G.threshold, room * .62));
   const k = Math.abs(pull) / need; target = Math.min(1, k) ** .85;
   if (k >= 1) crack(dir);
@@ -93,13 +93,13 @@ function up(e) {
   if (pts.size) { carry = Math.abs(pull) * (dir || 1); base = span(); return; }
   held = false; target = 0;
   if (e.type === 'pointerup' && !moved) { if (onIt) return charge(); point(); return nudge(4200); }
-  later(() => { if (!pts.size) moved = false; }, 60);     // 只挡掉拖拽后紧跟着的那次点击，之后键盘和读屏照常能用
+  later(() => { if (!pts.size) moved = false; }, 60);     // Blocks only the click right after a drag. Keyboard and screen readers keep working
   if (Math.abs(pull) > G.threshold * .3) say(T.almost);
   else if (e.type === 'pointerup') { say(T.sideways); point(); }
   wake(); nudge(4200);
 }
 
-/** 点击、键盘、甩手机：自动绷紧一下再裂开 */
+/** Tap, keyboard or flick: tightens by itself for a moment, then snaps */
 function charge() {
   if (state !== 'idle') return;
   clearTimeout(nudgeT); state = 'charging'; held = false; dir = 0; tilt = 0; creakAt = 0;
@@ -107,20 +107,20 @@ function charge() {
   chargeX = Math.max(0, x); charge0 = performance.now(); wake();
 }
 
-/** 提示区短暂换一句话 */
+/** Shows another sentence in the hint area for a moment */
 let sayT = 0;
 function say(s) {
   clearTimeout(sayT); el.hintText.textContent = s; el.hint.classList.add('nag');
   sayT = later(() => { el.hintText.textContent = T.hint; el.hint.classList.remove('nag'); }, 1700);
 }
 
-/** 点到别处：两边的箭头跳一下，告诉人往哪儿拉 */
+/** Tapped somewhere else: the two arrows hop to show where to pull */
 function point() {
   if (state !== 'idle' || ctx.reduced) return;
   for (const [n, s] of [[el.arrL, -1], [el.arrR, 1]]) play(n, [0, 9, -2, 6, 0].map(d => ({ transform: `translate3d(${s * d}px,0,0)` })), { duration: 620, easing: 'ease-out', fill: 'none' });
 }
 
-/** 没人动的时候，拉炮自己轻轻绷一下，提示可以往两边拉 */
+/** When nobody touches it, the cracker tightens slightly by itself to hint at pulling both ends */
 let nudgeT = 0;
 function nudge(ms) {
   clearTimeout(nudgeT); if (ctx.reduced) return;
@@ -132,14 +132,14 @@ function nudge(ms) {
   }, ms);
 }
 
-/* ---------- 啪 ---------- */
-/** 半截纸筒的飞行轨迹。from 是裂开前一刻的姿势，从那里接着往外冲，然后翻着落下去 */
+/* ---------- Snap ---------- */
+/** Flight path of one half. from is its pose just before the snap. It shoots outwards from there, then tumbles down */
 function flight(side, from, o, u) {
   const f = [], n = 40, total = .72; let px = 0, py = 0, vx = side * 690 * o.push, vy = -o.up, w = side * o.spin, r = 0;
   for (let i = 0; i <= n; i++) {
     const t = i / n * total, settle = Math.exp(-13 * t), ring = settle * Math.cos(46 * t), sx = 1 + from.sx * ring, sy = 1 - from.sy * ring;
     const hold = Math.exp(-9 * t), wob = o.wob * Math.exp(-2.2 * t) * Math.sin(15 * t) * side, fade = Math.min(1, Math.max(0, (t - .34) / .3));
-    // 图是绕自己中心缩放的，补上 .23 个图宽的位移，裂开那一帧才和绷紧的整图对得上
+    // The picture scales around its own centre. Adding .23 of its width makes the frame of the snap match the tightened whole picture
     const x0 = from.x * hold + side * .23 * 320 * from.sx * hold;
     f.push({ offset: i / n, opacity: +(1 - fade * fade * (3 - 2 * fade)).toFixed(3), transform: `translate3d(${((px + x0) * u).toFixed(1)}px,${(py * u).toFixed(1)}px,0) rotate(${(r + wob + from.r * hold).toFixed(2)}deg) scale(${sx.toFixed(4)},${sy.toFixed(4)})` });
     for (let s = 0; s < 4; s++) { const dt = total / n / 4; vx *= Math.exp(-6.2 * dt); vy = (vy + 2550 * dt) * Math.exp(-.5 * dt); w *= Math.exp(-1.1 * dt); px += vx * dt; py += vy * dt; r += w * dt; }
@@ -164,13 +164,13 @@ function crack(side) {
   if (ctx.reduced) {
     for (const [n, s] of [[el.left, -1], [el.right, 1]]) play(n, [{ opacity: 1, transform: `translateX(${s * 10}px)` }, { opacity: 0, transform: `translateX(${s * 10}px)` }], { duration: 500, delay: 250 });
   } else {
-    // 两半不对称：一边窜得高、一边转得快，被拖的那一边飞得远一点；每次随机换边
+    // The halves differ: one jumps higher, one spins faster, and the side being dragged flies further. Sides are swapped at random
     const hi = { push: 1, up: rand(260, 310), spin: rand(170, 215), wob: 7 }, lo = { push: 1.06, up: rand(70, 120), spin: rand(290, 350), wob: 4 }, swap = side ? side > 0 : Math.random() < .5;
     const [l, r] = swap ? [lo, hi] : [hi, lo]; if (side) (side < 0 ? l : r).push *= 1.12;
     play(el.left, flight(-1, from, l, u), { duration: 720 }); play(el.right, flight(1, from, r, u), { duration: 720 });
     for (const n of el.lit) play(n, [{ opacity: .85 }, { opacity: .7, offset: .3 }, { opacity: 0 }], { duration: 380 });
     el.star.style.transform = `translate(${cx}px,${cy}px)`;
-    // 黄色叠在蓝天上淡出会发灰，所以底下垫一团奶白的柔光（和背景里的大星芒一样），黄的先在白光上化掉，白光再慢慢散
+    // Yellow fading out over the blue sky turns grey, so a creamy glow sits below it (like the large stars in the background). The yellow melts into the white first, then the white fades slowly
     play(el.flash, [{ opacity: 1, transform: 'scale(.3) rotate(-10deg)', easing: 'cubic-bezier(.1,.7,.3,1)' }, { opacity: 1, transform: 'scale(.86) rotate(-2deg)', offset: .3 }, { opacity: .9, transform: 'scale(.92) rotate(0deg)', offset: .58 }, { opacity: 0, transform: 'scale(.97) rotate(1deg)' }], { duration: 270 });
     play(el.rays, [{ opacity: 0, transform: 'scale(.9)' }, { opacity: 1, transform: 'scale(.94)', offset: .2, easing: 'cubic-bezier(.15,.6,.4,1)' }, { opacity: .9, transform: 'scale(1.1) rotate(2deg)', offset: .6 }, { opacity: 0, transform: 'scale(1.16) rotate(3deg)' }], { duration: 270, delay: 150 });
     play(el.halo, [{ opacity: .9, transform: 'scale(.35)', easing: 'ease-out' }, { opacity: 1, transform: 'scale(.9)', offset: .2 }, { opacity: 1, transform: 'scale(1)', offset: .42, easing: 'ease-in' }, { opacity: .8, transform: 'scale(.82)', offset: .7, easing: 'ease-out' }, { opacity: 0, transform: 'scale(.42)' }], { duration: 440 });
@@ -183,27 +183,27 @@ function crack(side) {
   punchT = later(punch, CFG.punchlineMs);
   if (CFG.autoTransition) later(leaveNext, Math.max(CFG.autoDelayMs, CFG.revealMs + 600));
 }
-/** 纸皇冠从爆开的地方抛起来，左右晃着落到松枝上 */
+/** The paper crown is thrown up from the burst and sways down onto the pine branch */
 function toss(cx, cy) {
   const c = el.crown.getBoundingClientRect(), o = root.getBoundingClientRect(), w = c.width;
-  // 最高只飞到标题下面，不碰字
+  // Rises no higher than just below the title, never over the text
   const t = el.title.getBoundingClientRect(), h = Math.max(8, Math.min(92, c.top - t.bottom - w * .13));
   const dx = cx - (c.left - o.left + w / 2), dy = cy - (c.top - o.top + c.height / 2);
   const at = (ms, px, py, r, s, opacity, easing = 'ease-in-out') => ({ offset: ms / 1060, opacity, easing, transform: `translate(${px.toFixed(1)}px,${py.toFixed(1)}px) rotate(${r}deg) scale(${s})` });
   play(el.crown, [at(0, dx, dy, -50, .3, 0), at(50, dx, dy - h * .25, -40, .5, 1, 'cubic-bezier(.1,.6,.4,1)'), at(350, w * .16, -h, 11, 1, 1), at(590, -w * .16, -h * .5, -20, 1, 1), at(800, w * .06, -h * .1, 6, 1, 1, 'ease-in'),
     at(880, 0, 3, -9, 1, 1, 'ease-out'), at(960, 0, -5, -2, 1, 1), at(1060, 0, 0, -5, 1, 1)], { duration: 1060, delay: 40 });
 }
-/** 点一下皇冠，它歪一歪 */
+/** Tap the crown and it tilts */
 function wobble() { if (state === 'popped' && !ctx.reduced) play(el.crown, [-5, 11, -15, 2, -8, -5].map((r, i) => ({ transform: `translateY(${[0, -9, -3, 0, 0, 0][i]}px) rotate(${r}deg)` })), { duration: 620, easing: 'ease-out', fill: 'none' }); }
 
-/* ---------- 冷笑话纸条 ---------- */
+/* ---------- Joke slip ---------- */
 function tell(j) { el.q.innerHTML = T.jokes[j][0].split(/(?<=，)/).map(s => `<span>${s}</span>`).join(''); el.a.textContent = T.jokes[j][1]; }
 let punchT = 0, tapAt = 0;
-function punch() {                                 // 揭晓答案，过一会儿纸条底部说还有一则
+function punch() {                                 // Reveals the answer. A little later the bottom of the slip says there is another one
   clearTimeout(punchT); root.classList.add('punch');
   punchT = later(() => { el.more.textContent = deck.length ? T.slipMore : T.slipEnd; el.slip.classList.add('again'); }, CFG.slipMoreMs);
 }
-/** 点纸条：答案还没出就先揭晓，出了就换下一则 */
+/** Tap the slip: reveals the answer if it is still hidden, otherwise shows the next joke */
 function tapSlip() {
   const t = performance.now(); if (!root.classList.contains('ready') || t - tapAt < 320) return; tapAt = t;
   const flip = f => ctx.reduced || play(el.slip, f, { duration: 420, fill: 'none' });
@@ -213,7 +213,7 @@ function tapSlip() {
   clearTimeout(punchT);
   later(() => { root.classList.remove('punch'); el.slip.classList.remove('again'); el.head.textContent = T.slipAgain; tell(lastJoke = deck.shift()); punchT = later(punch, 1500); }, 126);
 }
-/** 点姜饼小人：缩回去，再探出来 */
+/** Tap the gingerbread man: he ducks and peeks out again */
 function duck() { if (root.classList.contains('punch') && !ctx.reduced) play(el.ginger, [{ transform: 'rotate(15deg)', easing: 'ease-in' }, { transform: 'translate(-12px,50px) rotate(4deg)', offset: .3 }, { transform: 'translate(-12px,50px) rotate(4deg)', offset: .5, easing: 'cubic-bezier(.3,1.5,.5,1)' }, { transform: 'rotate(15deg)' }], { duration: 900, fill: 'none' }); }
 
 const paper = () => (confetti ||= makeConfetti(el.canvas, CFG.confetti));
@@ -225,7 +225,7 @@ function reveal() {
 }
 function leaveNext() { if (state !== 'popped' || left) return; left = el.next.disabled = true; ctx.next(); }
 
-/* ---------- 轻甩手机（收不到信号就当没有这回事，不弹任何授权） ---------- */
+/* ---------- Flick the phone (without sensor data this quietly does nothing and never asks for permission) ---------- */
 let hits = [], lastG = null;
 function onMotion(e) {
   let a = e.acceleration, m;
@@ -236,10 +236,10 @@ function onMotion(e) {
   hits.push(t); if (hits.length >= CFG.shake.hits) { hits = []; charge(); }
 }
 
-/* ---------- 素材 ---------- */
+/* ---------- Artwork ---------- */
 const ready = src => { const i = new Image(); i.src = src; return i.decode().then(() => true, () => false); };
 async function loadHalves() {
-  // 先用整图按锯齿线切开兜底；两张半图都到齐了再换上
+  // Starts with the whole picture cut along the zigzag, and switches once both half pictures have arrived
   for (const [n, s] of [[el.left, 0], [el.right, 100]]) { const i = n.firstChild; i.src = A.full; i.style.clipPath = clip(s); }
   const ok = await Promise.all([ready(A.left), ready(A.right), ready(A.night), ready(A.flash), ready(A.rays), ready(A.crown), ready(A.sprig), ready(A.ginger)]);
   if (!ok[0] || !ok[1] || state === 'popped') return;
@@ -298,11 +298,11 @@ export default {
     root.style.setProperty('--ck-grain', `url("${new URL(A.grain, document.baseURI)}")`);
     root.style.setProperty('--ck-slip', `url("${new URL(A.slip, document.baseURI)}")`);
 
-    // 手势收在整页上：拇指在下半屏横着划也拉得开
+    // Gestures are read on the whole page, so a thumb swiping across the lower half works too
     root.addEventListener('pointerdown', down); root.addEventListener('pointermove', move);
     for (const t of ['pointerup', 'pointercancel']) root.addEventListener(t, up);
     for (const t of ['contextmenu', 'gesturestart']) root.addEventListener(t, e => e.preventDefault());
-    el.cracker.addEventListener('click', e => { if (moved || state !== 'idle') return; byKey = e.detail === 0; charge(); });   // 键盘和读屏软件走这里
+    el.cracker.addEventListener('click', e => { if (moved || state !== 'idle') return; byKey = e.detail === 0; charge(); });   // Keyboard and screen readers come through here
     el.hint.addEventListener('click', e => { if (moved || state !== 'idle') return; byKey = e.detail === 0; charge(); });
     el.slip.addEventListener('click', tapSlip); el.crown.addEventListener('click', wobble); el.ginger.addEventListener('click', duck);
     el.next.addEventListener('click', leaveNext);
@@ -322,7 +322,7 @@ export default {
   leave() {
     state = 'off'; removeEventListener('devicemotion', onMotion);
     timers.forEach(clearTimeout); timers = []; pts.clear(); held = false; latePop = 0;
-    stopTimer = setTimeout(() => this.reset(), 750);       // 等翻页淡出以后再收拾
+    stopTimer = setTimeout(() => this.reset(), 750);       // Tidy up only after the page has faded out
   },
 
   reset() {

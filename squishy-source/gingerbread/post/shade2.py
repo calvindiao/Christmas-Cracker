@@ -1,4 +1,4 @@
-"""桌上的影子：星星的影子减淡；袋子右下加一圈柔的接触影。用法 shade2.py <原 shade.jpg> <model.json> <输出>"""
+"""Shadow on the table: lighter for the star, with a soft contact shadow added at the lower right of the bag. Usage: shade2.py <original shade.jpg> <model.json> <output>"""
 import sys,json,base64,numpy as np
 from PIL import Image
 from scipy import ndimage as ndi

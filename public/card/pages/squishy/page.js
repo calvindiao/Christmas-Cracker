@@ -1,4 +1,4 @@
-// 第三页：捏捏乐。每位收卡人随机拿到一只。3D 部分是 public/squishy/ 里现成的，放在 iframe 里，用 postMessage 说话（协议写在 squishy/card/embed.js 开头）。
+// Page 3: the squishy toy. Each recipient gets a random one. The 3D part comes from public/squishy/, runs in an iframe and talks through postMessage (the protocol is at the top of squishy/card/embed.js).
 import { CONFIG as C } from './config.js';
 import { VIEW } from '../../../squishy/card/view.js';
 
@@ -6,9 +6,9 @@ const BASE = new URL(C.base, import.meta.url).href, ART = BASE + 'card/', TOYS =
 const wait = ms => new Promise(r => setTimeout(r, ms)), rnd = (a, b) => a + Math.random() * (b - a);
 let ctx, $ = {};
 
-// ------------------------------------------------------------ 下载：每只只下一次，留在内存里，返回再进不用重下
+// ------------------------------------------------------------ Download: each toy only once, kept in memory, so returning does not download again
 const store = {};
-// 代码由 iframe 自己去取，这里先取一遍，让它们躺在浏览器的缓存里。手机上存的要是旧版（version 对不上），每个文件都去问一声有没有新的，全换好了才开玩具，免得新旧混着用
+// The iframe fetches its own code. Fetching it here first puts it into the browser cache. If a phone holds an old copy (version does not match), every file is checked for updates and the toy starts only when all are new, so old and new files never mix
 const code = toy => [`${toy}/card.html`, `${toy}/app.js`, `${toy}/sim.js`, `${toy}/film.js`, `${toy}/audio.js`, ...(toy === 'gingerbread' ? [] : [`${toy}/toy.js`]), 'card/embed.js', 'card/view.js', 'card/lite.js', 'gingerbread/lib/three.module.js', 'gingerbread/lib/three.core.js'];
 const stamp = toy => `card-squishy-v-${toy}`, isOld = toy => { try { return localStorage.getItem(stamp(toy)) !== C.version; } catch { return true; } };
 function fetchToy(toy) {
@@ -16,39 +16,39 @@ function fetchToy(toy) {
   const old = isOld(toy), how = old ? { cache: 'no-cache' } : {}, codes = Promise.all(code(toy).map(f => fetch(BASE + f, how).then(async r => { await r.blob(); return r.ok; }).catch(() => false)));
   return s.job = Promise.all(C.files.map(async name => {
     let r = name === 'model.bin' && !window.DecompressionStream ? null : await fetch(dir + name, how).catch(e => { if (name !== 'model.bin') throw e; });
-    if (name === 'model.bin' && !r?.ok) { name = 'model.json'; s.more = 9.5e6; r = await fetch(dir + name, how); } // 旧浏览器解不开，或者网站不收 .bin：用原来的 model.json，大一些但一样能玩
+    if (name === 'model.bin' && !r?.ok) { name = 'model.json'; s.more = 9.5e6; r = await fetch(dir + name, how); } // Old browsers cannot unpack it, or the host refuses .bin files: use the original model.json, larger but just as playable
     if (!r.ok) throw new Error(`${name} ${r.status}`);
     if (!r.body?.getReader) { const b = await r.blob(); s.got += b.size; return [name, b]; }
     const rd = r.body.getReader(), parts = [];
     for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); s.got += value.length; s.listen?.(Math.min(.99, s.got / (C.toys[toy].bytes + s.more))); }
     return [name, new Blob(parts, { type: name.endsWith('.jpg') ? 'image/jpeg' : 'application/octet-stream' })];
-  })).then(async list => { if (old && !(await codes).every(Boolean)) throw new Error('代码没换全'); /* 不拿新旧混着的去开，让贴纸变成「再试一次」 */ if (old) try { localStorage.setItem(stamp(toy), C.version); } catch { /* 不让存就每次都问 */ } return (s.files = Object.fromEntries(list)); }).catch(e => { s.job = null; s.got = s.more = 0; throw e; });
+  })).then(async list => { if (old && !(await codes).every(Boolean)) throw new Error('代码没换全'); /* Never start with a mix of old and new files. The sticker offers a retry instead */ if (old) try { localStorage.setItem(stamp(toy), C.version); } catch { /* If storage is not allowed, ask every time */ } return (s.files = Object.fromEntries(list)); }).catch(e => { s.job = null; s.got = s.more = 0; throw e; });
 }
 
-// ------------------------------------------------------------ 抽一只。这次打开期间一直是它；回到第一页从头再玩，或者下次再打开，会换成别的
+// ------------------------------------------------------------ Draw a toy. It stays the same during this visit. Starting over from page 1, or opening the card again, brings another one
 let toy = null, played = false;
 function draw() {
-  const key = 'card-squishy'; let was = toy; try { was ||= localStorage.getItem(key); } catch { /* 有的环境不让存 */ }
+  const key = 'card-squishy'; let was = toy; try { was ||= localStorage.getItem(key); } catch { /* Some environments do not allow storage */ }
   const left = TOYS.filter(t => t !== was); if (toy && !C.force) delete store[toy];
-  toy = C.force || left[Math.floor(Math.random() * left.length)]; played = false; try { localStorage.setItem(key, toy); } catch { /* 同上 */ }
+  toy = C.force || left[Math.floor(Math.random() * left.length)]; played = false; try { localStorage.setItem(key, toy); } catch { /* Same as above */ }
 }
 
-// ------------------------------------------------------------ 这一只的状态。gen 每换一次新的、每次进出都加一，旧的回调看到号码不对就作废
+// ------------------------------------------------------------ State of this toy. gen goes up with every new toy and every enter or leave, so late callbacks can tell they are out of date
 let gen = 0, frame = null, phase = 'load', p = 0, held = false, last = null, lineAt = 0, lineI = 0, lineT = 0, idleI = 0, edgeI = 0, swayAt = 0, done = false, printed = false, inked = false, bellSaid = false, nudged = 0, freeAt = 0, round = 0;
 const timers = new Set(), anims = new Set();
 const after = (ms, fn) => { const g = gen, t = setTimeout(() => { timers.delete(t); if (g === gen) fn(); }, ms); timers.add(t); return t; };
-const play = (el, frames, opt) => { const a = el.animate(frames, { fill: 'both', ...opt }); anims.add(a); if (opt.fill === 'none') a.finished.then(() => anims.delete(a), () => {}); return a; }; // 播完也留着记录：停在最后一帧的也要能撤掉
+const play = (el, frames, opt) => { const a = el.animate(frames, { fill: 'both', ...opt }); anims.add(a); if (opt.fill === 'none') a.finished.then(() => anims.delete(a), () => {}); return a; }; // Keep finished animations on record too, because those holding their last frame must be removable
 const tell = (cmd, more) => frame?.contentWindow?.postMessage({ squishy: 1, cmd, ...more }, '*');
 
 function stopAll() { gen++; for (const t of timers) clearTimeout(t); timers.clear(); mittOff = null; lineT = 0; for (const a of anims) a.cancel(); anims.clear(); $.air.replaceChildren($.mitt); }
-/** 收走 3D：先停声音和循环，等画面淡出后再拆掉，显存才会马上还回去 */
+/** Put 3D away: stop sound and the loop first, remove it once the picture has faded, so graphics memory is returned right away */
 function retire(ms) {
   const f = frame; if (!f) return; frame = null; tellTo(f, 'pause');
   setTimeout(() => { tellTo(f, 'bye'); setTimeout(() => f.remove(), 60); }, ms);
 }
 const tellTo = (f, cmd) => f.contentWindow?.postMessage({ squishy: 1, cmd }, '*');
 
-// ------------------------------------------------------------ 说话
+// ------------------------------------------------------------ Talking
 function say(text, tip, { now = false } = {}) {
   if (!text || (!now && performance.now() - lineAt < C.lineGap)) return false;
   lineAt = performance.now(); if (tip) $.tip.textContent = tip;
@@ -59,24 +59,24 @@ function say(text, tip, { now = false } = {}) {
 }
 const T = () => C.toys[toy], line = key => T().lines.find(l => l[0] === key)?.[1];
 function seam(v) { $.run.style.transform = `translateX(${(v - 1) * 100}%)`; $.runSvg.style.transform = `translateX(${(1 - v) * 100}%)`; $.pct.textContent = Math.round(v * 100) + '%'; }
-function unseam() { $.slip.classList.add('snap'); $.slip.classList.remove('loading'); seam(0); void $.run.offsetWidth; $.slip.classList.remove('snap'); }   // 归零不倒着退，直接换成空的
+function unseam() { $.slip.classList.add('snap'); $.slip.classList.remove('loading'); seam(0); void $.run.offsetWidth; $.slip.classList.remove('snap'); }   // Going to zero does not run backwards, it simply becomes empty
 const kneadTip = () => $.whole.classList.contains('on') ? C.tips.grip : last?.taps >= C.nudgeAfter ? C.tips.whole : p > C.late ? C.tips.late : C.tips.knead;
-const ARROW = '<svg viewBox="0 0 28 16" aria-hidden="true"><path d="M2 8.6c7-.9 14-1 22.5-.5M18.5 2.5c1.8 2.3 3.8 4.2 6.5 5.6-2.7 1.3-4.8 3-6.7 5.5"/></svg>';   // 和第二页按钮上的是同一支手绘箭头
-/** 下面那个按钮一直都在：没捏透是不起眼的「先不捏了」，捏透后是红色主按钮 */
+const ARROW = '<svg viewBox="0 0 28 16" aria-hidden="true"><path d="M2 8.6c7-.9 14-1 22.5-.5M18.5 2.5c1.8 2.3 3.8 4.2 6.5 5.6-2.7 1.3-4.8 3-6.7 5.5"/></svg>';   // The same hand-drawn arrow as on the button of page 2
+/** The lower button is always there: a modest way out before finishing, the main red button afterwards */
 function onward(main) { $.next.className = main ? 'btn next' : 'btn next quiet'; $.next.textContent = main ? C.next : C.skip; if (main) $.next.insertAdjacentHTML('beforeend', ARROW); }
 
-// ------------------------------------------------------------ 拿出这一只
+// ------------------------------------------------------------ Bring out the toy
 async function show(first) {
   stopAll(); retire(0); const g = gen; played = true; phase = 'load'; done = held = printed = bellSaid = false; nudged = round = 0; hideReceipt(); onward(false); sticker('whole', true);
   p = 0; last = null; lineI = edgeI = 0; idleI = Math.floor(rnd(0, 3)); lineAt = 0;
   $.bag.classList.remove('live'); $.poster.src = `${ART}poster-${toy}.webp`; $.poster.alt = `装在透明小袋里的${T().name}`; unseam();
   { const b = document.createElement('b'), n = $.tag.firstElementChild; b.textContent = T().tag[1]; n.replaceChildren(T().tag[0], b); } place();
   say(T().load, C.tips.load, { now: true });
-  // 挂着星扣从上面荡下来，铃铛响一声
+  // Swings down from above on its star clip, with one ring of the bell
   if (!ctx.reduced) play($.bag, [
     { transform: 'translateY(-125%) rotate(7deg)', easing: 'cubic-bezier(.35,.1,.5,1)' }, { transform: 'translateY(2.5%) rotate(-5deg)', offset: .46, easing: 'ease-in-out' },
     { transform: 'translateY(-.6%) rotate(3deg)', offset: .64, easing: 'ease-in-out' }, { transform: 'translateY(0) rotate(-1.4deg)', offset: .82, easing: 'ease-in-out' }, { transform: 'none' }], { duration: 1150, delay: first ? 120 : 0 });
-  if (!ctx.reduced) { if (first) play($.head, [{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 340, delay: 520, easing: 'ease-out' }); play($.tag, [{ opacity: 0 }, { opacity: 1 }], { duration: 340, delay: 860 }); }   // 标题和小字等袋子落稳再出来，不和它叠字
+  if (!ctx.reduced) { if (first) play($.head, [{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 340, delay: 520, easing: 'ease-out' }); play($.tag, [{ opacity: 0 }, { opacity: 1 }], { duration: 340, delay: 860 }); }   // Title and small text wait until the bag has settled, so they never overlap
   after(620, () => { ctx.sound.chime(2350, .07); ctx.sound.chime(3560, .035, .07); });
 
   const s = store[toy] ||= { got: 0, more: 0, files: null, job: null, listen: null }, t0 = performance.now();
@@ -93,7 +93,7 @@ function fail() { stopAll(); retire(0); phase = 'error'; unseam(); say(`${T().na
 
 function sticker(kind, off) { $.whole.dataset.kind = kind; $.whole.disabled = !!off; $.whole.classList.toggle('hot', kind === 'retry'); $.whole.replaceChildren(...C[kind].map(t => { const s = document.createElement('span'); s.textContent = t; return s; })); }
 
-// ------------------------------------------------------------ iframe 发来的消息
+// ------------------------------------------------------------ Messages from the iframe
 addEventListener('message', e => {
   const f = frame, m = e.data; if (!f || !m?.squishy || e.source !== f.contentWindow) return;
   if (m.type === 'hello') f.contentWindow.postMessage({ squishy: 1, cmd: 'init', files: f.files, sound: ctx.sound.on, pad: C.pad }, '*');
@@ -106,7 +106,7 @@ addEventListener('message', e => {
   else if (m.type === 'state' && phase !== 'load' && m.round === round) update(m);
 });
 function ready() {
-  phase = 'tap'; if (ctx.reduced) unseam(); else { play($.run, [{ opacity: 1 }, { opacity: 0 }], { duration: 260, fill: 'none' }); after(240, unseam); } $.bag.classList.add('live'); sticker('whole');   // 装袋的金线淡掉，再换成空的进度线
+  phase = 'tap'; if (ctx.reduced) unseam(); else { play($.run, [{ opacity: 1 }, { opacity: 0 }], { duration: 260, fill: 'none' }); after(240, unseam); } $.bag.classList.add('live'); sticker('whole');   // The golden line of the wrapping fades, then the empty progress line takes its place
   say(T().lines[0][1], C.tips.tap, { now: true }); hintIn(C.hintAfter);
 }
 function touch(m) {
@@ -128,11 +128,11 @@ function update(m) {
   const marks = T().lines.filter(l => typeof l[0] === 'number'); let i = lineI; while (i + 1 < marks.length && p >= marks[i + 1][0]) i++;
   if (i > lineI) {
     if (say(marks[i][1], kneadTip(), { now: !lineI })) lineI = i;
-    else lineT ||= after(C.lineGap - (performance.now() - lineAt) + 20, () => { lineT = 0; if (last && !done) update(last); });   // 刚说过话：等间隔一到，补上最新的一句
+    else lineT ||= after(C.lineGap - (performance.now() - lineAt) + 20, () => { lineT = 0; if (last && !done) update(last); });   // Spoke just now: show the latest line once the pause is over
   }
 }
 
-// ------------------------------------------------------------ 小手套示范：先按住捏，裂开以后揉圈
+// ------------------------------------------------------------ The mitten demonstrates: press and hold first, then circles once it has cracked
 let mittOff = null;
 function toyPoint([x, y]) { const v = VIEW[toy], W = $.bag.clientWidth, H = $.bag.clientHeight, s = Math.min(W / v.w, H / v.h); return [W / 2 + (x - v.x) * s, H / 2 - (y - v.y) * s, s]; }
 function place() { const [x, y, side] = T().tagAt, [X, Y] = toyPoint([x, y]); $.tag.className = 'tag ' + side; $.tag.style.transform = `translate(${X}px,${Math.max(0, Y)}px)`; }
@@ -153,13 +153,13 @@ function hintOn() {
   mittOff = () => { fade.cancel(); const out = play($.mitt, [{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: 'none' }); out.finished.then(() => my.forEach(a => a.cancel()), () => my.forEach(a => a.cancel())); };
 }
 
-// ------------------------------------------------------------ 捏碎时旁边的小装饰跟着晃一下
+// ------------------------------------------------------------ Decorations sway along when something breaks
 function sway({ n }) {
   const t = performance.now(); if (ctx.reduced || t - swayAt < C.swayGap) return; swayAt = t; const a = Math.min(9, 3 + n / 90);
   $.decos.forEach((el, i) => { const q = i % 2 ? -a : a; play(el, [{ transform: 'none' }, { transform: `rotate(${q}deg)`, offset: .18 }, { transform: `rotate(${-q * .6}deg)`, offset: .45 }, { transform: `rotate(${q * .25}deg)`, offset: .72 }, { transform: 'none' }], { duration: 1100, delay: i * 40, easing: 'ease-in-out', fill: 'none' }); });
 }
 
-// ------------------------------------------------------------ 捏透了
+// ------------------------------------------------------------ Finished
 function finish() {
   done = true; seam(1); hintOff();
   say(line('done'), C.tips.done, { now: true }); sticker('renew'); onward(true);
@@ -181,16 +181,16 @@ function print() {
   const dl = rows => { const l = document.createElement('dl'); for (const [k, f] of rows) { if (!f(d)) continue; const a = document.createElement('dt'), b = document.createElement('dd'); a.textContent = k; b.textContent = f(d); if (b.textContent === d.from) b.style.fontWeight = 700; l.append(a, b); } return l; };
   $.bill.replaceChildren(dl(R.rows), dl(R.foot)); $.receipt.classList.add('on'); $.root.classList.add('billed'); $.receipt.inert = false; $.receipt.style.transform = 'rotate(-1.5deg)';
   inked = ctx.reduced; if (ctx.reduced) { $.stamp.style.opacity = 1; return; }
-  // 一截一截往上吐：走一格、顿一下，跟着打印头「滋、滋」
+  // Comes out bit by bit: one step, a short stop, with the buzz of the print head
   const N = 9, k = []; for (let i = 0; i <= N; i++) { const y = 112 - 112 * i / N; k.push({ transform: `translateY(${y}%) rotate(0)`, offset: Math.min(.9, i / N * .9) }); if (i < N) k.push({ transform: `translateY(${y}%) rotate(0)`, offset: Math.min(.9, (i + .42) / N * .9), easing: 'ease-out' }); if (i) ctx.sound.noise({ dur: .075, vol: .07, freq: 2600, to: 3300, q: 1.6, at: (i - .55) / N * 1.53 }); }
   k.push({ transform: 'translateY(-2%) rotate(-2.2deg)', offset: .95, easing: 'ease-in-out' }, { transform: 'translateY(0) rotate(-1.5deg)' });
   play($.receipt, k, { duration: 1700 });
   play($.stamp, [{ opacity: 0, transform: 'rotate(-26deg) scale(2.3)', easing: 'cubic-bezier(.6,0,1,.6)' }, { opacity: 1, transform: 'rotate(-14deg) scale(.94)', offset: .55 }, { opacity: 1, transform: 'rotate(-14deg) scale(1)' }], { duration: 300, delay: 1950 });
   after(2110, () => { if ($.receipt.inert) return; after(500, () => { inked = true; }); ctx.sound.tone({ freq: 150, to: 62, dur: .16, vol: .32 }); ctx.sound.noise({ dur: .05, vol: .12, freq: 900 }); });
 }
-/** 直接收掉，连同上一次停在最后一帧的动画，下一张才能从头打 */
+/** Remove it at once, together with the last animation that is holding its final frame, so the next receipt can start from the top */
 function hideReceipt() { $.receipt.classList.remove('on'); $.root.classList.remove('billed'); $.receipt.inert = true; $.stamp.style.opacity = ''; for (const el of [$.receipt, $.stamp]) for (const a of el.getAnimations()) { anims.delete(a); a.cancel(); } }
-function closeReceipt(force) {   // 盖好章之前先不收，免得还没看见就被点掉
+function closeReceipt(force) {   // Stays until it has been stamped, so it is not tapped away before anyone sees it
   if (!$.receipt.classList.contains('on') || $.receipt.inert || !(inked || force === true)) return; $.receipt.inert = true;
   ctx.sound.noise({ dur: .16, vol: .09, freq: 1800, to: 4200, q: .9 });
   if (ctx.reduced) return hideReceipt();
@@ -198,7 +198,7 @@ function closeReceipt(force) {   // 盖好章之前先不收，免得还没看�
   play($.receipt, [{ transform: now, easing: 'cubic-bezier(.3,0,.6,1)' }, { transform: to([-6, -3, -4]), offset: .22, easing: 'cubic-bezier(.6,0,.9,.6)' }, { transform: to([150, 22, 20]) }], { duration: 340 }).finished.then(hideReceipt, () => {});
 }
 
-// ------------------------------------------------------------ 页面
+// ------------------------------------------------------------ Page
 function zigzag() { let d = 'M0 5', x = 0, i = 0; while (x < 460) { x += rnd(3.6, 4.6); d += `L${x.toFixed(1)} ${(i++ % 2 ? rnd(7.6, 9) : rnd(1, 2.4)).toFixed(1)}`; } return `<svg aria-hidden="true"><path d="${d}"/></svg>`; }
 
 export default {
@@ -220,20 +220,20 @@ export default {
     for (const k in C.pad) root.style.setProperty('--' + k, C.pad[k] + 'px');
     const q = s => root.querySelector(s);
     $ = { root, head: q('header'), bag: q('.bag'), poster: q('.poster'), tag: q('.tag'), whole: q('.whole'), air: q('.air'), mitt: q('.mitt'), slip: q('.slip'), say: q('.say'), tip: q('.tip'), run: q('.run'), runSvg: q('.run svg'), pct: q('.seam span'), decos: [...root.querySelectorAll('.lights,.flake,.cane')], next: q('.next'), receipt: q('.receipt'), bill: q('.bill'), stamp: q('.stamp') };
-    $.slip.addEventListener('click', () => { if (!held && !done && ['tap', 'hold', 'knead'].includes(phase)) { clearTimeout(hintIn.t); hintOn(); } });   // 点纸条：再示范一次
+    $.slip.addEventListener('click', () => { if (!held && !done && ['tap', 'hold', 'knead'].includes(phase)) { clearTimeout(hintIn.t); hintOn(); } });   // Tap the slip: demonstrate once more
     $.next.onclick = () => ctx.next(); $.receipt.onclick = closeReceipt;
     $.bag.addEventListener('pointerdown', () => { if (phase !== 'load') return; $.tip.textContent = C.tips.early; if (!ctx.reduced) play($.poster, [{ transform: 'none' }, { transform: 'rotate(-2deg)' }, { transform: 'rotate(1.6deg)' }, { transform: 'none' }], { duration: 320 }); ctx.sound.chime(2350, .05); });
-    // 圆贴纸：按住整只捏；捏透后换一只；出错时重试
+    // Round sticker: hold to squeeze the whole toy. New toy once finished. Retry after an error
     const w = $.whole, squeeze = d => { w.classList.toggle('on', d); if (d) { hintOff(); if (!done) $.tip.textContent = C.tips.grip; } else if (!done && phase === 'knead') $.tip.textContent = kneadTip(); tell('squeeze', { down: d }); }; let own = null, spent = false;
-    w.addEventListener('pointerdown', e => { spent = false; if (e.button || w.disabled || w.dataset.kind !== 'whole') return; own = e.pointerId; try { w.setPointerCapture(own); } catch { /* 有的浏览器不让 */ } squeeze(true); });
-    // 按着按着捏透了，贴纸会当场变成「再捏一次」：松手一定要放开玩具，松手带出来的那一下点击不算数
+    w.addEventListener('pointerdown', e => { spent = false; if (e.button || w.disabled || w.dataset.kind !== 'whole') return; own = e.pointerId; try { w.setPointerCapture(own); } catch { /* Some browsers refuse */ } squeeze(true); });
+    // If the toy is finished while the sticker is held, the sticker changes on the spot. Letting go must release the toy, and the click that follows does not count
     for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) w.addEventListener(t, e => { if (own !== e.pointerId) return; own = null; spent = w.dataset.kind !== 'whole'; squeeze(false); });
     w.addEventListener('contextmenu', e => e.preventDefault());
     w.addEventListener('click', e => {
       if (spent && e.detail) { spent = false; return; }
       if (w.dataset.kind === 'retry') return show();
       if (w.dataset.kind === 'renew') return again();
-      if (e.detail === 0) { squeeze(true); after(320, () => squeeze(false)); }   // 键盘
+      if (e.detail === 0) { squeeze(true); after(320, () => squeeze(false)); }   // Keyboard
     });
     ctx.sound.onChange(v => tell('sound', { on: v }));
     draw(); new MutationObserver(() => { if (played && ctx.stage.dataset.page === ctx.card.pages[0]) draw(); }).observe(ctx.stage, { attributes: true, attributeFilter: ['data-page'] });
@@ -243,12 +243,12 @@ export default {
   leave() { stopAll(); retire(650); ctx.sound.duck(false); },
   preload() { ctx.preload([`${ART}poster-${toy}.webp`]); fetchToy(toy).catch(() => {}); },
 };
-/** 同一只换新的：小票和纸屑先让开，然后引擎让旧的滑出去、新的滑进来 */
+/** A fresh one of the same toy: receipt and scraps make room first, then the engine slides the old one out and the new one in */
 function again() {
   if (!frame || phase === 'load' || phase === 'error') return; const g = $.receipt.classList.contains('on') ? 330 : 0; closeReceipt(true); hintOff();
   for (const b of $.air.querySelectorAll('.bit')) b.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180, fill: 'forwards' });
   round++; done = printed = held = false; nudged = 0; phase = 'tap'; p = 0; last = null; lineI = edgeI = 0; unseam(); sticker('whole', true); onward(false);
   after(g, () => tell('renew', { round })); after(g + 700, () => sticker('whole'));
-  if (!ctx.reduced) play($.tag, [{ opacity: 1 }, { opacity: 0, offset: .2 }, { opacity: 0, offset: .7 }, { opacity: 1 }], { duration: 620, delay: Math.max(0, g - 80), fill: 'none' });   // 小字跟着袋子走，再跟着新的回来
+  if (!ctx.reduced) play($.tag, [{ opacity: 1 }, { opacity: 0, offset: .2 }, { opacity: 0, offset: .7 }, { opacity: 1 }], { duration: 620, delay: Math.max(0, g - 80), fill: 'none' });   // The small text leaves with the bag and returns with the new one
   say(T().lines[0][1], C.tips.tap, { now: true }); hintIn(2400 + g);
 }

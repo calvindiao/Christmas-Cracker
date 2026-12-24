@@ -1,7 +1,7 @@
-// 把捏捏乐嵌进任意页面：
+// Embeds a squishy toy in any page:
 //   <script src="/squishy/squishy-embed.js" defer></script>
-//   <squishy-toy toy="gingerbread"></squishy-toy>      toy 可以是 gingerbread、sock、snowman
-// 先只显示封面，点了才加载（一款约 9 MB）。同一页同时只开一只，开新的会把旧的收回封面，避免手机显存不够。
+//   <squishy-toy toy="gingerbread"></squishy-toy>      toy can be gingerbread, sock or snowman
+// Shows only the cover first and loads when tapped (about 9 MB per toy). Only one toy per page is open at a time. Opening another returns the first one to its cover, so phones do not run out of graphics memory.
 (() => {
   const base = new URL('.', document.currentScript.src).href;
   const names = { gingerbread: '姜饼人捏捏乐', sock: '圣诞袜捏捏乐', snowman: '雪人捏捏乐' };
@@ -21,7 +21,7 @@
     attributeChangedCallback() { if (this.shadowRoot) this.close(); }
     get toy() { const t = this.getAttribute('toy'); return names[t] ? t : 'gingerbread'; }
     shell(node) { const s = document.createElement('style'); s.textContent = css; this.shadowRoot.replaceChildren(s, node); }
-    // 收回封面，iframe 一移除，显存和声音都会释放
+    // Back to the cover. Removing the iframe releases graphics memory and sound
     close() {
       if (open === this) open = null;
       const b = document.createElement('button'), i = new Image(), t = document.createElement('span');

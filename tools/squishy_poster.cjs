@@ -1,5 +1,5 @@
-// 渲染贺卡第三页等待时看的静态图（透明底，构图和 card.html 完全一致）。
-// 先在仓库根目录开 python3 -m http.server 8000 -d public，再跑：node tools/squishy_poster.cjs [姜饼人等的英文名] [端口]
+// Renders the still pictures shown while page 3 is loading (transparent background, framed exactly like card.html).
+// First run python3 -m http.server 8000 -d public in the repository root, then: node tools/squishy_poster.cjs [toy such as gingerbread] [port]
 const { chromium } = require('playwright'), { execFileSync } = require('child_process');
 const only = process.argv[2], port = process.argv[3] || 8000;
 (async () => {

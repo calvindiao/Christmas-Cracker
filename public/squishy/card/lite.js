@@ -1,12 +1,12 @@
-// 轻装画法：贺卡里的捏捏乐用它（embed.js 在引擎启动前设 window.__lite = 1），单独玩的页面不用。
-// 手机最怕的是「每个像素算很多东西」和「一帧里换很多次画布」，所以：
-//   只跟静止位置有关的花纹，开头画成一张图，以后只查一次（原来每个像素要现算六七次噪声）
-//   窗光的漫反射换成九个系数，主光只留一次高光；壳边的投影在小图上算好，不在每个像素里转圈采样
-//   清晰度按这台手机的本事挑，不够快就再往下降
-// 物理一点没动，手感和原来一样。
+// The light renderer. Used by the toy inside the card (embed.js sets window.__lite = 1 before the engine starts), not by the standalone page.
+// What hurts phones most is computing a lot per pixel and switching canvases many times per frame, so:
+//   Patterns that depend only on the rest position are painted into a texture once and then looked up (they used to need six or seven noise calls per pixel)
+//   Diffuse window light becomes nine coefficients and the main light keeps one highlight. Shadows of the shell edges are prepared on a small map instead of sampled in circles for every pixel
+//   Sharpness follows what this phone can do, and drops further if it is still too slow
+// The physics is untouched, so it feels the same as before.
 import * as THREE from 'three';
 
-/** 把环境场景（一扇窗、几面墙）的漫反射压成九个系数，写成 GLSL：sky(视空间法线) = 这个朝向收到的环境光 */
+/** Compresses the diffuse light of the surroundings (one window, some walls) into nine coefficients and writes them as GLSL: sky(view space normal) = ambient light received from that direction */
 export function skyGLSL(scene, n = 2400) {
   scene.updateMatrixWorld(true); const ray = new THREE.Raycaster(), d = new THREE.Vector3(), o = new THREE.Vector3(), c = Array.from({ length: 9 }, () => [0, 0, 0]), meshes = []; scene.traverse(m => { if (m.isMesh) meshes.push(m); });
   for (let i = 0; i < n; i++) {
@@ -16,7 +16,7 @@ export function skyGLSL(scene, n = 2400) {
   const v = c.map(q => `vec3(${q.map(x => (x * 4 * Math.PI / n).toFixed(5)).join(',')})`);
   return `vec3 sky(vec3 n){ n=(vec4(n,0.)*viewMatrix).xyz; return max(${v[0]}+${v[1]}*n.y+${v[2]}*n.z+${v[3]}*n.x+${v[4]}*n.x*n.y+${v[5]}*n.y*n.z+${v[6]}*(3.*n.z*n.z-1.)+${v[7]}*n.x*n.z+${v[8]}*(n.x*n.x-n.y*n.y),vec3(0.)); }\n`;
 }
-/** 主光（带四次采样的软影子）+ 环境光。rough 哑光那层的粗糙度，coat、coatR 上面那层蜡光 */
+/** Main light (with a soft shadow from four samples) + ambient light. rough: roughness of the matte layer. coat, coatR: the waxy shine on top */
 export const KEY = `
 float ggx(float nh,float r){ float a=r*r,q=nh*nh*(a*a-1.)+1.; return a*a/(3.14159*q*q); }
 void lit(vec3 N,vec3 dif,float rough,float coat,float coatR,float spec,inout ReflectedLight o){
@@ -27,9 +27,9 @@ void lit(vec3 N,vec3 dif,float rough,float coat,float coatR,float spec,inout Ref
   vec3 I=spotLights[0].color*(nl*sh*smoothstep(spotLights[0].coneCos,spotLights[0].penumbraCos,dot(L,spotLights[0].direction))),S=sky(N); float nh=saturate(dot(N,normalize(L+V)));
   o.directDiffuse=I*dif*RECIPROCAL_PI; o.indirectDiffuse=S*dif; o.directSpecular=(I*.01*(ggx(nh,rough)+coat*ggx(nh,coatR))+S*.04*(.6+coat))*spec; }
 `;
-/** 用自己的灯光换掉 three 的整套物理光照 */
+/** Replaces the whole physical lighting of three with our own lights */
 export const ownLight = fs => fs.replace('#include <lights_fragment_begin>', '').replace('#include <lights_fragment_maps>', '').replace('#include <lights_fragment_end>', '');
 
-/** 一次转一整组：半精度浮点。输入必须是 Float32Array */
+/** Converts a whole array at once to half floats. The input must be a Float32Array */
 const views = new WeakMap();
 export function halves(src, out) { let u = views.get(src); if (!u) views.set(src, u = new Uint32Array(src.buffer, src.byteOffset, src.length)); for (let i = 0, n = out.length; i < n; i++) { const x = u[i], e = x >>> 23 & 255; out[i] = e < 113 ? 0 : e > 142 ? x >>> 16 & 0x8000 | 0x7bff : x >>> 16 & 0x8000 | e - 112 << 10 | x >>> 13 & 0x3ff; } }

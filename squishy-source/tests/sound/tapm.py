@@ -1,4 +1,4 @@
-# 每次轻点：最响一声、降到 -12/-20 dB 要多久、这段时间几颗响、下一下之前谷底多深、裂了多少键
+# Each light tap: loudest sound, time to fall to -12/-20 dB, number of sounds in that time, how deep the gap before the next one is, how many bonds broke
 import sys,json,numpy as np; sys.path.insert(0,'/home/user/scripts'); from clicks import *
 for fn in sys.argv[1:]:
     x=load(fn); h=S.sosfilt(S.butter(4,400,'high',fs=sr,output='sos'),x); J=json.load(open(fn.replace('.wav','.json'))); d=[e for e in J['ev'] if e['k']=='d']; u=[e for e in J['ev'] if e['k']=='u']; tr=J['trace']; n=int(.005*sr)
@@ -8,4 +8,4 @@ for fn in sys.argv[1:]:
         if len(s)<5: continue
         p=s.argmax(); t12=np.where(s>s.max()-12)[0]; t20=np.where(s>s.max()-20)[0]; o=on[(on[:,0]>a['t'])&(on[:,0]<c+.03)&(on[:,1]>s.max()-14)]
         br=sum(q[1] for q in tr if a['t']<q[0]<=c); fu=max([z[2] for q in tr if a['t']<q[0]<=c for z in q[3]] or [0])
-        print('  按 %3d ms | 起 %3d ms 峰 %.0f dB | -12dB 内持续 %3d ms, -20dB %3d ms | 响 %d 颗 | 谷 %.0f dB | 断 %d 垮 %d'%((b['t']-a['t'])*1000,p*5,s.max(),(t12[-1]-t12[0]+1)*5,(t20[-1]-t20[0]+1)*5,len(o),np.sort(s)[:max(2,len(s)//8)].mean(),br,fu))
+        print('  press %3d ms | start %3d ms peak %.0f dB | within -12dB for %3d ms, -20dB %3d ms | %d loud cracks | valley %.0f dB | breaks %d collapsed %d'%((b['t']-a['t'])*1000,p*5,s.max(),(t12[-1]-t12[0]+1)*5,(t20[-1]-t20[0]+1)*5,len(o),np.sort(s)[:max(2,len(s)//8)].mean(),br,fu))

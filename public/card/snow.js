@@ -1,4 +1,4 @@
-// 全页共用的轻飘雪，画在一张画布上，每秒 30 帧；calm() 为真时减到 15 帧，把力气让给捏捏乐
+// Light snow shared by the whole page, on one canvas at 30 frames per second. Drops to 15 while calm() is true, leaving the power to the squishy toy
 export function startSnow(cv, n, calm = () => false) {
   const c = cv.getContext('2d'); let w = 0, h = 0, d = 1, last = 0;
   const f = Array.from({ length: n }, () => ({ x: Math.random(), y: Math.random(), r: 0.8 + Math.random() ** 2 * 2.6, v: 0.018 + Math.random() * 0.03, s: Math.random() * 6.3 }));

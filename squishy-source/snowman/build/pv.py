@@ -1,10 +1,10 @@
-# 快速看形状：正面和侧面的法线着色
+# Quick look at the shape: front and side coloured by normals
 from geo import *
 import sys
 V,F=mc(outer,.05);print(V.shape,F.shape,V.min(0),V.max(0));N=grad(outer,V)
 def ren(R,n):
     W=900;v=V@R.T;m=N@R.T;fc=v[F].mean(1);s=150;im=np.zeros((W,W,3));zb=np.full((W,W),-9.)
-    # 点溅射
+    # Point splatting
     r=np.random.default_rng(0);a=r.random((len(F),14,2));a=np.where(a.sum(-1,keepdims=True)>1,1-a,a);b=np.concatenate([1-a.sum(-1,keepdims=True),a],-1)
     p=np.einsum('fsk,fkd->fsd',b,v[F]).reshape(-1,3);q=np.einsum('fsk,fkd->fsd',b,m[F]).reshape(-1,3);w=np.einsum('fsk,fkd->fsd',b,V[F]).reshape(-1,3)
     i=(W/2-p[:,1]*s).astype(int);j=(W/2+p[:,0]*s).astype(int);o=np.argsort(p[:,2])

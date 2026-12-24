@@ -1,4 +1,4 @@
-"""christmas_sock_squishy.blend：带贴图的袜子、软芯、碎壳、袋子膜、挂件；顺便烘环境遮蔽 ao.png"""
+"""christmas_sock_squishy.blend: textured stocking, soft core, pieces, bag film and charms. Also bakes ambient occlusion to ao.png"""
 import bpy,numpy as np,pickle,sys,os
 from PIL import Image
 W=os.getcwd();D=pickle.load(open('geo.pkl','rb'))
@@ -25,7 +25,7 @@ if 'ao' in sys.argv:
     body.select_set(True);bpy.context.view_layer.objects.active=body;bpy.ops.object.bake(type='AO',margin=8);img.filepath_raw=W+'/ao.png';img.file_format='PNG';img.save();print('AO baked');sys.exit()
 clay=obj('clay_core',D['CV'],D['CF'],mat('soft_clay',(.97,.92,.80),.55));clay.hide_render=True
 SV=D['SV'];sh=obj('shell_shards',SV['p'],D['SI'],mat('wax_shell',(.72,.09,.12),.5),False);sh.hide_render=True;sh.hide_set(True);a=sh.data.attributes.new('shard_id','INT','POINT');a.data.foreach_set('value',SV['s'].astype(np.int32))
-# 膜：四周缝住、中间罩在袜子上的一张厚软塑料
+# Film: a thick sheet of soft plastic, sewn all around and resting on the stocking
 from scipy import ndimage as ndi
 mk=np.array(Image.open('bag/film1.png'))[...,2]/255.;inn=np.array(Image.open('bag/film2.png'))[...,2]/255.;g=.05;xs=np.arange(-3.1,3.1,g);ys=np.arange(-3.3,3.3,g);X,Y=np.meshgrid(xs,ys);at=lambda a:ndi.map_coordinates(a,[(4.25-Y)/8.45*1400,(X+3.15)/6.2*1024],order=1)
 k=at(ndi.maximum_filter(mk,9))>.5;fix=at(inn)<.46;top=ndi.map_coordinates(ndi.maximum_filter(np.where(D['top']<-5,-.8,D['top']),3),[(Y+4.4)/.05,(X+3)/.05],order=1,mode='nearest')+.06;z=np.where(fix,-.42,np.maximum(top,-.42))

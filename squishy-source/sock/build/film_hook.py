@@ -1,4 +1,4 @@
-"""给 film.js 加一个可选的 TOY.rest（静止起伏的附加高度，GLSL）。不写就和原来一样"""
+"""Adds an optional TOY.rest to film.js (extra height of the resting waves, GLSL). Nothing changes when it is missing"""
 import sys
 f=sys.argv[1];s=open(f).read()
 if 'TOY.rest' not in s:

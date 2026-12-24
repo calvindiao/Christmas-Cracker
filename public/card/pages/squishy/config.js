@@ -1,43 +1,43 @@
-// 第三页「捏捏乐」的全部可调内容。改了文案以后请总负责重跑一次 tools/fonts.py
-const deco = f => new URL('../../../assets/deco/' + f, import.meta.url).href;   // 四页共用的蜡笔小装饰
+// Everything adjustable on page 3, the squishy toy. Run tools/fonts.py after changing the text
+const deco = f => new URL('../../../assets/deco/' + f, import.meta.url).href;   // Small crayon decorations shared by all four pages
 export const CONFIG = {
-  title: '捏碎它，不用赔',                     // 大标题
-  sub: '今年攒的烦恼，都让它替你碎',           // 副标题
-  skip: '先不捏了，看下一个惊喜',              // 去下一页的按钮，还没捏透时（不抢眼，随时能点）
-  next: '看下一个惊喜',                        // 同一个按钮，捏透以后（变成红色主按钮）
-  whole: ['用力', '一捏'],                     // 圆贴纸：按住就四根手指一起捏
-  renew: ['再捏', '一次'],                     // 捏透以后圆贴纸变成这个
-  retry: ['再试', '一次'],                     // 没加载出来时圆贴纸变成这个
+  title: '捏碎它，不用赔',                     // Main title
+  sub: '今年攒的烦恼，都让它替你碎',           // Subtitle
+  skip: '先不捏了，看下一个惊喜',              // Button to the next page while the toy is not finished (modest, but always available)
+  next: '看下一个惊喜',                        // The same button once the toy is finished (becomes the main red button)
+  whole: ['用力', '一捏'],                     // Round sticker: holding it squeezes with four fingers at once
+  renew: ['再捏', '一次'],                     // The round sticker turns into this once finished
+  retry: ['再试', '一次'],                     // The round sticker turns into this when loading failed
 
-  base: '../../../squishy/',                   // 捏捏乐所在的目录（相对这个文件）
-  force: '',                                   // 测试用：固定拿出哪一只（gingerbread / sock / snowman）。留空就随机，连续两次打开不会一样
-  version: '37',                               // public/squishy/ 里的文件改过就换一个：浏览器会把那里的文件存一天，换了号，打开过的手机才会马上拿新的
+  base: '../../../squishy/',                   // Folder of the squishy toys (relative to this file)
+  force: '',                                   // For testing: always brings out this toy (gingerbread / sock / snowman). Empty means random, never the same on two visits in a row
+  version: '37',                               // Change this whenever a file in public/squishy/ changes. Browsers keep those files for a day, and a new value makes phones that opened the card before fetch them right away
   files: ['model.bin', 'albedo.jpg', 'normal.jpg', 'rough.jpg', 'film1.jpg', 'film2.jpg', 'shade.jpg'],
 
-  pad: { up: 46, down: 64, side: 20 },         // 3D 画布往四周多伸多少像素，拖着袋子跑时星扣和花边才不会被切掉
-  settle: 750,                                 // 翻页动画结束以后再启动 3D（毫秒），免得翻页时卡
-  timeout: 45000,                              // 这么久还没好就提示重试
-  hintAfter: 900,                              // 第一次示范前等多久
-  idle: 4800,                                  // 停手多久以后小手套再出来示范
-  lineGap: 2600,                               // 两句话之间至少隔多久
-  swayGap: 700,                                // 捏碎时旁边的小装饰跟着晃，至少隔多久晃一次
-  receiptAfter: 1700,                          // 捏透后至少隔多久打出小票
-  restFor: 900,                                // 而且要停手这么久才打，不打断还想接着捏的人
-  nudgeAfter: 4,                               // 一直只是点、不按住，每点这么多下就指一指圆贴纸
-  late: .6,                                    // 捏到这个比例以后，改成提示去揉边角
+  pad: { up: 46, down: 64, side: 20 },         // How many pixels the 3D canvas extends on each side, so the star clip and the lace are not cut off while the bag is dragged around
+  settle: 750,                                 // Start 3D only after the page turn has finished (milliseconds), so the turn stays smooth
+  timeout: 45000,                              // Offer a retry if it is not ready after this long
+  hintAfter: 900,                              // Wait before the first demonstration
+  idle: 4800,                                  // How long after the last touch the mitten demonstrates again
+  lineGap: 2600,                               // Shortest time between two lines
+  swayGap: 700,                                // The decorations sway when something breaks. Shortest time between two sways
+  receiptAfter: 1700,                          // The receipt prints no earlier than this after finishing
+  restFor: 900,                                // And only after the hands have rested this long, so it does not interrupt someone still kneading
+  nudgeAfter: 4,                               // Someone who only taps and never holds is pointed to the round sticker after this many taps
+  late: .6,                                    // From this share on, the hint suggests kneading the corners
 
-  // 留白处的小装饰：lights 挂在最上面，cane 靠在纸条角上，flakes 飘在玩具两边
+  // Decorations in the empty space: lights hang at the top, cane leans on the corner of the slip, flakes float on both sides of the toy
   deco: { lights: deco('lights.webp'), cane: deco('candycane.webp'), flakes: [deco('snowflake.webp'), deco('snowflake2.webp')] },
 
-  // 下面那行小字：告诉人怎么玩
+  // The small line at the bottom that says how to play
   tips: { load: '正在装袋', open: '正在封口', tap: '伸手按住，捏一下', hold: '别松手，一直捏下去', whole: '懒得揉？按住右上角那张圆贴纸', grip: '对，就这样，别松手', knead: '按着来回揉，越揉越碎', late: '快透了，边边角角也揉一揉', done: '没捏够就再来一次，捏够了往下看', early: '马上就好，先别急着下手', error: '网络打了个盹，再试一次吧' },
 
   toys: {
     gingerbread: {
-      name: '姜饼人', bytes: 2.87e6,           // bytes：全部文件加起来多大，用来算下载进度
-      tag: ['净含量', '一整年的烦恼'], tagAt: [-.95, 5.45, 'left'],   // 空白处的小字：玩具坐标里的 [横, 竖]，以及往哪边写
-      spot: [0, -.9], swirl: .95,              // 小手套示范的位置（玩具坐标）和画圈大小
-      edges: [[-1.1, -2.2], [.2, 2.3], [1.1, -2.2]],   // 快透时去这几个边角示范
+      name: '姜饼人', bytes: 2.87e6,           // bytes: total size of all files, used for the download progress
+      tag: ['净含量', '一整年的烦恼'], tagAt: [-.95, 5.45, 'left'],   // Small text in the empty space: [x, y] in toy coordinates, and the direction it runs
+      spot: [0, -.9], swirl: .95,              // Where the mitten demonstrates (toy coordinates) and the size of its circles
+      edges: [[-1.1, -2.2], [.2, 2.3], [1.1, -2.2]],   // Demonstrates at these corners when almost finished
       load: '等我系个领结，见客人要体面',
       lines: [
         [0, '我刚出炉，外脆里软，不信捏捏看'],
@@ -93,11 +93,11 @@ export const CONFIG = {
   },
   bell: '铃铛也能敲着玩，随便敲',
 
-  // 捏透后的奖励：一张打出来的小票，数字都是真的
+  // Reward for finishing: a printed receipt with real numbers
   receipt: {
     shop: '圣诞解压铺',
     rows: [['商品', d => d.name + ' 1 只'], ['捏了', d => d.count + ' 下'], ['碎成', d => d.pieces + ' 片'], ['用时', d => d.secs + ' 秒']],
-    foot: [['烦恼', () => '已碎，概不退换'], ['找零', () => '一身轻松'], ['买单', d => d.from]],   // 最后一行只在 card/config.js 填了署名时出现
+    foot: [['烦恼', () => '已碎，概不退换'], ['找零', () => '一身轻松'], ['买单', d => d.from]],   // The last line appears only when card/config.js has a sender name
     close: '截图留念，点一下收起',
   },
 };

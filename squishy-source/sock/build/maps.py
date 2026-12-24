@@ -1,4 +1,4 @@
-"""贴图：albedo / normal / rough。正面和背面各一张正投影"""
+"""Textures: albedo / normal / rough. One straight projection each for front and back"""
 from geo import *
 import sys
 D=pickle.load(open('geo.pkl','rb'));V,N=D['V'],D['N']
@@ -10,7 +10,7 @@ def side(w,sc,sgn,st):
     bad=np.abs(outer(p))>.03;p[bad]=vv[i[bad,0]]
     ds=np.stack(alld(p),-1);n=w//st;up=lambda a:ndi.zoom(a.reshape(n,n,-1),(st,st,1),order=1,grid_mode=True,mode='nearest').astype(np.float32);log('side',sgn);return up(p),up(ds)
 def hexc(h): return np.array([int(h[i:i+2],16) for i in(0,2,4)],np.float32)/255
-def lines(w,sc,n,seed,ln,wd,bend=1.): # 手捏留下的细折痕：短的弯线，一侧低一侧高
+def lines(w,sc,n,seed,ln,wd,bend=1.): # Fine creases from shaping by hand: short curved lines, low on one side and high on the other
     r=np.random.default_rng(seed);h=np.zeros((w,w),np.float32)
     for _ in range(n):
         x,y=r.random(2)*w;L=r.uniform(*ln)*sc;b=max(.7,r.uniform(*wd)*sc);th=r.normal(-.35,.7);k=r.normal(0,.6*bend)/L;m=int(L/2+b*3+2);x0,y0=int(x),int(y)
@@ -18,7 +18,7 @@ def lines(w,sc,n,seed,ln,wd,bend=1.): # 手捏留下的细折痕：短的弯线�
         yy,xx=np.mgrid[-m:m+1,-m:m+1];u=xx*np.cos(th)+yy*np.sin(th);v=-xx*np.sin(th)+yy*np.cos(th)-k*u*u-.6*b*np.sin(u/L*9+x);e=np.clip(1-(2*u/L)**2,0,1)**.7
         h[y0-m:y0+m+1,x0-m:x0+m+1]+=r.uniform(.35,1)*e*(-np.exp(-(v/b)**2)+.35*np.exp(-((v-1.9*b)/b)**2))
     return h
-def flake(X,Y,c,R_,rot,sx): # 六瓣雪花：返回离骨架的距离
+def flake(X,Y,c,R_,rot,sx): # Six-armed snowflake: returns the distance to its skeleton
     x=(X-c[0])/sx;y=Y-c[1];d=np.full(X.shape,9.,np.float32)
     def seg(a,b): 
         nonlocal d
@@ -31,9 +31,9 @@ def paint(p,ds,sc,sgn):
     w=p.shape[0];bias=np.array([0,0,.002,.012,.010,.012,-.020],np.float32);q=ds-bias;r=np.argmin(q,-1);X,Y=p[...,0],p[...,1]
     G=lambda a,s:ndi.gaussian_filter(a,s*sc)
     n1=fbm(p,1.1,3);n2=fbm(p+3,5,3);n3=fbm(p+8,24,2);n4=noise(p+5,52);rg=np.random.default_rng(5)
-    leather=G(rg.normal(0,1,(w,w)).astype(np.float32),.0085);leather/=leather.std() # 泥面的细颗粒
+    leather=G(rg.normal(0,1,(w,w)).astype(np.float32),.0085);leather/=leather.std() # Fine grain of the clay surface
     lump=ndi.zoom(ndi.gaussian_filter(rg.normal(0,1,(w//8+1,w//8+1)),.085*sc/8),8,order=1)[:w,:w];lump=(lump/lump.std()).astype(np.float32)
-    # 指纹：几处椭圆形的细平行弧
+    # Fingerprints: a few oval groups of fine parallel arcs
     fp=np.zeros((w,w),np.float32)
     for cx,cy,a0,s in [(-.75,-.95,.4,.24),(.05,.55,-.5,.26),(-1.55,-1.2,1.1,.22),(1.35,-1.35,.2,.25),(-.35,1.25,.1,.22),(1.05,1.2,-.3,.24),(-.3,-1.6,.9,.22)]:
         x=X-cx;y=Y-cy;u=x*np.cos(a0)+y*np.sin(a0);v=-x*np.sin(a0)+y*np.cos(a0);e=np.exp(-((u/s)**2+(v/(s*1.25))**2)**1.6);fp+=e*np.sin((np.hypot(u*1.25,v+.55*s)+.012*n2)*2*np.pi/.026)
@@ -49,21 +49,21 @@ def paint(p,ds,sc,sgn):
     ro_=[.52,.66,.66,.50,.52,.36,.32];alb=np.zeros(p.shape,np.float32);h=np.zeros((w,w),np.float32);ro=np.zeros((w,w),np.float32)
     for i in range(7): m=r==i;alb[m]=np.broadcast_to(cols[i],p.shape)[m];h[m]=hs[i][m];ro[m]=ro_[i]
     ro+=.05*n2+.03*n1
-    # 接缝：两块泥压在一起的细暗线，加一点接触影（装饰压在身体上的那一圈）
+    # Seams: a thin dark line where two pieces of clay meet, plus a little contact shadow (the ring where decorations press on the body)
     sd=np.sort(q,-1);gap=sd[...,1]-sd[...,0]
     orn=np.minimum.reduce([ds[...,k] for k in(3,4,5,6)]);sh=np.zeros((w,w),np.float32)
     if sgn>0:
         on=(r>=3).astype(np.float32);k=int(.035*sc);sf=G(ndi.shift(on,(k,k*.8),order=0),.028);sh=np.clip(sf,0,1)*(r<3)*.42;up=(r>=5).astype(np.float32);sf=G(ndi.shift(up,(k*.6,k*.5),order=0),.018);sh=np.maximum(sh,sf*((r==3)|(r==4))*.40);tr=((r==3)).astype(np.float32);sf=G(ndi.shift(tr,(k*.9,k*.4),order=0),.02);sh=np.maximum(sh,sf*(r==4)*.5)
     seam=np.exp(-gap/.012)*((r<3)|(r==4));dk=(1-.50*seam)*(1-sh);tint=np.where((r==1)[...,None]|(r==2)[...,None],np.array([.75,1.05,1.25],np.float32),np.array([.85,1.05,1.05],np.float32))
     alb=alb*(1-(1-dk)[...,None]*tint)
-    # ---- 雪花：太细，不建模，画成贴图加凹凸
+    # ---- Snowflakes: too fine to model, so painted into the texture with some relief
     if sgn>0:
         for c,R_,rot,sx in((K(764,1062),.212,1.70,1.),(K(1515,732),.205,1.47,.80)):
             f=flake(X,Y,c,R_,rot,sx);rr=.0245;a=ss(rr+.003,rr-.003,f)*(r==0);shd=G(ndi.shift(a,(5,4),order=1),.010)*(1-a)*.55;alb=alb*(1-shd[...,None])
             dome=np.sqrt(np.clip(1-(f/rr)**2,0,1))*.020;alb=alb*(1-a[...,None])+hexc('e2e0da')*(1+.02*n2[...,None])*a[...,None];h=np.where(a>.5,dome,h*(1-a));ro=ro*(1-a)+.36*a
     hh=ndi.gaussian_filter(h,.8);gx=np.gradient(hh,axis=1)*sc;gy=-np.gradient(hh,axis=0)*sc;ed=ss(.0,.012,gap)[...,None];nr=np.stack([-gx,-gy,np.ones_like(gx)],-1);nr[...,:2]*=ed;nr/=np.linalg.norm(nr,axis=-1,keepdims=True)
     return np.clip(alb,0,1),nr*.5+.5,np.clip(ro,0,1)
-if __name__=='__main__': # maps.py front|back|join；side() 的结果存着，只改颜色时不用重算
+if __name__=='__main__': # maps.py front|back|join. Results of side() are stored, so changing only colours needs no new computation
     import os
     J=dict(front=(1600,SF,1,4,440),back=(420,SB,-1,1616,8));m=sys.argv[1]
     if m in J:

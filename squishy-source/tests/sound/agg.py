@@ -1,4 +1,4 @@
-# 多个种子合在一起报：均值 ± 标准差
+# Reports several seeds together: mean ± standard deviation
 import sys,glob,io,re,contextlib,numpy as np; sys.path.insert(0,'/home/user/scripts'); sys.argv=[sys.argv[0]]+sys.argv[1:]
 args=sys.argv[1:]; sys.argv=['x']; from cmp import feat
 from clicks import *

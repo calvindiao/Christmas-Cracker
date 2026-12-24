@@ -1,5 +1,5 @@
-"""画贺卡第三页的小素材：毛线手套、对话纸条、小票、印章、纸屑。
-在仓库根目录跑：python3 tools/squishy_art.py   需要 pip install numpy scipy pillow，字体先跑一次 tools/fonts.py 下载。"""
+"""Draws the small artwork of page 3: knitted mitten, speech note, receipt, stamp and scraps.
+Run in the repository root: python3 tools/squishy_art.py   Needs pip install numpy scipy pillow. Run tools/fonts.py once first to download the fonts."""
 import pathlib
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
@@ -13,14 +13,14 @@ CREAM, RED, INK = (np.array(c) / 255 for c in ([255, 246, 230], [194, 58, 48], [
 
 
 def cloud(h, w, s, seed=0):
-    """平滑噪声，大约 -1 到 1"""
+    """Smooth noise, roughly -1 to 1"""
     g = np.random.default_rng(seed).normal(size=(int(h / s) + 4, int(w / s) + 4))
     y, x = np.mgrid[0:h, 0:w]
     return map_coordinates(g, [y / s + 1, x / s + 1], order=3, mode='nearest')
 
 
 def grain(h, w, seed=0):
-    """水彩纸和颗粒笔触：细点 + 纤维"""
+    """Watercolour paper and grainy strokes: fine dots + fibres"""
     n = np.random.default_rng(seed).normal(size=(h, w))
     return .55 * blur(n, .6) * 1.6 + .5 * blur(n, (.5, 3)) * 2 + .5 * blur(n, (3, .5)) * 2
 
@@ -33,12 +33,12 @@ def save(name, rgb, a, size, q=88):
 
 
 def over(rgb, a, back, ba):
-    """把 (rgb,a) 叠在 (back,ba) 上"""
+    """Lays (rgb,a) over (back,ba)"""
     oa = a + ba * (1 - a)
     return (rgb * a[..., None] + back * (ba * (1 - a))[..., None]) / np.maximum(oa, 1e-4)[..., None], oa
 
 
-# ------------------------------------------------------------ 毛线手套
+# ------------------------------------------------------------ Knitted mitten
 def mitten():
     H, W = 1000, 860
     y, x = np.mgrid[0:H, 0:W]
@@ -63,7 +63,7 @@ def mitten():
         t = np.clip(-d / r, 0, 1)
         return r * np.sqrt(np.maximum(1 - (1 - t) ** 2, 0))
 
-    # 针脚：一列一列的 V
+    # Stitches: columns of V shapes
     sw, sh = .092, .080
     warp = cloud(H, W, 120, 3) * .010
     u = (px + warp) / sw
@@ -72,9 +72,9 @@ def mitten():
     v = py / sh + np.abs(f - .5) * 1.35
     r = np.floor(v)
     g = v - r
-    leg = np.sin(np.pi * np.clip(f * 2 % 1, 0, 1)) ** .6 * np.sin(np.pi * g) ** .55   # 每条腿是一颗鼓起来的小豆
+    leg = np.sin(np.pi * np.clip(f * 2 % 1, 0, 1)) ** .6 * np.sin(np.pi * g) ** .55   # Each leg of the V is one raised bean
     h = puff(d, .30) * 1.05 + leg * .030
-    # 罗口：竖棱
+    # Ribbed cuff: upright ribs
     rib = np.abs(np.sin((px + warp) * 34)) ** .7
     hc = puff(cuff, .13) * 1.1 + rib * .030 + cloud(H, W, 9, 4) * .004
 
@@ -84,7 +84,7 @@ def mitten():
         k = (-gx * -.52 + -gy * -.62 + .59) / n
         return amb + (1 - amb) * np.clip(k, 0, 1.15) / .82
 
-    # 手背上织一颗奶油色的心
+    # A cream heart knitted into the back of the hand
     heart = ['.##.##.', '#######', '#######', '.#####.', '..###..', '...#...']
     hm = np.zeros((H, W))
     for j, row in enumerate(heart):
@@ -97,7 +97,7 @@ def mitten():
     shade = np.array([.42, .10, .16])
     body = col * L + (1 - np.clip(L, 0, 1)) * shade * .35
     body *= (.80 + .20 * np.clip(leg * 1.5, 0, 1))[..., None]
-    body *= (1 - .30 * np.exp(-np.maximum(-d, 0) / .035))[..., None]                    # 边上深一圈，像画的
+    body *= (1 - .30 * np.exp(-np.maximum(-d, 0) / .035))[..., None]                    # Darker around the edge, as if painted
     ab = np.clip(.5 - d * 200, 0, 1)
     Lc = light(hc, .62)[..., None]
     cc = np.array([.985, .945, .87]) * Lc + (1 - np.clip(Lc, 0, 1)) * np.array([.55, .45, .50]) * .5
@@ -105,14 +105,14 @@ def mitten():
     ac = np.clip(.5 - cuff * 120 + cloud(H, W, 5, 8) * .5, 0, 1)
     body *= (1 - .35 * np.clip(blur(ac, 10), 0, 1) * (1 - ac))[..., None]
     rgb, a = over(cc, ac, body, ab)
-    # 毛边：细绒毛
+    # Fuzzy edge: fine hairs
     fuzz = np.clip(blur(a, 5) * 2.2 * (np.random.default_rng(9).random((H, W)) > .72), 0, 1)
     fuzz = blur(fuzz, .8) * .55 * (1 - a)
     rgb, a = over(rgb, a, np.where((cuff < .06)[..., None], CREAM, np.array([.80, .28, .24])), fuzz)
     rgb = rgb * (1 + .055 * grain(H, W, 10))[..., None]
-    sh_ = np.maximum(blur(np.roll(a, (34, 22), (0, 1)), 20) * .46, blur(a, 13) * .5)      # 影子画进图里；贴边也有一圈，放在红袜子上才看得清
+    sh_ = np.maximum(blur(np.roll(a, (34, 22), (0, 1)), 20) * .46, blur(a, 13) * .5)      # The shadow is part of the picture, with some right along the edge, so it reads on the red stocking too
     rgb, a = over(rgb, a, np.full((H, W, 3), [.03, .06, .18]), sh_)
-    # 往左歪一点，像右手伸过来
+    # Leans a little to the left, like a right hand reaching in
     im = Image.fromarray((np.dstack([np.clip(rgb, 0, 1), np.clip(a, 0, 1)]) * 255).astype('u1'), 'RGBA').rotate(24, Image.BICUBIC, expand=True)
     im = im.crop(im.getbbox())
     k = 300 / im.width
@@ -121,7 +121,7 @@ def mitten():
     print('mitten', im.size, (OUT / 'mitten.webp').stat().st_size // 1024, 'KB')
 
 
-# ------------------------------------------------------------ 纸
+# ------------------------------------------------------------ Paper
 def paper(h, w, seed, tone=(.972, .938, .872)):
     c = np.ones((h, w, 3)) * tone
     c *= (1 + .007 * cloud(h, w, 120, seed) + .006 * cloud(h, w, 22, seed + 1) + .024 * grain(h, w, seed + 2))[..., None]
@@ -130,7 +130,7 @@ def paper(h, w, seed, tone=(.972, .938, .872)):
 
 
 def sheet(mask, col, name, size, lift=10):
-    """给一张纸加深边、影子"""
+    """Gives a sheet of paper a darker edge and a shadow"""
     h, w = mask.shape
     d = edt(mask > .5)
     col = col * (1 - .16 * np.exp(-d / 5) - .05 * np.exp(-d / 26))[..., None]
@@ -147,7 +147,7 @@ def slip():
     qx, qy = np.abs(x - W / 2) - (W / 2 - m - r), np.abs(y - H / 2 - 12) - (H / 2 - m - 12 - r)
     d = np.hypot(np.maximum(qx, 0), np.maximum(qy, 0)) + np.minimum(np.maximum(qx, qy), 0) - r + wob
     sheet(d < 0, paper(H, W, 30, (.945, .892, .795)), 'slip.webp', (1080, 225))
-    # 上面的小尖角，指着玩具说话。单独一张，垫在纸条后面，出小票时能收回去
+    # The small corner on top that points at the toy while it speaks. A separate picture tucked behind the note, so it can retract for the receipt
     H, W = 208, 278
     y, x = np.mgrid[0:H, 0:W]
     tail = np.maximum(np.abs(x - 124 - (y - 20) * .1) - (y - 20) * .64, y - H + 14)
@@ -179,11 +179,11 @@ def stamp():
     d.text((S / 2, S - 142), '不退不换', font=s, fill=255, anchor='mm')
     a = np.asarray(im) / 255
     a = map_coordinates(a, np.mgrid[0:S, 0:S] + np.array([cloud(S, S, 12, 50), cloud(S, S, 12, 51)]) * .7, order=1)
-    ink = np.clip(1.02 + .16 * cloud(S, S, 60, 52) + .30 * grain(S, S, 53), 0, 1)            # 印泥不匀
+    ink = np.clip(1.02 + .16 * cloud(S, S, 60, 52) + .30 * grain(S, S, 53), 0, 1)            # Uneven ink
     save('stamp.webp', np.ones((S, S, 3)) * RED * (1 + .05 * cloud(S, S, 40, 55))[..., None], blur(a * ink, .5), (240, 240))
 
 
-# ------------------------------------------------------------ 纸屑（一张长条，8 格）
+# ------------------------------------------------------------ Scraps (one long strip, 8 cells)
 def bits():
     S, n = 160, 8
     pal = [[194, 58, 48], [96, 150, 206], [47, 93, 70], [236, 150, 174], [255, 246, 230], [64, 124, 92], [143, 196, 225], [194, 58, 48]]
@@ -193,13 +193,13 @@ def bits():
     for i in range(n):
         th, rr = np.arctan2(Y, X), np.hypot(X, Y)
         w = cloud(S, S, 24, 60 + i) * .05
-        if i == 4:         # 雪花
+        if i == 4:         # Snowflake
             k = np.abs(((th / (np.pi / 3)) + .5) % 1 - .5) * np.pi / 3
             m = ((rr * np.sin(k) < .075 + w * .4) & (rr < .86)) | ((np.abs(rr * np.cos(k) - .52 - rr * np.sin(k) * .9) < .07) & (rr * np.sin(k) < .25))
-        elif i == 7:         # 小爱心
+        elif i == 7:         # Small heart
             q = X * 1.25
             m = (q ** 2 + (-Y * 1.25 + .15 - np.abs(q) ** .7 * .55) ** 2) < .62 + w
-        else:                # 不规则纸片
+        else:                # Irregular scrap of paper
             q = np.random.default_rng(i)
             A = np.sort(q.uniform(0, 1.2, 4) + np.arange(4) * np.pi / 2)
             P = np.stack([np.cos(A), np.sin(A)], 1) * q.uniform(.62, .92, 4)[:, None]

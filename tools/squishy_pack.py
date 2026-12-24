@@ -1,17 +1,17 @@
-"""把捏捏乐的 model.json（约 13 MB）压成 model.bin（约 1 MB），给贺卡第三页用。
-model.json 改过以后在仓库根目录先跑 tools/squishy_thin.mjs（瘦身网格，写到 /tmp/squishy-thin），再跑：python3 tools/squishy_pack.py
-做法：每个数组按顶点步长做差分，再按字节分层，最后 gzip。解码在 public/squishy/card/embed.js 的 unpack()。"""
+"""Compresses model.json of the squishy toys (about 13 MB) to model.bin (about 1 MB) for page 3 of the card.
+After changing model.json, run tools/squishy_thin.mjs in the repository root first (thins the meshes, writes to /tmp/squishy-thin), then: python3 tools/squishy_pack.py
+How it works: each array is differenced by vertex stride, then split into byte layers, then gzipped. It is decoded by unpack() in public/squishy/card/embed.js."""
 import base64, gzip, json, pathlib
 import numpy as np
 
 THIN = pathlib.Path('/tmp/squishy-thin')
-UNUSED = {'sb', 'si_', 'cpos', 'cin', 'fg', 'area', 'bc'}  # 引擎从来不读的几组
+UNUSED = {'sb', 'si_', 'cpos', 'cin', 'fg', 'area', 'bc'}  # Arrays the engine never reads
 ROOT = pathlib.Path(__file__).resolve().parent.parent / 'public/squishy'
 TYPES = {'int16': '<i2', 'int8': 'i1', 'uint8': 'u1', 'uint16': '<u2', 'uint32': '<u4', 'float32': '<f4'}
 
 
 def encode(a, stride):
-    """差分（每个分量减去前一个顶点的同一分量，按整数回绕），再把第 1、2… 个字节各排在一起"""
+    """Differences (each component minus the same component of the previous vertex, wrapping as integers), then the first, second, ... bytes grouped together"""
     size = a.dtype.itemsize
     u = a.view(f'<u{size}')
     d = u.copy()
@@ -22,7 +22,7 @@ def encode(a, stride):
     return np.frombuffer(d.tobytes(), 'u1').reshape(-1, size).T.tobytes()
 
 
-assert (THIN / 'sock.idx').exists(), '先跑 tools/squishy_thin.mjs'
+assert (THIN / 'sock.idx').exists(), 'run tools/squishy_thin.mjs first'
 for toy in ('gingerbread', 'sock', 'snowman'):
     J = json.loads((ROOT / toy / 'model.json').read_text())
     raw = base64.b64decode(J.pop('b64'))

@@ -1,12 +1,12 @@
-// 邮票怎么飞：每个函数只由时间决定姿态，不存状态，方便逐帧检查。
-// 画面单位是 CSS 像素，原点在画面中心，y 向下。g = { w, h, sw, sh, cx, cy }
+// How the stamps fly. Every function turns time into a pose and keeps no state, so each frame can be checked on its own.
+// Units are CSS pixels, the origin is the centre of the picture, y points down. g = { w, h, sw, sh, cx, cy }
 
-export const VIEW = 1500; // 眼睛离画面的距离，越小透视越强
+export const VIEW = 1500; // Distance from the eye to the picture. Smaller means stronger perspective
 export const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 export const mix = (a, b, k) => a + (b - a) * k;
 export const smooth = v => { v = clamp(v); return v * v * (3 - 2 * v); };
 
-/** 开场：三张邮票背面朝外，像挂在风里的叶子。i 是 0、1、2 */
+/** Opening: three stamps with their backs to the viewer, like leaves hanging in the wind. i is 0, 1 or 2 */
 export function hover(g, t, i, still) {
   const k = i - 1, s = still ? 0 : 1, a = t * 1.15 + i * 2.1;
   return {
@@ -20,7 +20,7 @@ export function hover(g, t, i, still) {
   };
 }
 
-/** 停在中间：平整，四角还有一点点翘，轻轻呼吸 */
+/** At rest in the middle: flat, corners still slightly curled, breathing gently */
 export function rest(g, t, side, still) {
   const s = still ? 0 : 1;
   return {
@@ -34,17 +34,17 @@ export function rest(g, t, side, still) {
 const bez = (a, b, c, d, k) => { const i = 1 - k; return i * i * i * a + 3 * i * i * k * b + 3 * i * k * k * c + k * k * k * d; };
 
 /**
- * 飘落：一条弧线。先被风带到一侧，再从中间荡到另一侧，低一点点托回中间。
- * 路上整张纸顺着弧线转一圈，中途翻一次面，最后把卷着的边慢慢放平。
- * 位置、转圈、翻面都跟着同一个进度 e 走，快慢一致才像一个动作。
- * from：开场时它原来的姿态；再抽时没有，从画面上方进来。
+ * Falling along one curve: carried to one side by the wind, swinging through the middle to the other side, then a little lower back to the middle.
+ * On the way the whole sheet turns once along the curve and flips over once, and the curled edges flatten at the end.
+ * Position, turn and flip all follow the same progress e. Matching speeds make it read as one movement.
+ * from: its pose in the opening. Missing for later draws, which enter from the top.
  */
 export function fall(g, t, side, T, unfold, from) {
   const u = clamp(t / T), e = from ? 1 - Math.pow(1 - Math.pow(u, 1.45), 2.2) : 1 - Math.pow(1 - u, 2.1);
   const a = from || { x: side * g.w * 0.1, y: -g.h * 0.5 - g.sh * 0.5, z: -640, spin: 0, yaw: Math.PI, pitch: 0.25, roll: side * 0.3, curl: 0.8, dir: 0.5 * side, wave: [2, 5, 0], shadow: 0 };
   const r = rest(g, t, side, false), after = t - T, k = smooth((u - 0.7) / 0.3);
   const z = mix(a.z, 0, e) - 230 * Math.sin(Math.PI * e) + (after > -0.25 ? 26 * Math.sin(clamp((after + 0.25) / 0.7) * Math.PI) : 0);
-  const far = (VIEW - z) / VIEW, near = VIEW / (VIEW - a.z);   // 弧线按屏幕上看到的位置画，再换回空间里的位置
+  const far = (VIEW - z) / VIEW, near = VIEW / (VIEW - a.z);   // The curve is drawn where it appears on screen, then converted back to a position in space
   const flip = smooth((e - 0.36) / 0.52), o = t - unfold;
   const tight = mix(a.curl, 0.98, smooth(e / 0.4));
   return {
@@ -62,7 +62,7 @@ export function fall(g, t, side, T, unfold, from) {
   };
 }
 
-/** 被风吹走：先被掀起一角，再从侧上方飞出去 */
+/** Blown away: one corner lifts first, then it flies out over the upper side */
 export function leave(g, t, from, side, T) {
   const u = clamp(t / T), lift = smooth(u / 0.45), go = Math.pow(u, 2.2);
   return {
@@ -77,7 +77,7 @@ export function leave(g, t, from, side, T) {
 
 export const SCATTER = 0.95;
 
-/** 开场没被抽中的两张：往后退，被风卷到画面外。d：往哪边走 */
+/** The two that were not chosen: move back and are carried out of the picture. d: which way they go */
 export function scatter(g, t, from, d) {
   const u = clamp(t / SCATTER), go = Math.pow(u, 1.9);
   return {

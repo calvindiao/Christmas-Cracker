@@ -1,4 +1,4 @@
-// 手机算得慢时（每步物理多花 20 毫秒），页面会不会自动降清晰度
+// On a phone with slow physics (20 ms extra per step), does the page lower its sharpness by itself
 import { createRequire } from 'module'; import http from 'http'; import fs from 'fs'; import path from 'path';
 const { chromium } = createRequire('/opt/node-tools/node_modules/')('playwright'); const [dir] = process.argv.slice(2), mime = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.jpg': 'image/jpeg' };
 const srv = http.createServer((q, r) => { const f = path.join(dir, q.url.split('?')[0].replace(/\/$/, '/index.html')); fs.readFile(f, (e, b) => { r.writeHead(e ? 404 : 200, { 'content-type': mime[path.extname(f)] || 'application/octet-stream' }); r.end(b); }); }).listen(0);

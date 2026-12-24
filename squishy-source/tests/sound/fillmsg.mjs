@@ -1,4 +1,4 @@
-// 一直揉到满：提示语按顺序出现吗（停掉画面，只推物理）
+// Knead until full: do the hints appear in order (drawing stopped, physics only)
 import { createRequire } from 'module'; import http from 'http'; import fs from 'fs'; import path from 'path';
 const { chromium } = createRequire('/opt/node-tools/node_modules/')('playwright'); const dir = process.argv[2], mime = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.jpg': 'image/jpeg' };
 const srv = http.createServer((q, r) => { const f = path.join(dir, q.url.split('?')[0].replace(/\/$/, '/index.html')); fs.readFile(f, (e, b) => { r.writeHead(e ? 404 : 200, { 'content-type': mime[path.extname(f)] || 'application/octet-stream' }); r.end(b); }); }).listen(0);

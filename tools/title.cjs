@@ -1,4 +1,4 @@
-// 把手写标题 tools/title.svg（照参考图描的）上色、加干笔触，生成 public/assets/title.webp。改颜色就改下面两个色值再跑：node tools/title.cjs
+// Colours the handwritten title tools/title.svg (traced from the reference), adds dry brush strokes and writes public/assets/title.webp. To change the colours, edit the two values below and run: node tools/title.cjs
 const { chromium } = require('playwright');
 const fs = require('fs');
 const [TOP, BOTTOM] = (process.argv[2] || '#fff6df,#ffdf9c').split(','), OUT = process.argv[3] || 'public/assets/title.webp';

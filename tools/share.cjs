@@ -1,4 +1,4 @@
-// 生成聊天小卡片的图、二维码图的底图和网站图标。换了背景或拉炮以后跑一次（先在仓库根目录开 python3 -m http.server 8123 -d public）：node tools/share.cjs
+// Makes the picture for chat previews, the background of the QR code picture and the site icons. Run it after changing the background or the cracker (first run python3 -m http.server 8123 -d public in the repository root): node tools/share.cjs
 const { chromium } = require('playwright');
 const page = (w, h, body) => `<!DOCTYPE html><base href="http://localhost:8123/"><link rel="stylesheet" href="card/base.css"><style>html,body{width:${w}px;height:${h}px;overflow:hidden;display:block;background:#16356f}body>*{position:absolute}
 .bg{inset:0;background:url(assets/bg-page1.jpg) center/cover}.t{filter:drop-shadow(0 3px 2px #0c1f4999) drop-shadow(0 5px 14px #0c1f49b3)}.c{filter:drop-shadow(0 16px 20px #2a1a4a73)}</style>${body}`;

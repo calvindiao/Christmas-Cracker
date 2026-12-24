@@ -1,12 +1,12 @@
-// 整张贺卡的配置。每一页自己的文案、素材路径、阈值在 pages/<页>/config.js
+// Settings for the whole card. Text, picture paths and thresholds of each page live in pages/<page>/config.js
 export const CARD = {
-  // 署名平时写在链接里（用 send.html 生成，见 sign.js）。这里填的是链接里没有署名时的默认值，留空就不显示
+  // Names normally come from the link (made by send.html, see sign.js). These are the defaults for links without names. Leave empty to show nothing
   to: '',
   from: '',
-  note: '',          // 寄卡人捎的一句话，最后一页用
+  note: '',          // A short note from the sender, used on the last page
   pages: ['cracker', 'stamps', 'squishy', 'fortune'],
-  backgrounds: [1, 2, 2, 2],   // 每页用背景 1 还是背景 2
-  snow: 46,          // 飘雪的数量，0 是关掉
-  music: true,       // 轻声的八音盒配乐，跟随右上角的声音开关
+  backgrounds: [1, 2, 2, 2],   // Whether each page uses background 1 or background 2
+  snow: 46,          // Amount of falling snow, 0 turns it off
+  music: true,       // Soft music box, follows the sound switch in the top right corner
   musicVolume: 0.16,
 };

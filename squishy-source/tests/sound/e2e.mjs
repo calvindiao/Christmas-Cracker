@@ -1,4 +1,4 @@
-// 真页面 + 离线音频：按手势脚本驱动 pointer 事件，逐帧推进，把页面真正发出的声音渲染成 wav
+// Real page + offline audio: drives pointer events from a gesture script frame by frame and renders what the page really plays to a wav
 import { createRequire } from 'module'; import http from 'http'; import fs from 'fs'; import path from 'path';
 const { chromium } = createRequire('/opt/node-tools/node_modules/')('playwright');
 const [dir, gestureFile, out, seed = '1', shots = '', mobile = ''] = process.argv.slice(2); const G = JSON.parse(fs.readFileSync(gestureFile));

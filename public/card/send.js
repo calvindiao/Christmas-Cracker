@@ -1,5 +1,5 @@
-// 写署名的页面：填名字 → 得到自己的链接 → 发给朋友。名字只写进链接里，不上传、不存在服务器上
-// 「发给一个人」的链接带专属号，只认第一个拉响拉炮的人；每发一次换一个新号，不会把同一条发给两个人
+// The sender page: enter names → get a link → send it. Names are only written into the link, they are not uploaded or stored on a server
+// Links for one person carry an id and belong to whoever pulls the cracker first. Each send uses a new id, so two people never get the same link
 import { BLURB, clean, cut, encode, gap, headline, NOTE, PEEK } from './sign.js';
 import { look } from './seat.js';
 import { save } from './save.js';
@@ -7,24 +7,24 @@ import qrcode from './lib/qrcode.js';
 
 const $ = s => document.querySelector(s), from = $('#from'), to = $('#to'), note = $('#note'), form = $('#send form');
 const KEY = 'xmas-card-from', root = new URL('../', import.meta.url);
-try { from.value = localStorage.getItem(KEY) || ''; } catch { /* 隐私模式 */ }
+try { from.value = localStorage.getItem(KEY) || ''; } catch { /* Private browsing */ }
 
 const names = () => ({ from: clean(from.value), to: clean(to.value), note: clean(note.value, NOTE) });
 const link = n => new URL('c/' + encode(n), root).href;
-// 专属号提前要好一个备着：复制和分享必须在点按的当下完成，等不了网络
+// Keeps an id ready in advance: copying and sharing must finish at the moment of the tap and cannot wait for the network
 const RULE = { one: '一位朋友一条链接，转给别人就打不开', all: '群里谁都能打开，也能被转发出去' };
 const WECHAT = '微信里发图片更稳，图上带二维码\n朋友长按图片就能打开';
-/** 发出去以后告诉寄卡的人下一步 */
+/** After sending, tells the sender what to do next */
 function sent(n) { const el = $('.tip'); el.classList.add('sent'); el.textContent = n.id ? `这条${n.to ? `是给${/^[!-~]/.test(n.to) ? ' ' : ''}${n.to}${gap(n.to)}的` : '只给一位朋友'}\n发下一位，改好名字再点一次` : '链接好了，发到群里吧'; }
 const one = () => form.mode.value === 'one';
 const local = () => btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(9)))).replace(/\+/g, '-').replace(/\//g, '_');
 let spare = local();
 const refill = () => { spare = local(); fetch(new URL('api/seat', root), { cache: 'no-store' }).then(r => r.json()).then(r => { if (r.id) spare = r.id; }).catch(() => {}); };
 const peek = () => ({ ...names(), id: PEEK });
-/** 取一条能发出去的链接 */
+/** Takes a link that is ready to send */
 function take() { const n = names(); if (one()) { n.id = spare; refill(); } return { ...n, url: link(n) }; }
 function draw() {
-  note.style.height = 'auto'; note.style.height = note.scrollHeight + 2 + 'px';   // 话长了就多一行
+  note.style.height = 'auto'; note.style.height = note.scrollHeight + 2 + 'px';   // Longer text gets another line
   const b = $('.bubble b'), text = headline(names().from ? names() : { from: '你的名字', to: names().to });
   if (b.textContent !== text) { b.textContent = text; b.classList.remove('new'); void b.offsetWidth; b.classList.add('new'); }
   $('.bubble small').textContent = BLURB;
@@ -32,10 +32,10 @@ function draw() {
   $('.rule').textContent = RULE[form.mode.value];
   if (names().from) { $('.bubble').href = link(peek()); form.classList.remove('need'); } else $('.bubble').removeAttribute('href');
 }
-/** 没写名字就先请人写上 */
+/** Ask for a name first if there is none */
 function ready() {
   const ok = !!names().from; form.classList.toggle('need', !ok); if (!ok) { from.focus(); return false; }
-  try { localStorage.setItem(KEY, names().from); } catch { /* 同上 */ }
+  try { localStorage.setItem(KEY, names().from); } catch { /* Same as above */ }
   return true;
 }
 let sayT = 0;
@@ -43,7 +43,7 @@ function say(btn, text) { const was = btn.dataset.text ||= btn.textContent; btn.
 async function copy(btn, n = take()) {
   const { url } = n;
   try { await navigator.clipboard.writeText(url); }
-  catch {   // 有些内置浏览器不给剪贴板
+  catch {   // Some in-app browsers refuse access to the clipboard
     const t = document.createElement('textarea'); t.value = url; t.style.cssText = 'position:fixed;opacity:0;font-size:16px;user-select:text;-webkit-user-select:text'; document.body.append(t); t.select(); t.setSelectionRange(0, 999);
     const ok = document.execCommand('copy'); t.remove(); if (!ok) { prompt('长按复制这条链接', url); return; }
   }
@@ -60,7 +60,7 @@ $('#go').onclick = async e => {
   try { await navigator.share({ title: headline(n), url: n.url }); sent(n); } catch (err) { if (err.name !== 'AbortError') copy(btn, n); }
 };
 
-// ---------- 带二维码的图 ----------
+// ---------- Picture with a QR code ----------
 const load = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = new URL(src, root).href; });
 async function picture(n) {
   const W = 1080, H = 1440, cv = Object.assign(document.createElement('canvas'), { width: W, height: H }), c = cv.getContext('2d');
@@ -91,6 +91,6 @@ $('#pic').onclick = async e => {
 $('#hold button').onclick = () => { $('#hold').hidden = true; URL.revokeObjectURL($('#hold img').src); };
 for (const r of form.mode) r.addEventListener('change', draw);
 $('.bubble').onclick = e => { if (ready()) look(encode(peek())); else e.preventDefault(); };
-if (!navigator.share) { $('#go').hidden = true; $('#copy').classList.remove('soft'); }   // 电脑上没有系统分享，复制链接就是主按钮
-if (/MicroMessenger/i.test(navigator.userAgent)) { $('#go').hidden = true; $('#copy').classList.add('soft'); $('#pic').classList.remove('soft'); $('.row').before($('#pic')); }   // 在微信里打开：发图最稳，图片当主按钮
+if (!navigator.share) { $('#go').hidden = true; $('#copy').classList.remove('soft'); }   // Computers have no share sheet, so copying the link is the main button
+if (/MicroMessenger/i.test(navigator.userAgent)) { $('#go').hidden = true; $('#copy').classList.add('soft'); $('#pic').classList.remove('soft'); $('.row').before($('#pic')); }   // Opened in WeChat: sending a picture is most reliable, so the picture is the main button
 refill(); draw();

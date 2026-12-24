@@ -1,4 +1,4 @@
-"""桌上的影子 shade.jpg（x -6..6，y -7.5..6.5，sRGB 128 = 不变）。用法 python3 shade.py <身体 .npz（V 顶点；没有就写 none）> <输出>。挂件和袋子的影子也在里面"""
+"""Shadow on the table shade.jpg (x -6..6, y -7.5..6.5, sRGB 128 = unchanged). Usage: python3 shade.py <body .npz (V vertices, or none)> <output>. Includes the shadows of charms and bag"""
 import numpy as np,pickle,sys
 from PIL import Image
 from scipy import ndimage as ndi
@@ -25,8 +25,8 @@ N=40;ph=np.arange(N)*2.39996;rr=np.sqrt(fib(N))*.17;kv=vis([key+u*a+w*b for a,b 
 N=80;ph=np.arange(N)*2.39996;rr=np.sqrt(fib(N))*.97;ao=vis(np.c_[rr*np.cos(ph),rr*np.sin(ph),np.sqrt(1-rr**2)])
 Z=4;up=lambda a:ndi.zoom(ndi.gaussian_filter(a,1.),Z,order=1,mode='nearest',grid_mode=True);kv,ao=up(kv),up(ao);H,W=kv.shape;uu=W/12;X=-6+(np.arange(W)+.5)/uu;Y=-7.5+(np.arange(H)+.5)/uu;X,Y=np.meshgrid(X,Y)
 R=(.48*(.22+.78*ao)+.52*(.10+.90*kv))[...,None]+(1-ao)[...,None]*np.array([.030,.012,-.006])
-# 袋子：透明的，只是边上一圈接触影和右下一片很淡的软影
-m=np.array(Image.open('film1.png'))[...,2].astype(np.float32)/255;sil=ndi.map_coordinates(m,[(4.25-Y)/8.45*1400,(X+3.15)/6.2*1024],order=1,mode='constant');sil=ndi.gaussian_filter(sil,.05*uu) # 影子不照抄扇贝边
+# Bag: transparent, only a contact shadow along the edge and a very light soft shadow at the lower right
+m=np.array(Image.open('film1.png'))[...,2].astype(np.float32)/255;sil=ndi.map_coordinates(m,[(4.25-Y)/8.45*1400,(X+3.15)/6.2*1024],order=1,mode='constant');sil=ndi.gaussian_filter(sil,.05*uu) # The shadow does not copy the scalloped edge
 S=lambda dx,dy,s:ndi.gaussian_filter(ndi.shift(sil,(-dy*uu,dx*uu),order=1),s*uu);k=.26*S(.06,.08,.06)+.17*S(.20,.26,.20)+.08*S(.45,.55,.55);out=1-sil*.80
 R=R*(1-(k*out)[...,None]*np.array([.94,1.,1.06]))
 yy,xx=np.mgrid[0:1:H*1j,0:1:W*1j];eb=np.clip(np.minimum(np.minimum(xx,1-xx),np.minimum(yy,1-yy))/.09-.08,0,1);eb=(eb*eb*(3-2*eb))[...,None];R=1+(np.clip(R,.05,1.9)-1)*eb

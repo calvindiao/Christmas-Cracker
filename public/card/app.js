@@ -7,36 +7,36 @@ import { codeOf, decode, headline } from './sign.js';
 import { looking, mayOpen } from './seat.js';
 import { showClosed } from './closed.js';
 
-// 链接里带着署名（和捎的一句话）就用链接里的
+// Use the names (and the note) from the link if it has them
 const code = codeOf(location), signed = decode(code);
 if (signed.from || signed.to || signed.note) Object.assign(CARD, { from: signed.from, to: signed.to, note: signed.note });
-CARD.id = signed.id || code; CARD.owner = looking(code);   // 收卡人的标识；寄卡的人从写署名的页面点「先看一眼」进来时 owner 为真
+CARD.id = signed.id || code; CARD.owner = looking(code);   // Marks the recipient. owner is true when the sender arrives through the preview button on the sender page
 if (CARD.from || CARD.to) {
   document.title = headline(CARD);
-  document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: new URL('./fonts/names.css', import.meta.url).href }));   // 名字里的字可能不在裁剪过的字体里
+  document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: new URL('./fonts/names.css', import.meta.url).href }));   // A name may contain characters missing from the trimmed fonts
 }
 
 const $ = s => document.querySelector(s), stage = $('#stage'), host = $('#pages'), dots = $('#dots');
 const N = CARD.pages.length, clamp = i => Math.max(0, Math.min(N - 1, i));
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const pages = CARD.pages.map(name => ({ name, el: null, mod: null, ready: null }));
-// 防转发：专属链接先问一声是不是已经被别人拉响过
+// Stops forwarding: ask first whether someone else has already pulled this cracker
 const guarded = !!signed.id && !CARD.owner;
 let closed = false;
 function close() { if (closed) return; closed = true; host.replaceChildren(); dots.style.display = 'none'; stage.dataset.page = 'closed'; showClosed(host, CARD); }
 let cur = -1, seen = 0, busy = false, queued = null, lockT = 0;
 
-/** 交给每一页的工具 */
+/** Tools handed to every page */
 const ctx = {
   card: CARD, sound, reduced, stage,
   next: () => go(cur + 1),
   prev: () => go(cur - 1),
   goTo: i => go(i),
   restart: () => go(0),
-  /** 静默预加载图片，失败也不报错 */
+  /** Preload images quietly, ignore failures */
   preload: urls => Promise.all(urls.map(u => new Promise(ok => { const i = new Image(); i.onload = i.onerror = ok; i.src = u; }))),
   save,
-  /** 拉炮拉响了：专属链接从这一刻起归这个人 */
+  /** The cracker was pulled: from now on a one-person link belongs to this person */
   opened: () => { if (guarded) mayOpen(signed.id, true).then(ok => ok || close()); },
 };
 
@@ -55,22 +55,22 @@ function load(i) {
 async function go(i, fromHistory = false) {
   i = clamp(i); if (i === cur || closed) return;
   if (busy) { queued = [i, fromHistory]; return; }
-  busy = true; clearTimeout(lockT); host.style.pointerEvents = 'none';   // 连点不会落到刚翻出来的下一页上
+  busy = true; clearTimeout(lockT); host.style.pointerEvents = 'none';   // Keeps fast taps from landing on the page that has just appeared
   try {
     await load(i);
     if (closed) return;
-    if (queued?.[1]) return;   // 加载途中用户按了后退：以浏览器历史为准，这次翻页作废
+    if (queued?.[1]) return;   // The user pressed back while loading: follow the browser history and drop this page turn
     const a = pages[cur], b = pages[i];
     if (a) { a.el.classList.remove('on'); a.el.classList.add('gone'); a.el.inert = true; a.mod.leave?.(); }
     b.el.classList.remove('gone'); void b.el.offsetWidth; b.el.classList.add('on'); b.el.inert = false;
-    // 翻页记进浏览器历史，手机上的返回手势会回到上一页，不会离开贺卡。网址不变，转发出去的链接总是从头开始
+    // Page turns go into the browser history, so the back gesture on a phone returns to the previous page instead of leaving the card. The address stays the same, so a forwarded link always starts at the beginning
     if (!fromHistory) try { history[cur < 0 ? 'replaceState' : 'pushState']({ card: i }, ''); } catch {}
     cur = i; seen = Math.max(seen, i); stage.dataset.page = b.name;
     $('#bg .bg1').classList.toggle('on', CARD.backgrounds[i] === 1);
     $('#bg .bg2').classList.toggle('on', CARD.backgrounds[i] === 2);
     drawDots();
     await b.mod.enter?.();
-    // 后台预加载下一页
+    // Preload the next page in the background
     if (i + 1 < N) setTimeout(() => load(i + 1).then(() => pages[i + 1].mod.preload?.()).catch(() => {}), 600);
   } catch (e) {
     console.error(e); toast('这一页没有加载出来，请检查网络后再试一次');
@@ -93,12 +93,12 @@ function toast(msg) {
 }
 ctx.toast = toast;
 
-// 舞台永远不滚动：浏览器在获得焦点时会试着把画外的元素滚进来，整页就会歪掉
+// The stage never scrolls. Browsers try to scroll focused elements into view, which would push the whole page off centre
 stage.addEventListener('scroll', () => stage.scrollTo(0, 0));
 
 addEventListener('popstate', e => { if (Number.isInteger(e.state?.card)) go(e.state.card, true); });
 
-// 右上角的铃铛。浏览器通常要等收卡人碰一下屏幕才放行声音；在那之前铃铛旁边写一句提示，这时点铃铛是打开声音，不是静音
+// The bell in the top right corner. Browsers usually allow sound only after the first touch. Until then a hint sits next to the bell, and tapping it turns sound on instead of muting
 const btn = $('#sound'), hint = $('#sound-hint');
 let asleep = false;
 const showSound = on => {
@@ -112,11 +112,11 @@ if (CARD.music) startMusic(CARD.musicVolume);
 setTimeout(() => hint.classList.toggle('on', CARD.music && sound.on && !sound.running), 1200);
 
 if (!reduced && CARD.snow) startSnow($('#snow'), CARD.snow, () => stage.dataset.page === 'squishy');
-// 开发时可以用 #3 直接打开第 3 页
+// During development, #3 opens page 3 directly
 const start = clamp((parseInt(location.hash.slice(1), 10) || 1) - 1);
 window.__card = { go: i => go(i), ctx, pages, get current() { return cur; } };
 if (guarded) {
   load(start).catch(() => {});
   const ask = mayOpen(signed.id).then(ok => ok || close());
-  Promise.race([ask, new Promise(ok => setTimeout(ok, 1500))]).then(() => go(start));   // 网络慢就先开门，回话到了再说
+  Promise.race([ask, new Promise(ok => setTimeout(ok, 1500))]).then(() => go(start));   // On a slow network, open the door first and deal with the answer when it arrives
 } else go(start);
