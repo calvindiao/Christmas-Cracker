@@ -8,6 +8,7 @@ export default {
     label: './assets/cracker-label.webp',   // 说明文字垫的纸片
     slip: './assets/cracker-slip.webp',     // 冷笑话纸条
     flash: './assets/cracker-flash.webp',   // 裂开那一下的星形闪光
+    rays: './assets/cracker-rays.webp',     // 闪光的下一帧：中间烧空，只剩外圈几道光芒
     night: './assets/cracker-night.webp',   // 拆开以后淡入的夜景（背景 1 压暗、灯火点亮的版本，换背景 1 时要一起换）
     grain: './assets/cracker-grain.webp',   // 盖在标题、按钮上的干笔触纹理
     crown: './assets/cracker-crown.webp',   // 拉炮里掉出来的纸皇冠
@@ -26,6 +27,8 @@ export default {
     popped: ['啪！', '你的圣诞惊喜已拆封'],
     button: '看看里面有什么',
     slipHead: '附赠：纸皇冠一顶、冷笑话一则',
+    slipMore: '点一下纸条，还有一则',         // 答案揭晓以后，纸条抬头换成这句
+    slipEnd: '没有了，剩下的留给明年',        // 几则都看完了
     // 每次随机抽一则，不会连着两次一样
     jokes: [
       ['圣诞树为什么学不会织毛衣？', '因为它老是掉针。'],
@@ -39,6 +42,7 @@ export default {
   // —— 手势 ——
   gesture: {
     threshold: 60,       // 拉开多少像素就裂开（单指横向距离，或两指张开的距离）
+    edgeMin: 36,         // 从靠边的地方往外拉时手指没有余地，最少拉这么多就算数
     tapSlop: 8,          // 移动不超过这个像素算点击
     chargeMs: 300,       // 点击后自动绷紧多久才裂开
     lateSoundMs: 700,    // 手机要等手指抬起才准出声：裂开后这段时间内抬手，补上那一声
@@ -55,6 +59,7 @@ export default {
   revealMs: 550,         // 裂开后多久浮现文字和按钮
   buttonReadyMs: 1200,   // 裂开后多久按钮才能点，免得连点时误触、错过皇冠和笑话
   punchlineMs: 2700,     // 裂开后多久揭晓冷笑话的答案
+  slipMoreMs: 1600,      // 答案揭晓后多久提示可以换一则
 
   // —— 彩纸：25 到 35 片，其中 stars 片是四角星 ——
   confetti: {

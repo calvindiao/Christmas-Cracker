@@ -47,10 +47,10 @@ function soft(rgb, core) {
 export function makeConfetti(cv, cfg) {
   const c = cv.getContext('2d'), kit = [];
   for (let i = 0; i < cfg.count; i++) {
-    const star = i < cfg.stars, size = star ? R(23, 34) : R(17, 31);
+    const star = i < cfg.stars, size = star ? R(23, 34) : i % 7 === 0 ? R(36, 46) : R(17, 31);    // 几片离得近的大一些
     kit.push({ star, size, faces: sprite(star ? cfg.starColor : cfg.colors[i % cfg.colors.length], star, size) });
   }
-  const smoke = soft('255,240,214', .5), spark = soft('255,226,150', 1);
+  const smoke = soft('255,222,170', .5), spark = soft('255,226,150', 1);
   let bits = [], puffs = [], zones = [], raf = 0, last = 0, w = 0, h = 0, u = 1;
   function fit() {
     const d = Math.min(devicePixelRatio || 1, 2); w = cv.clientWidth; h = cv.clientHeight; u = w / 390;
@@ -99,7 +99,7 @@ export function makeConfetti(cv, cfg) {
           k: R(2.7, 3.7), g: R(205, 330) * u * (k.star ? 1.1 : 1), t: R(-.03, 0), sw: R(1.7, 3), sa: R(26, 58) * u, ph: R(0, TAU), a: R(0, TAU), spin: R(-9, 9), f: R(0, TAU), fv: R(4, 11) * (Math.random() < .5 ? -1 : 1) };
       }).sort(() => Math.random() - .5);
       puffs = []; zones = [];
-      for (let i = 0; i < 7; i++) { const a = R(0, TAU), v = R(30, 150) * u; puffs.push({ img: smoke, t: R(-.02, 0), life: R(.55, .95), x, y: y + R(-20, 20) * u, vx: Math.cos(a) * v * 1.5, vy: Math.sin(a) * v - 24 * u, k: 2.6, r0: 14 * u, r1: R(46, 84) * u, o: .55 }); }
+      for (let i = 0; i < 7; i++) { const a = R(0, TAU), v = R(30, 150) * u; puffs.push({ img: smoke, t: R(-.02, 0), life: R(.55, .95), x, y: y + R(-20, 20) * u, vx: Math.cos(a) * v * 1.5, vy: Math.sin(a) * v - 24 * u, k: 2.6, r0: 14 * u, r1: R(46, 84) * u, o: .22 }); }
       for (let i = 0; i < 12; i++) { const a = R(0, TAU), v = R(260, 720) * u; puffs.push({ img: spark, t: 0, life: R(.2, .42), x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, k: 4, r0: R(5, 8) * u, r1: 1.5 * u, o: 1 }); }
       cancelAnimationFrame(raf); last = performance.now(); raf = requestAnimationFrame(tick);
     },
