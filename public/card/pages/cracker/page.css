@@ -9,13 +9,10 @@
 .p-cracker header{position:relative;z-index:2;pointer-events:none;flex:none;padding:0 20px;margin-top:max(-6px,1.2cqh)}
 
 /* 标题 */
-.p-cracker .title{position:relative;width:max-content;margin:0 auto;font-size:min(17.4cqw,9.2cqh,78px);line-height:.95;text-align:left;text-shadow:none;filter:drop-shadow(0 .03em .012em #0c1f49a6) drop-shadow(0 .05em .12em #0c1f4999)}
-.p-cracker .title span{display:block;padding:.1em .14em .42em;margin:-.1em -.14em -.42em}   /* 留足上下，y 的尾巴才不会被纸纹的边框切掉 */
-@supports(-webkit-background-clip:text) or (background-clip:text){.p-cracker .title span{background:var(--ck-grain) 0 0/320px,linear-gradient(#fff8e8,#ffeccb);-webkit-background-clip:text;background-clip:text;color:transparent}}
-.p-cracker .title span:first-child{margin-left:-.22em}
-.p-cracker .title span:nth-child(2){margin-left:.52em}
-.p-cracker .title .spark{position:absolute;left:2.58em;top:-.12em;width:.62em;height:auto;margin:0}
-.p-cracker .sub{position:relative;isolation:isolate;margin-top:.75em;font-size:min(4.7cqw,20px);letter-spacing:.06em;text-shadow:0 1px 3px #0c1f49cc,0 1px 12px #0c1f49;transition:opacity .3s ease}
+.p-cracker .title{position:relative;width:min(80cqw,37cqh,370px);aspect-ratio:1200/627;margin:0 auto;transform:rotate(-2deg);filter:drop-shadow(0 2px 1px #0c1f49a6) drop-shadow(0 4px 9px #0c1f4999)}
+.p-cracker .title .ink{display:block;width:100%;height:100%;margin:0}
+.p-cracker .title .spark{position:absolute;right:-1%;top:-4%;width:13%;height:auto;margin:0}
+.p-cracker .sub{position:relative;isolation:isolate;margin-top:.5em;font-size:min(4.7cqw,20px);letter-spacing:.06em;text-shadow:0 1px 3px #0c1f49cc,0 1px 12px #0c1f49;transition:opacity .3s ease}
 
 .p-cracker .sub::before{content:"";position:absolute;z-index:-1;left:50%;top:50%;width:min(92%,360px);height:4.2em;transform:translate(-50%,-50%);background:radial-gradient(closest-side,#0d2a66b8,#0d2a6670 50%,#0d2a6600)}
 
@@ -112,7 +109,7 @@
 /* 矮屏（小手机，或浏览器上下工具栏都在的时候）：收紧一点，箭头和拉炮不碰到上下的字 */
 @container (max-height:670px){
   .p-cracker .scene{padding-top:calc(var(--bar) + 34px)}
-  .p-cracker .title{font-size:min(16cqw,8.6cqh)}
+  .p-cracker .title{width:min(72cqw,33cqh)}
   .p-cracker .sub{margin-top:.4em}
   .p-cracker .cracker{width:74%}
   .p-cracker .arrows{margin-top:calc(74cqw*-.185)}

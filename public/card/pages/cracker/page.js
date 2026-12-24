@@ -186,7 +186,7 @@ function crack(side) {
 function toss(cx, cy) {
   const c = el.crown.getBoundingClientRect(), o = root.getBoundingClientRect(), w = c.width;
   // 最高只飞到标题下面，不碰字
-  const t = el.title.getBoundingClientRect(), h = Math.max(8, Math.min(92, c.top - (t.bottom - parseFloat(getComputedStyle(el.title).fontSize) * .3) - w * .13));
+  const t = el.title.getBoundingClientRect(), h = Math.max(8, Math.min(92, c.top - t.bottom - w * .13));
   const dx = cx - (c.left - o.left + w / 2), dy = cy - (c.top - o.top + c.height / 2);
   const at = (ms, px, py, r, s, opacity, easing = 'ease-in-out') => ({ offset: ms / 1060, opacity, easing, transform: `translate(${px.toFixed(1)}px,${py.toFixed(1)}px) rotate(${r}deg) scale(${s})` });
   play(el.crown, [at(0, dx, dy, -50, .3, 0), at(50, dx, dy - h * .25, -40, .5, 1, 'cubic-bezier(.1,.6,.4,1)'), at(350, w * .16, -h, 11, 1, 1), at(590, -w * .16, -h * .5, -20, 1, 1), at(800, w * .06, -h * .1, 6, 1, 1, 'ease-in'),
@@ -254,7 +254,7 @@ export default {
       <div class="scene">
         <div class="star" aria-hidden="true"><i class="halo"></i>${img(A.rays, 'rays')}${img(A.flash, 'flash')}</div>
         <header>
-          <h1 class="title" aria-label="${T.title.join(' ')}">${T.title.map(s => `<span>${s}</span>`).join(' ')}${img(A.star, 'spark')}</h1>
+          <h1 class="title" aria-label="${T.title}">${img(A.title, 'ink')}${img(A.star, 'spark')}</h1>
           <p class="sub">${T.sub}</p>
         </header>
         <div class="body">
