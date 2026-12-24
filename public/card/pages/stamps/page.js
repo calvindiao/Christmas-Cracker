@@ -227,8 +227,9 @@ const wake = () => { if (active && stage && g && !raf) raf = requestAnimationFra
 
 /* ---------- 手指 ---------- */
 
-/** 开场点中了哪一张：先看最上面的中间那张，再看左右 */
+/** 开场点中了哪一张：先看最上面的中间那张，再看左右。图片还没好时算中间那张 */
 function slotAt(e) {
+  if (!stage || !g || !cards[0].pose) return 1;
   const r = root.getBoundingClientRect(), k = r.width / g.w || 1, x = (e.clientX - r.left) / k - g.w / 2, y = (e.clientY - r.top) / k - g.h / 2;
   const p = cards.find(c => c.slot === 1).pose, f = VIEW / (VIEW - p.z);
   if (Math.abs(x - p.x * f) < g.sw * f / 2 && Math.abs(y - p.y * f) < g.sh * f / 2) return 1;
@@ -256,7 +257,7 @@ function pointer() {
   // 记下手指按在哪、按了多久前：开场点空白处也算，但划过去不算；按住一张卡拖开再松手，飞的还是那一张
   root.addEventListener('pointerdown', e => {
     tapAt = performance.now(); press = { x: e.clientX, y: e.clientY, down: true };
-    if (mode === 'idle' && stage && g && cards[0].pose) press.slot = slotAt(e);
+    if (mode === 'idle') press.slot = slotAt(e);
   }, true);
   for (const n of ['pointerup', 'pointercancel', 'pointerleave']) root.addEventListener(n, () => { if (press) press.down = false; }, true);
   root.addEventListener('click', e => { if (mode === 'idle' && !e.target.closest('button') && press && Math.hypot(e.clientX - press.x, e.clientY - press.y) < C.dragThreshold) draw(); });
