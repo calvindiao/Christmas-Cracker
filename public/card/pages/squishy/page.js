@@ -22,7 +22,7 @@ function fetchToy(toy) {
     const rd = r.body.getReader(), parts = [];
     for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); s.got += value.length; s.listen?.(Math.min(.99, s.got / (C.toys[toy].bytes + s.more))); }
     return [name, new Blob(parts, { type: name.endsWith('.jpg') ? 'image/jpeg' : 'application/octet-stream' })];
-  })).then(async list => { if (old && (await codes).every(Boolean)) try { localStorage.setItem(stamp(toy), C.version); } catch { /* 不让存就每次都问 */ } return (s.files = Object.fromEntries(list)); }).catch(e => { s.job = null; s.got = s.more = 0; throw e; });
+  })).then(async list => { if (old && !(await codes).every(Boolean)) throw new Error('代码没换全'); /* 不拿新旧混着的去开，让贴纸变成「再试一次」 */ if (old) try { localStorage.setItem(stamp(toy), C.version); } catch { /* 不让存就每次都问 */ } return (s.files = Object.fromEntries(list)); }).catch(e => { s.job = null; s.got = s.more = 0; throw e; });
 }
 
 // ------------------------------------------------------------ 抽一只。这次打开期间一直是它；回到第一页从头再玩，或者下次再打开，会换成别的
