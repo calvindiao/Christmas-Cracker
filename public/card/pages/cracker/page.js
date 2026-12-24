@@ -275,7 +275,7 @@ export default {
               </button>
             </div>
             <div class="info">
-              <p class="note">${T.note.map(s => `<span>${s}</span>`).join('')}${ctx.card.from ? '<span class="sign"></span>' : ''}${img(A.holly, 'holly')}</p>
+              <p class="note">${ctx.card.from ? '<span class="sign"></span>' : ''}${T.note.map(s => `<span>${s}</span>`).join('')}${img(A.holly, 'holly')}</p>
               <button class="hint" type="button"><span class="t"></span></button>
             </div>
           </div>

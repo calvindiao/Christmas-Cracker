@@ -7,9 +7,9 @@ import { codeOf, decode, headline } from './sign.js';
 import { looking, mayOpen } from './seat.js';
 import { showClosed } from './closed.js';
 
-// 链接里带着署名就用链接里的
+// 链接里带着署名（和捎的一句话）就用链接里的
 const code = codeOf(location), signed = decode(code);
-if (signed.from || signed.to) Object.assign(CARD, { from: signed.from, to: signed.to });
+if (signed.from || signed.to) Object.assign(CARD, { from: signed.from, to: signed.to, note: signed.note });
 CARD.id = signed.id || code; CARD.owner = looking(code);   // 收卡人的标识；寄卡的人从写署名的页面点「先看一眼」进来时 owner 为真
 if (CARD.from || CARD.to) {
   document.title = headline(CARD);

@@ -1,18 +1,21 @@
 // 写署名的页面：填名字 → 得到自己的链接 → 发给朋友。名字只写进链接里，不上传、不存在服务器上
 // 「发给一个人」的链接带专属号，只认第一个拉响拉炮的人；每发一次换一个新号，不会把同一条发给两个人
-import { BLURB, clean, cut, encode, headline, PEEK } from './sign.js';
+import { BLURB, clean, cut, encode, gap, headline, NOTE, PEEK } from './sign.js';
 import { look } from './seat.js';
 import { save } from './save.js';
 import qrcode from './lib/qrcode.js';
 
-const $ = s => document.querySelector(s), from = $('#from'), to = $('#to'), form = $('#send form');
+const $ = s => document.querySelector(s), from = $('#from'), to = $('#to'), note = $('#note'), form = $('#send form');
 const KEY = 'xmas-card-from', root = new URL('../', import.meta.url);
 try { from.value = localStorage.getItem(KEY) || ''; } catch { /* 隐私模式 */ }
 
-const names = () => ({ from: clean(from.value), to: clean(to.value) });
+const names = () => ({ from: clean(from.value), to: clean(to.value), note: clean(note.value, NOTE) });
 const link = n => new URL('c/' + encode(n), root).href;
 // 专属号提前要好一个备着：复制和分享必须在点按的当下完成，等不了网络
-const RULE = { one: '只有第一个拉响拉炮的人能看，转给别人就打不开了。每发一次，都会换一条新链接。', all: '群里谁都能打开，不过也能被转发出去。' };
+const RULE = { one: '一位朋友一条链接，转给别人就打不开', all: '群里谁都能打开，也能被转发出去' };
+const WECHAT = '微信里粘贴链接可能只显示文字\n发图最稳，朋友长按就能打开';
+/** 发出去以后告诉寄卡的人下一步 */
+function sent(n) { const el = $('.tip'); el.classList.add('sent'); el.textContent = n.id ? `这条${n.to ? `是给${/^[!-~]/.test(n.to) ? ' ' : ''}${n.to}${gap(n.to)}的` : '只给一位朋友'}\n发下一位，改好名字再点一次` : '链接好了，发到群里吧'; }
 const one = () => form.mode.value === 'one';
 const local = () => btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(9)))).replace(/\+/g, '-').replace(/\//g, '_');
 let spare = local();
@@ -21,9 +24,11 @@ const peek = () => ({ ...names(), id: PEEK });
 /** 取一条能发出去的链接 */
 function take() { const n = names(); if (one()) { n.id = spare; refill(); } return { ...n, url: link(n) }; }
 function draw() {
+  note.style.height = 'auto'; note.style.height = note.scrollHeight + 2 + 'px';   // 话长了就多一行
   const b = $('.bubble b'), text = headline(names().from ? names() : { from: '你的名字', to: names().to });
   if (b.textContent !== text) { b.textContent = text; b.classList.remove('new'); void b.offsetWidth; b.classList.add('new'); }
   $('.bubble small').textContent = BLURB;
+  $('.tip').classList.remove('sent'); $('.tip').textContent = WECHAT;
   $('.rule').textContent = RULE[form.mode.value];
   if (names().from) { $('.bubble').href = link(peek()); form.classList.remove('need'); } else $('.bubble').removeAttribute('href');
 }
@@ -35,23 +40,24 @@ function ready() {
 }
 let sayT = 0;
 function say(btn, text) { const was = btn.dataset.text ||= btn.textContent; btn.textContent = text; clearTimeout(sayT); sayT = setTimeout(() => { btn.textContent = was; }, 1800); }
-async function copy(btn, url = take().url) {
+async function copy(btn, n = take()) {
+  const { url } = n;
   try { await navigator.clipboard.writeText(url); }
   catch {   // 有些内置浏览器不给剪贴板
     const t = document.createElement('textarea'); t.value = url; t.style.cssText = 'position:fixed;opacity:0;font-size:16px;user-select:text;-webkit-user-select:text'; document.body.append(t); t.select(); t.setSelectionRange(0, 999);
     const ok = document.execCommand('copy'); t.remove(); if (!ok) { prompt('长按复制这条链接', url); return; }
   }
-  say(btn, one() ? '好了，发给一个人' : '复制好了');
+  say(btn, '复制好了'); sent(n);
 }
-for (const i of [from, to]) i.addEventListener('input', () => { if (!i.composing && cut(i.value) !== i.value) i.value = cut(i.value); draw(); });
-for (const i of [from, to]) { i.addEventListener('compositionstart', () => { i.composing = true; }); i.addEventListener('compositionend', () => { i.composing = false; i.dispatchEvent(new Event('input')); }); }
+for (const i of [from, to, note]) i.addEventListener('input', () => { const max = i === note ? NOTE : undefined; if (!i.composing && cut(i.value, max) !== i.value) i.value = cut(i.value, max); draw(); });
+for (const i of [from, to, note]) { i.addEventListener('compositionstart', () => { i.composing = true; }); i.addEventListener('compositionend', () => { i.composing = false; i.dispatchEvent(new Event('input')); }); }
+note.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); note.blur(); } });
 form.addEventListener('submit', e => { e.preventDefault(); document.activeElement.blur(); });
 $('#copy').onclick = e => ready() && copy(e.currentTarget);
 $('#go').onclick = async e => {
   const btn = e.currentTarget; if (!ready()) return;
-  if (!navigator.share) return copy(btn);
-  const { url } = take();
-  try { await navigator.share({ title: headline(names()), url }); } catch (err) { if (err.name !== 'AbortError') copy(btn, url); }
+  const n = take();
+  try { await navigator.share({ title: headline(n), url: n.url }); sent(n); } catch (err) { if (err.name !== 'AbortError') copy(btn, n); }
 };
 
 // ---------- 带二维码的图 ----------
@@ -78,10 +84,12 @@ $('#pic').onclick = async e => {
   try {
     const n = take(), blob = await picture(n), r = await save(blob, `圣诞贺卡-${n.from}.jpg`);
     if (r === 'manual') { $('#hold img').src = URL.createObjectURL(blob); $('#hold').hidden = false; } else if (r === 'saved') say(btn, '图片好了');
+    if (r !== 'declined') sent(n);
   } catch (err) { console.error(err); say(btn, '没存成，再点一次'); }
   btn.disabled = false;
 };
 $('#hold button').onclick = () => { $('#hold').hidden = true; URL.revokeObjectURL($('#hold img').src); };
 for (const r of form.mode) r.addEventListener('change', draw);
 $('.bubble').onclick = e => { if (ready()) look(encode(peek())); else e.preventDefault(); };
+if (!navigator.share) { $('#go').hidden = true; $('#copy').classList.remove('soft'); }   // 电脑上没有系统分享，复制链接就是主按钮
 refill(); draw();

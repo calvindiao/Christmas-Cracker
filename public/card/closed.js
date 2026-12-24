@@ -7,9 +7,9 @@ export const TEXT = {
   sub: '圣诞拉炮，一生只响一次',
   mine: ['这只已经有人拆开了，', '惊喜也跟着飞走了。'],
   from: (from, to) => [to ? `这是${pad(from)}写给${pad(to)}的，` : `这是${pad(from)}写给一个人的，`, '惊喜已经送到了。'],
-  wish: from => ['也想要一只？', `去跟${from ? pad(from) : '寄卡的人'}撒个娇，准有。`],
+  wish: from => ['也想要一只？', `去问问${from ? pad(from) : '寄卡的人'}吧。`],
   joke: '不让你白来，送一则冷笑话',
-  again: '要是你就是收卡的人，换了手机或网络，请对方再发一条新的就好',
+  again: from => ['你就是收卡的人？', '换过手机或网络的话，', `请${from ? pad(from) : '寄卡的人'}再发一条新的就好。`],
 };
 /** 英文名和汉字之间留一个空格 */
 function pad(name) { return (/^[!-~\u00c0-\u024f]/.test(name) ? ' ' : '') + name + gap(name); }
@@ -21,12 +21,12 @@ export function showClosed(host, { from, to }) {
     <h1 class="title"></h1><p class="sub"></p>
     <div class="burst" aria-hidden="true"><img class="rays" src="${A.rays}" alt=""><img class="l" src="${A.left}" alt=""><img class="r" src="${A.right}" alt=""></div>
     <div class="paper"><p class="who"></p><p class="wish"></p></div>
-    <button class="joke" type="button"><small></small><span class="q"></span><span class="a"></span></button>
-    <p class="again"></p>`;
+    <p class="again"></p>
+    <button class="joke" type="button"><small></small><span class="q"></span><span class="a"></span></button>`;
   const set = (s, t) => { el.querySelector(s).textContent = t; };
   const lines = (s, parts) => el.querySelector(s).append(...parts.map(t => Object.assign(document.createElement('span'), { textContent: t })));   // 只在两句之间换行
   set('.title', TEXT.title); set('.sub', TEXT.sub); lines('.who', from ? TEXT.from(from, width(from + to) > 22 ? '' : to) : TEXT.mine); lines('.wish', TEXT.wish(from));
-  set('.joke small', TEXT.joke); set('.joke .q', q); set('.joke .a', a); set('.again', TEXT.again);
+  set('.joke small', TEXT.joke); set('.joke .q', q); set('.joke .a', a); lines('.again', TEXT.again(from));
   el.querySelector('.joke').onclick = e => e.currentTarget.classList.add('told');
   document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: new URL('./closed.css', import.meta.url).href, onload: () => requestAnimationFrame(() => el.classList.add('on')) }));
   host.append(el);
