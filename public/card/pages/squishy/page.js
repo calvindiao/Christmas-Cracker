@@ -11,7 +11,7 @@ const store = {};
 function fetchToy(toy) {
   const s = store[toy] ||= { got: 0, more: 0, files: null, job: null, listen: null }, dir = `${BASE}${toy}/`;
   return s.job ||= Promise.all(C.files.map(async name => {
-    let r = name === 'model.bin' && !window.DecompressionStream ? null : await fetch(dir + name);
+    let r = name === 'model.bin' && !window.DecompressionStream ? null : await fetch(dir + name).catch(e => { if (name !== 'model.bin') throw e; });
     if (name === 'model.bin' && !r?.ok) { name = 'model.json'; s.more = 9.5e6; r = await fetch(dir + name); } // 旧浏览器解不开，或者网站不收 .bin：用原来的 model.json，大一些但一样能玩
     if (!r.ok) throw new Error(`${name} ${r.status}`);
     if (!r.body?.getReader) { const b = await r.blob(); s.got += b.size; return [name, b]; }
