@@ -89,7 +89,7 @@ export function createJar(canvas, sheet, onHit) {
     c.beginPath(); c.moveTo(188, 168); c.lineTo(1022, 164);            // 球只在玻璃里露出来
     for (const [x, y] of [[1150, 330], [1190, 700], [1160, 1010], [1060, 1158], [990, 1166], [610, 1176], [240, 1168], [150, 1130], [50, 960], [30, 660], [60, 380], [180, 240]]) c.lineTo(x, y);
     c.closePath(); c.clip();
-    const list = out ? [...balls.filter(b => !b.out), out.b] : balls;
+    const list = out ? [out.b, ...balls.filter(b => !b.out)] : balls;      // 沉下去的那颗从别的球后面走
     for (const b of list) {
       const [, r, roll] = SPRITES[b.k], s = SPR * b.r / r;
       const cell = k => c.drawImage(sheet, (k % 6) * CELL, (k / 6 | 0) * CELL, CELL, CELL, -s / 2, -s / 2, s, s);
@@ -108,7 +108,7 @@ export function createJar(canvas, sheet, onHit) {
     /** 搅动的力度 0 到 1，方向 1 或 -1 */
     stir(v, dir = 1) { stir = v; stirDir = dir; if (v > 0.01) still = 0; },
     /** 敲一下玻璃，x、y 是 0 到 1 */
-    knock(x, y) { const X = x * UNIT.w, Y = y * UNIT.h; still = 0; for (const b of balls) { const d = Math.hypot(b.x - X, b.y - Y), f = Math.max(0.25, 1 - d / 620); b.vy -= 900 * f; b.vx += (b.x - X) / (d || 1) * 520 * f; } },
+    knock(x, y, k = 1) { const X = x * UNIT.w, Y = y * UNIT.h; still = 0; for (const b of balls) { const d = Math.hypot(b.x - X, b.y - Y), f = Math.max(0.25, 1 - d / 620); b.vy -= 900 * f * k; b.vx += (b.x - X) / (d || 1) * 520 * f * k; } },
     /** 挑一颗球掉出去，返回它的颜色 */
     release(color) {
       const low = balls.filter(b => (color ? b.color === color : b.color !== 'white')).sort((p, q) => q.y - p.y);
