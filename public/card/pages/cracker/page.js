@@ -8,8 +8,6 @@ const A = CFG.assets, T = CFG.text, G = CFG.gesture;
 const TEAR = [[49.17, 10.5], [50.1, 13.3], [50.19, 16], [49.56, 18.7], [49.12, 21.4], [49.32, 24.2], [50.75, 26.9], [50.06, 29.6], [49.35, 32.3], [49.77, 35.1], [50.31, 37.8], [50.66, 40.5], [49.96, 43.3], [48.9, 46], [49.79, 48.7], [50.65, 51.4], [51.15, 54.2], [49.49, 56.9], [48.9, 59.6], [49.65, 62.3], [49.94, 65.1], [50.74, 67.8], [49.8, 70.5]];
 const clip = side => `polygon(${[[side, 0], [TEAR[0][0], 0], ...TEAR, [TEAR.at(-1)[0], 100], [side, 100]].map(p => `${p[0]}% ${p[1]}%`).join()})`;
 const seam = TEAR.map(([x, y]) => `${x},${(y * .3682).toFixed(2)}`).join(' ');
-const SPARK = '<svg class="spark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.3 1.2c.7 5.6 2.7 9 9.8 10.5-6.7 1.2-9 4.3-9.9 11.2-1.2-6.6-3.3-9.9-10.3-10.9C8.6 10.7 11 7.3 12.3 1.2Z"/></svg>';
-const CHEV = '<svg viewBox="0 0 30 40" aria-hidden="true">' + [['c1', 'M12.5 8.5C9 13 6.5 16.5 4.6 20.3c2.5 3.8 5 7.2 8.3 11'], ['c2', 'M24.5 5.5c-4.2 5-7.2 9.8-9.3 14.7 2.8 5 5.9 9.3 9.7 14']].map(([c, d]) => `<g class="${c}"><path class="o" d="${d}"/><path d="${d}"/></g>`).join('') + '</svg>';
 
 let byKey = false, left = false, onIt = false, deck = [];
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -184,16 +182,16 @@ function crack(side) {
   later(punch, CFG.punchlineMs);
   if (CFG.autoTransition) later(leaveNext, Math.max(CFG.autoDelayMs, CFG.revealMs + 600));
 }
-/** 纸皇冠从爆开的地方抛起来，左右晃着落到「啪」字头上 */
+/** 纸皇冠从爆开的地方抛起来，左右晃着落到松枝上 */
 function toss(cx, cy) {
-  const c = el.crown.getBoundingClientRect(), o = root.getBoundingClientRect(), h = Math.min(126, o.height * .145), w = c.width;
+  const c = el.crown.getBoundingClientRect(), o = root.getBoundingClientRect(), h = Math.min(92, o.height * .108), w = c.width;
   const dx = cx - (c.left - o.left + w / 2), dy = cy - (c.top - o.top + c.height / 2);
   const at = (ms, px, py, r, s, opacity, easing = 'ease-in-out') => ({ offset: ms / 1060, opacity, easing, transform: `translate(${px.toFixed(1)}px,${py.toFixed(1)}px) rotate(${r}deg) scale(${s})` });
-  play(el.crown, [at(0, dx, dy, -50, .3, 0), at(50, dx, dy - h * .25, -40, .5, 1, 'cubic-bezier(.1,.6,.4,1)'), at(350, w * .16, -h, 20, 1, 1), at(590, -w * .16, -h * .56, -30, 1, 1), at(800, w * .06, -h * .1, 0, 1, 1, 'ease-in'),
-    at(880, 0, 3, -15, 1, 1, 'ease-out'), at(960, 0, -5, -9, 1, 1), at(1060, 0, 0, -12, 1, 1)], { duration: 1060, delay: 40 });
+  play(el.crown, [at(0, dx, dy, -50, .3, 0), at(50, dx, dy - h * .25, -40, .5, 1, 'cubic-bezier(.1,.6,.4,1)'), at(350, w * .16, -h, 20, 1, 1), at(590, -w * .16, -h * .56, -30, 1, 1), at(800, w * .06, -h * .1, 6, 1, 1, 'ease-in'),
+    at(880, 0, 3, -9, 1, 1, 'ease-out'), at(960, 0, -5, -2, 1, 1), at(1060, 0, 0, -5, 1, 1)], { duration: 1060, delay: 40 });
 }
 /** 点一下皇冠，它歪一歪 */
-function wobble() { if (state === 'popped' && !ctx.reduced) play(el.crown, [-12, 6, -22, -5, -15, -12].map((r, i) => ({ transform: `translateY(${[0, -9, -3, 0, 0, 0][i]}px) rotate(${r}deg)` })), { duration: 620, easing: 'ease-out', fill: 'none' }); }
+function wobble() { if (state === 'popped' && !ctx.reduced) play(el.crown, [-5, 11, -15, 2, -8, -5].map((r, i) => ({ transform: `translateY(${[0, -9, -3, 0, 0, 0][i]}px) rotate(${r}deg)` })), { duration: 620, easing: 'ease-out', fill: 'none' }); }
 
 /* ---------- 冷笑话纸条 ---------- */
 function tell(j) { el.q.innerHTML = T.jokes[j][0].split(/(?<=，)/).map(s => `<span>${s}</span>`).join(''); el.a.textContent = T.jokes[j][1]; }
@@ -204,7 +202,7 @@ function punch() {
 function another() {
   if (!deck.length || el.slip.disabled) return;
   el.slip.disabled = true;
-  if (!ctx.reduced) play(el.slip, [{ transform: 'rotate(-1.3deg)', easing: 'ease-in' }, { transform: 'translateY(10px) rotate(2deg) scale(.95,.86)', offset: .3, easing: 'cubic-bezier(.2,1.3,.4,1)' }, { transform: 'rotate(-1.3deg)' }], { duration: 460, fill: 'none' });
+  if (!ctx.reduced) play(el.slip, [{ transform: 'none', easing: 'ease-in' }, { transform: 'translateY(10px) rotate(2deg) scale(.95,.86)', offset: .3, easing: 'cubic-bezier(.2,1.3,.4,1)' }, { transform: 'none' }], { duration: 460, fill: 'none' });
   later(() => { root.classList.remove('punch'); el.head.textContent = T.slipHead; tell(lastJoke = deck.shift()); later(punch, 1500); }, 130);
 }
 
@@ -213,17 +211,16 @@ const paper = () => (confetti ||= makeConfetti(el.canvas, CFG.confetti));
 function reveal() {
   root.classList.add('revealed'); el.reveal.inert = false; el.play.inert = true;
   const o = root.getBoundingClientRect();
-  confetti?.avoid([el.bang, el.line].map(n => { const r = n.getBoundingClientRect(); return [r.left - o.left, r.top - o.top, r.right - o.left, r.bottom - o.top]; }));
+  confetti?.avoid([el.crown, el.line].map(n => { const r = n.getBoundingClientRect(); return [r.left - o.left, r.top - o.top, r.right - o.left, r.bottom - o.top]; }));
 }
 function leaveNext() { if (state !== 'popped' || left) return; left = el.next.disabled = true; ctx.next(); }
 
 /* ---------- 轻甩手机（收不到信号就当没有这回事，不弹任何授权） ---------- */
-let canShake = false, hits = [], lastG = null;
+let hits = [], lastG = null;
 function onMotion(e) {
   let a = e.acceleration, m;
   if (a && a.x != null) m = Math.hypot(a.x, a.y, a.z);
   else { a = e.accelerationIncludingGravity; if (!a || a.x == null) return; m = lastG ? Math.hypot(a.x - lastG.x, a.y - lastG.y, a.z - lastG.z) : 0; lastG = { x: a.x, y: a.y, z: a.z }; }
-  if (!canShake) { canShake = true; el.hintShake.hidden = false; }
   if (m < CFG.shake.force || state !== 'idle' || held) return;
   const t = performance.now(); hits = hits.filter(h => t - h < 600); if (hits.length && t - hits.at(-1) < 70) return;
   hits.push(t); if (hits.length >= CFG.shake.hits) { hits = []; charge(); }
@@ -234,7 +231,7 @@ const ready = src => { const i = new Image(); i.src = src; return i.decode().the
 async function loadHalves() {
   // 先用整图按锯齿线切开兜底；两张半图都到齐了再换上
   for (const [n, s] of [[el.left, 0], [el.right, 100]]) { const i = n.firstChild; i.src = A.full; i.style.clipPath = clip(s); }
-  const ok = await Promise.all([ready(A.left), ready(A.right), ready(A.night), ready(A.flash), ready(A.rays), ready(A.crown)]);
+  const ok = await Promise.all([ready(A.left), ready(A.right), ready(A.night), ready(A.flash), ready(A.rays), ready(A.crown), ready(A.sprig), ready(A.ginger)]);
   if (!ok[0] || !ok[1] || state === 'popped') return;
   for (const [n, src] of [[el.left, A.left], [el.right, A.right]]) { const i = n.firstChild, m = `url("${i.src = src, i.src}") center/100% 100% no-repeat`; i.style.clipPath = ''; n.lastChild.style.cssText = `display:block;-webkit-mask:${m};mask:${m}`; }
 }
@@ -247,14 +244,15 @@ export default {
       <i class="veil"></i>
       <div class="scene">
         <header>
-          <h1 class="title" aria-label="${T.title.join(' ')}">${T.title.map(s => `<span>${s}</span>`).join(' ')}${SPARK}</h1>
+          <h1 class="title" aria-label="${T.title.join(' ')}">${T.title.map(s => `<span>${s}</span>`).join(' ')}${img(A.star, 'spark')}</h1>
           <p class="sub">${T.sub}</p>
         </header>
         <div class="body">
           <div class="play">
             <div class="zone">
               <i class="glow"></i>
-              <button class="cracker" type="button" aria-label="拉响圣诞拉炮">
+              <div class="arrows" aria-hidden="true"><span class="l">${img(A.arrow)}</span><span class="r">${img(A.arrow)}</span></div>
+              <button class="cracker" type="button" aria-label="拉开圣诞拉炮">
                 <span class="float"><span class="pull">
                   ${img(A.full, 'full')}<span class="half">${img(A.full)}<i class="lit"></i></span><span class="half">${img(A.full)}<i class="lit"></i></span>
                   <svg class="seam" viewBox="0 0 100 36.82" aria-hidden="true">
@@ -264,19 +262,17 @@ export default {
                   </svg>
                 </span></span>
               </button>
-              <div class="arrows" aria-hidden="true"><span class="l"><i>${CHEV}</i></span><span class="r"><i>${CHEV}</i></span></div>
             </div>
             <div class="info">
-              <p class="note">${T.note.map(s => `<span>${s}</span>`).join('')}</p>
-              <button class="hint" type="button"><span><span class="t"></span>${SPARK}</span><span class="s" hidden>${T.hintShake}</span></button>
+              <p class="note">${T.note.map(s => `<span>${s}</span>`).join('')}${img(A.holly, 'holly')}</p>
+              <button class="hint" type="button"><span class="t"></span></button>
             </div>
-            <p class="whisper">${T.whisper}</p>
           </div>
           <div class="reveal" aria-live="polite">
-            <div class="shout"><span class="crown"><img src="${A.crown}" alt="" draggable="false"></span><p class="bang">${T.popped[0].replace('！', '<b>！</b>')}</p></div>
-            <p class="line">${T.popped[1]}${SPARK}</p>
+            <div class="crest"><i class="sprig l">${img(A.sprig)}</i><i class="sprig r">${img(A.sprig)}</i>${img(A.star, 'twinkle a')}${img(A.star, 'twinkle b')}<span class="crown">${img(A.crown)}</span></div>
+            <p class="line">${T.popped}</p>
             <button class="btn" type="button">${T.button}<svg class="go" viewBox="0 0 28 16" aria-hidden="true"><path d="M2 8.6c7-.9 14-1 22.5-.5M18.5 2.5c1.8 2.3 3.8 4.2 6.5 5.6-2.7 1.3-4.8 3-6.7 5.5"/></svg></button>
-            <button class="slip" type="button"><span class="head"></span><span class="q"></span><span class="a"></span></button>
+            <div class="gift">${img(A.ginger, 'ginger')}<button class="slip" type="button"><span class="head"></span><span class="q"></span><span class="a"></span></button></div>
           </div>
         </div>
       </div>
@@ -284,8 +280,8 @@ export default {
       <canvas class="confetti" aria-hidden="true"></canvas>`;
     const $ = s => root.querySelector(s), halves = root.querySelectorAll('.half');
     el = { scene: $('.scene'), play: $('.play'), zone: $('.zone'), cracker: $('.cracker'), pull: $('.pull'), full: $('.full'), left: halves[0], right: halves[1], seam: $('.seam'), arrows: $('.arrows'),
-      arrL: $('.arrows .l'), arrR: $('.arrows .r'), lit: [...root.querySelectorAll('.lit')], bang: $('.bang'), line: $('.line'),
-      hint: $('.hint'), hintText: $('.hint .t'), hintShake: $('.hint .s'), reveal: $('.reveal'), next: $('.reveal .btn'), q: $('.slip .q'), a: $('.slip .a'), star: $('.star'), flash: $('.flash'), rays: $('.rays'), crown: $('.crown'), slip: $('.slip'), head: $('.slip .head'), halo: $('.halo'), canvas: $('.confetti') };
+      arrL: $('.arrows .l'), arrR: $('.arrows .r'), lit: [...root.querySelectorAll('.lit')], crest: $('.crest'), line: $('.line'),
+      hint: $('.hint'), hintText: $('.hint .t'), reveal: $('.reveal'), next: $('.reveal .btn'), q: $('.slip .q'), a: $('.slip .a'), star: $('.star'), flash: $('.flash'), rays: $('.rays'), crown: $('.crown'), slip: $('.slip'), head: $('.slip .head'), halo: $('.halo'), canvas: $('.confetti') };
     root.style.setProperty('--ck-label', `url("${new URL(A.label, document.baseURI)}")`);
     root.style.setProperty('--ck-night', `url("${new URL(A.night, document.baseURI)}")`);
     root.style.setProperty('--ck-grain', `url("${new URL(A.grain, document.baseURI)}")`);

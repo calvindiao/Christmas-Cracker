@@ -12,6 +12,12 @@ export default {
     night: './assets/cracker-night.webp',   // 拆开以后淡入的夜景（背景 1 压暗、灯火点亮的版本，换背景 1 时要一起换）
     grain: './assets/cracker-grain.webp',   // 盖在标题、按钮上的干笔触纹理
     crown: './assets/cracker-crown.webp',   // 拉炮里掉出来的纸皇冠
+    arrow: './assets/cracker-arrow.webp',   // 拉炮上方往两边引的箭头（画的是右边那支，左边镜像）
+    // 四页共用的小装饰
+    star: './assets/deco/star.webp',
+    holly: './assets/deco/holly.webp',
+    sprig: './assets/deco/sprig.webp',
+    ginger: './assets/deco/gingerbread.webp',
   },
 
   // —— 文案 ——
@@ -19,12 +25,10 @@ export default {
     title: ['Merry', 'Christmas'],
     sub: '拆一份来自冬夜的圣诞惊喜',
     note: ['在英式圣诞传统里，拉响圣诞拉炮', '就能拆出藏在里面的小礼物与祝福。'],
-    hint: '双指拉开 / 左右滑动 / 点击拉响它',
-    hintShake: '或轻甩手机',                  // 只有真的收得到摇动信号时才显示
-    whisper: '按规矩要两个人一起拉，另一头我替你握好了。',
+    hint: '点击拉开',                         // 拖拽、双指、轻甩也能拉开，只是不写出来
     almost: '再用力一点点',                   // 没拉够就松手时，提示区短暂换成这句
     sideways: '往两边拉哦',                   // 上下划的时候提示
-    popped: ['啪！', '你的圣诞惊喜已拆封'],
+    popped: '你的圣诞惊喜已拆封',
     button: '看看里面有什么',
     slipHead: '附赠：纸皇冠一顶、冷笑话一则',
     slipMore: '点一下纸条，还有一则',         // 答案揭晓以后，纸条抬头换成这句
@@ -61,10 +65,10 @@ export default {
   punchlineMs: 2700,     // 裂开后多久揭晓冷笑话的答案
   slipMoreMs: 1600,      // 答案揭晓后多久提示可以换一则
 
-  // —— 彩纸：25 到 35 片，其中 stars 片是四角星 ——
+  // —— 彩纸：25 到 35 片，其中 crayons 列出的几片是蜡笔小雪花和星光 ——
   confetti: {
-    count: 34, stars: 6,
+    count: 34,
+    crayons: ['./assets/deco/snowflake.webp', './assets/deco/snowflake2.webp', './assets/deco/snowflake.webp', './assets/deco/snowflake2.webp', './assets/deco/star.webp', './assets/deco/star.webp'],
     colors: ['#b9483d', '#4f7358', '#f3deb0', '#e59a98'],  // 暖红、松针绿、奶油黄、草莓粉
-    starColor: '#f0c56a',
   },
 };

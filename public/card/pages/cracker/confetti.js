@@ -2,24 +2,16 @@
 const TAU = Math.PI * 2, R = (a, b) => a + Math.random() * (b - a);
 const mix = (hex, to, k) => { const p = s => [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16)); const a = p(hex), b = p(to); return `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * k)).join()})`; };
 
-/** 一片纸或一颗星的正反两面 */
-function sprite(color, star, size) {
+/** 一片纸的正反两面 */
+function sprite(color, size) {
   const px = Math.ceil(size * 3), pad = 6, n = px + pad * 2, path = new Path2D(), c0 = n / 2;
-  if (star) {
-    for (let i = 0; i < 8; i++) {
-      const a = i * TAU / 8 - TAU / 4 + R(-.06, .06), r = px / 2 * (i % 2 ? R(.27, .36) : R(.86, 1));
-      const x = c0 + Math.cos(a) * r, y = c0 + Math.sin(a) * r;
-      if (!i) path.moveTo(x, y); else path.lineTo(x, y);
-    }
-  } else {
-    // 不规则小纸片：三到五个角，边带一点弧
-    const m = 3 + (Math.random() * 3 | 0), asp = R(.5, 1), off = R(0, TAU), v = [];
-    for (let i = 0; i < m; i++) { const a = off + (i + R(-.22, .22)) * TAU / m, r = px / 2 * R(.74, 1); v.push([c0 + Math.cos(a) * r, c0 + Math.sin(a) * r * asp]); }
-    v.forEach((p, i) => {
-      const q = v[(i + 1) % m]; if (!i) path.moveTo(...p);
-      path.quadraticCurveTo((p[0] + q[0]) / 2 + R(-.07, .07) * px, (p[1] + q[1]) / 2 + R(-.07, .07) * px, ...q);
-    });
-  }
+  // 不规则小纸片：三到五个角，边带一点弧
+  const m = 3 + (Math.random() * 3 | 0), asp = R(.5, 1), off = R(0, TAU), v = [];
+  for (let i = 0; i < m; i++) { const a = off + (i + R(-.22, .22)) * TAU / m, r = px / 2 * R(.74, 1); v.push([c0 + Math.cos(a) * r, c0 + Math.sin(a) * r * asp]); }
+  v.forEach((p, i) => {
+    const q = v[(i + 1) % m]; if (!i) path.moveTo(...p);
+    path.quadraticCurveTo((p[0] + q[0]) / 2 + R(-.07, .07) * px, (p[1] + q[1]) / 2 + R(-.07, .07) * px, ...q);
+  });
   path.closePath();
   return [0, 1].map(back => {
     const cv = document.createElement('canvas'); cv.width = cv.height = n;
@@ -47,8 +39,9 @@ function soft(rgb, core) {
 export function makeConfetti(cv, cfg) {
   const c = cv.getContext('2d'), kit = [];
   for (let i = 0; i < cfg.count; i++) {
-    const star = i < cfg.stars, size = star ? R(23, 34) : i % 7 === 0 ? R(36, 46) : R(17, 31);    // 几片离得近的大一些
-    kit.push({ star, size, faces: sprite(star ? cfg.starColor : cfg.colors[i % cfg.colors.length], star, size) });
+    const src = cfg.crayons[i], size = src ? (src.includes('star') ? R(44, 54) : R(24, 36)) : i % 7 === 0 ? R(36, 46) : R(17, 31);    // 几片离得近的大一些
+    if (src) { const img = new Image(); img.src = src; kit.push({ star: true, glow: src.includes('star'), size, faces: [img, img] }); }
+    else kit.push({ star: false, size, faces: sprite(cfg.colors[i % cfg.colors.length], size) });
   }
   const smoke = soft('255,222,170', .5), spark = soft('255,226,150', 1);
   let bits = [], puffs = [], zones = [], raf = 0, last = 0, w = 0, h = 0, u = 1;
@@ -78,9 +71,12 @@ export function makeConfetti(cv, cfg) {
       let near = 1; const m = 20 * u;
       for (const [x0, y0, x1, y1] of zones) { const d = Math.max(x0 - p.x, p.x - x1, y0 - p.y, p.y - y1); near = Math.min(near, Math.max(0, Math.min(1, d / m))); }
       p.a1 += (near - p.a1) * .25; if (p.a1 < .02) continue; c.globalAlpha = p.a1;
-      const f = Math.cos(p.f), sz = p.size * u * Math.min(1, .3 + p.t * 9), n = sz * (p.face0.width / (p.size * 3));
-      c.save(); c.translate(p.x, p.y); c.rotate(p.a); c.scale(1, p.star ? .55 + .45 * Math.abs(f) : Math.max(.08, Math.abs(f)));
-      c.drawImage(f >= 0 ? p.face0 : p.face1, -n / 2, -n / 2, n, n); c.restore();
+      const f = Math.cos(p.f), sz = p.size * u * Math.min(1, .3 + p.t * 9), n = p.star ? sz : sz * (p.face0.width / (p.size * 3));
+      const face = f >= 0 ? p.face0 : p.face1; if (!face.width) continue;
+      c.save(); c.translate(p.x, p.y);
+      // 纸片翻面，雪花慢慢转，星光不转只是一明一暗
+      if (p.glow) c.globalAlpha *= .62 + .38 * Math.abs(f); else { c.rotate(p.a); c.scale(1, p.star ? .72 + .28 * Math.abs(f) : Math.max(.08, Math.abs(f))); }
+      const nh = n * face.height / face.width; c.drawImage(face, -n / 2, -nh / 2, n, nh); c.restore();
     }
   }
   function tick(t) {
@@ -95,7 +91,7 @@ export function makeConfetti(cv, cfg) {
       bits = kit.map(k => [Math.random(), k]).sort((a, b) => a[0] - b[0]).map(([, k], i) => {
         // 扇面均匀铺开，主要往上和两侧
         const a = -Math.PI / 2 + ((i + .5) / kit.length * 2 - 1) * 2.3 + R(-.14, .14), v = (i % 6 === 3 ? R(180, 420) : R(560, 1720)) * u * (1 - .28 * Math.abs(Math.sin(a + Math.PI / 2)) ** 3);
-        return { a1: 1, star: k.star, size: k.size, face0: k.faces[0], face1: k.faces[1], x: x + R(-16, 16) * u, y: y + R(-26, 26) * u, vx: Math.cos(a) * v, vy: Math.sin(a) * v,
+        return { a1: 1, star: k.star, glow: k.glow, size: k.size, face0: k.faces[0], face1: k.faces[1], x: x + R(-16, 16) * u, y: y + R(-26, 26) * u, vx: Math.cos(a) * v, vy: Math.sin(a) * v,
           k: R(2.7, 3.7), g: R(205, 330) * u * (k.star ? 1.1 : 1), t: R(-.03, 0), sw: R(1.7, 3), sa: R(26, 58) * u, ph: R(0, TAU), a: R(0, TAU), spin: R(-9, 9), f: R(0, TAU), fv: R(4, 11) * (Math.random() < .5 ? -1 : 1) };
       }).sort(() => Math.random() - .5);
       puffs = []; zones = [];
