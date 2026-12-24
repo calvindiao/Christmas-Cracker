@@ -47,7 +47,7 @@ function soft(rgb, core) {
 export function makeConfetti(cv, cfg) {
   const c = cv.getContext('2d'), kit = [];
   for (let i = 0; i < cfg.count; i++) {
-    const star = i < cfg.stars, size = star ? R(18, 27) : R(13, 23);
+    const star = i < cfg.stars, size = star ? R(23, 34) : R(17, 31);
     kit.push({ star, size, faces: sprite(star ? cfg.starColor : cfg.colors[i % cfg.colors.length], star, size) });
   }
   const smoke = soft('255,240,214', .5), spark = soft('255,226,150', 1);
@@ -91,9 +91,9 @@ export function makeConfetti(cv, cfg) {
       fit();
       bits = kit.map(k => [Math.random(), k]).sort((a, b) => a[0] - b[0]).map(([, k], i) => {
         // 扇面均匀铺开，主要往上和两侧
-        const a = -Math.PI / 2 + ((i + .5) / kit.length * 2 - 1) * 2.05 + R(-.14, .14), v = R(520, 1380) * u * (1 - .28 * Math.abs(Math.sin(a + Math.PI / 2)) ** 3);
+        const a = -Math.PI / 2 + ((i + .5) / kit.length * 2 - 1) * 2.3 + R(-.14, .14), v = R(560, 1720) * u * (1 - .28 * Math.abs(Math.sin(a + Math.PI / 2)) ** 3);
         return { star: k.star, size: k.size, face0: k.faces[0], face1: k.faces[1], x: x + R(-16, 16) * u, y: y + R(-26, 26) * u, vx: Math.cos(a) * v, vy: Math.sin(a) * v,
-          k: R(2.5, 3.5), g: R(205, 330) * u * (k.star ? 1.1 : 1), t: R(-.03, 0), sw: R(1.7, 3), sa: R(26, 58) * u, ph: R(0, TAU), a: R(0, TAU), spin: R(-9, 9), f: R(0, TAU), fv: R(4, 11) * (Math.random() < .5 ? -1 : 1) };
+          k: R(2.7, 3.7), g: R(205, 330) * u * (k.star ? 1.1 : 1), t: R(-.03, 0), sw: R(1.7, 3), sa: R(26, 58) * u, ph: R(0, TAU), a: R(0, TAU), spin: R(-9, 9), f: R(0, TAU), fv: R(4, 11) * (Math.random() < .5 ? -1 : 1) };
       }).sort(() => Math.random() - .5);
       puffs = [];
       for (let i = 0; i < 7; i++) { const a = R(0, TAU), v = R(30, 150) * u; puffs.push({ img: smoke, t: R(-.02, 0), life: R(.55, .95), x, y: y + R(-20, 20) * u, vx: Math.cos(a) * v * 1.5, vy: Math.sin(a) * v - 24 * u, k: 2.6, r0: 14 * u, r1: R(46, 84) * u, o: .55 }); }

@@ -9,7 +9,7 @@ const TEAR = [[49.17, 10.5], [50.1, 13.3], [50.19, 16], [49.56, 18.7], [49.12, 2
 const clip = side => `polygon(${[[side, 0], [TEAR[0][0], 0], ...TEAR, [TEAR.at(-1)[0], 100], [side, 100]].map(p => `${p[0]}% ${p[1]}%`).join()})`;
 const seam = TEAR.map(([x, y]) => `${x},${(y * .3682).toFixed(2)}`).join(' ');
 const SPARK = '<svg class="spark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.3 1.2c.7 5.6 2.7 9 9.8 10.5-6.7 1.2-9 4.3-9.9 11.2-1.2-6.6-3.3-9.9-10.3-10.9C8.6 10.7 11 7.3 12.3 1.2Z"/></svg>';
-const CHEV = '<svg viewBox="0 0 30 40" aria-hidden="true"><path class="c1" d="M12.5 8.5C9 13 6.5 16.5 4.6 20.3c2.5 3.8 5 7.2 8.3 11"/><path class="c2" d="M24.5 5.5c-4.2 5-7.2 9.8-9.3 14.7 2.8 5 5.9 9.3 9.7 14"/></svg>';
+const CHEV = '<svg viewBox="0 0 30 40" aria-hidden="true">' + [['c1', 'M12.5 8.5C9 13 6.5 16.5 4.6 20.3c2.5 3.8 5 7.2 8.3 11'], ['c2', 'M24.5 5.5c-4.2 5-7.2 9.8-9.3 14.7 2.8 5 5.9 9.3 9.7 14']].map(([c, d]) => `<g class="${c}"><path class="o" d="${d}"/><path d="${d}"/></g>`).join('') + '</svg>';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 let root, ctx, el, confetti, state = 'off';     // off → idle → charging → popped
@@ -55,7 +55,7 @@ function tick(t) {
 }
 function draw() {
   const p = Math.max(0, x), j = ctx.reduced || state === 'popped' ? 0 : p * p, u = el.pull.clientWidth / 320;
-  el.pull.style.transform = `translate3d(${((dir * 9 * p + rand(-1.7, 1.7) * j) * u).toFixed(2)}px,${(rand(-1.3, 1.3) * j * u).toFixed(2)}px,0) rotate(${(tilt * p + rand(-.45, .45) * j).toFixed(3)}deg) scale(${(1 + .078 * x).toFixed(4)},${(1 - .042 * x).toFixed(4)})`;
+  el.pull.style.transform = `translate3d(${((dir * 9 * p + rand(-1.7, 1.7) * j) * u).toFixed(2)}px,${(rand(-1.3, 1.3) * j * u).toFixed(2)}px,0) rotate(${(tilt * p + rand(-.45, .45) * j).toFixed(3)}deg) scale(${(1 + .14 * x).toFixed(4)},${(1 - .06 * x).toFixed(4)})`;
   el.seam.style.opacity = state === 'popped' ? 0 : Math.min(1, p ** 1.6 * 1.05).toFixed(3);
   el.arrows.style.opacity = Math.max(0, 1 - p * 1.7).toFixed(3);
 }
@@ -148,8 +148,8 @@ function crack(side) {
     play(el.left, flight(-1, side < 0 ? 1.14 : 1, u), { duration: 920 });
     play(el.right, flight(1, side > 0 ? 1.14 : 1, u), { duration: 920 });
     el.star.style.transform = `translate(${cx}px,${cy}px)`;
-    play(el.starIn, [{ opacity: 1, transform: 'scale(.34) rotate(-10deg)' }, { opacity: 1, transform: 'scale(.94) rotate(-3deg)', offset: .16, easing: 'cubic-bezier(.1,.7,.3,1)' }, { opacity: .9, transform: 'scale(1.04) rotate(0deg)', offset: .45, easing: 'ease-out' }, { opacity: 0, transform: 'scale(1.1) rotate(2deg)' }], { duration: 390 });
-    play(el.halo, [{ opacity: .7, transform: 'scale(.4)' }, { opacity: 1, transform: 'scale(1)', offset: .16, easing: 'ease-out' }, { opacity: .85, transform: 'scale(1.1)', offset: .4, easing: 'ease-out' }, { opacity: .16, transform: 'scale(1.2)' }], { duration: 1100 });
+    play(el.starIn, [{ opacity: 1, transform: 'scale(.3) rotate(-14deg)' }, { opacity: 1, transform: 'scale(1) rotate(-4deg)', offset: .3, easing: 'cubic-bezier(.1,.7,.3,1)' }, { opacity: 0, transform: 'scale(1.12) rotate(3deg)', easing: 'ease-in' }], { duration: 270 });
+    play(el.halo, [{ opacity: .7, transform: 'scale(.4)' }, { opacity: 1, transform: 'scale(1)', offset: .16, easing: 'ease-out' }, { opacity: .85, transform: 'scale(1.1)', offset: .4, easing: 'ease-out' }, { opacity: .12, transform: 'scale(1.2)' }], { duration: 900 });
     play(el.scene, [0, -4, 5, -3, 2, -1, 0].map((d, i) => ({ transform: `translate3d(${d * (i % 2 ? 1 : .6)}px,${d * .7}px,0)` })), { duration: 240, fill: 'none' });
     paper().burst(cx, cy);
   }
@@ -227,15 +227,11 @@ export default {
           </div>
         </div>
       </div>
-      <div class="star" aria-hidden="true"><i class="halo"></i><svg viewBox="-200 -200 400 400"><defs>
-        <radialGradient id="ck-ray" gradientUnits="userSpaceOnUse" r="200"><stop offset=".2" stop-color="#fffaf0"/><stop offset=".55" stop-color="#ffecd0" stop-opacity=".86"/><stop offset="1" stop-color="#ffd6a4" stop-opacity=".22"/></radialGradient>
-        <radialGradient id="ck-core"><stop offset="0" stop-color="#fffdf6"/><stop offset=".34" stop-color="#fff6e2"/><stop offset=".6" stop-color="#ffdcae" stop-opacity=".62"/><stop offset="1" stop-color="#ffc58c" stop-opacity="0"/></radialGradient></defs>
-        <path d="M-14-58 L6-196 L24-60 L92-138 L56-34 L190-64 L70 4 L150 58 L48 40 L60 150 L14 60 L-22 186 L-28 56 L-112 112 L-60 28 L-196 34 L-66-6 L-150-78 L-48-40 L-60-128 Z" fill="url(#ck-ray)"/>
-        <circle r="104" fill="url(#ck-core)"/></svg></div>
+      <div class="star" aria-hidden="true"><i class="halo"></i><img class="flash" src="${A.flash}" alt="" draggable="false"></div>
       <canvas class="confetti" aria-hidden="true"></canvas>`;
     const $ = s => root.querySelector(s), halves = root.querySelectorAll('.half');
     el = { scene: $('.scene'), play: $('.play'), zone: $('.zone'), cracker: $('.cracker'), pull: $('.pull'), full: $('.full'), left: halves[0], right: halves[1], seam: $('.seam'), arrows: $('.arrows'),
-      hint: $('.hint'), hintText: $('.hint .t'), hintShake: $('.hint .s'), reveal: $('.reveal'), next: $('.reveal .btn'), q: $('.slip .q'), a: $('.slip .a'), star: $('.star'), starIn: $('.star svg'), halo: $('.halo'), canvas: $('.confetti') };
+      hint: $('.hint'), hintText: $('.hint .t'), hintShake: $('.hint .s'), reveal: $('.reveal'), next: $('.reveal .btn'), q: $('.slip .q'), a: $('.slip .a'), star: $('.star'), starIn: $('.flash'), halo: $('.halo'), canvas: $('.confetti') };
     root.style.setProperty('--ck-label', `url("${new URL(A.label, document.baseURI)}")`);
     root.style.setProperty('--ck-slip', `url("${new URL(A.slip, document.baseURI)}")`);
 

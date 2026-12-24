@@ -7,6 +7,7 @@ export default {
     right: './assets/cracker-right.png',    // 裂开的右半
     label: './assets/cracker-label.webp',   // 说明文字垫的纸片
     slip: './assets/cracker-slip.webp',     // 冷笑话纸条
+    flash: './assets/cracker-flash.webp',   // 裂开那一下的星形闪光
     crown: './assets/cracker-crown.webp',   // 拉炮里掉出来的纸皇冠
   },
 
