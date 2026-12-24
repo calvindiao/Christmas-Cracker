@@ -1,21 +1,26 @@
 // 贺卡第三页用的内嵌外壳：引擎（app.js、sim.js、film.js、audio.js）一个字不改，只在外面接线。
 //   画布变透明，桌面只留下影子；原来的标题和按钮不显示；模型用压小的 model.bin；和贺卡用 postMessage 通信。
 // 贺卡 → 这里：init{files,sound,pad} sound{on} squeeze{down} renew{round} pause bye
-// 这里 → 贺卡：hello ready state{round,p,done,held,count,secs,pieces} press{k} crack{n} mute again error
+// 这里 → 贺卡：hello ready state{round,p,done,held,count,taps,secs,pieces} press{k} crack{n} mute again error
 import { VIEW as ALL } from './view.js';
 const up = parent === window ? null : parent, post = (type, more) => up?.postMessage({ squishy: 1, type, ...more }, '*');
 const toy = document.documentElement.dataset.toy, VIEW = ALL[toy];
 // 贺卡里的进度：一半看碎了多少（引擎的 FULL 的 ENOUGH 倍就算满），一半看实际捏了多久。连续捏 17 到 22 秒到 100%，手法笨的人也不会卡在最后。只改进度的算法，物理一点没动
 const FULL = .38, ENOUGH = .75, PER_SEC = .03;
 
+// 按住圆贴纸不放：一把一把接着捏，不然捏一下就停在那里，像坏了
+const REGRIP = 850; let grip = 0, auto = false;
+function whole(down) { document.getElementById('all').dispatchEvent(new PointerEvent(down ? 'pointerdown' : 'pointerup', { pointerId: 99, pointerType: 'touch', button: 0 })); if (down) count++; }
+function regrip() { if (over) return; whole(false); grip = setTimeout(() => { whole(true); grip = setTimeout(regrip, REGRIP); }, 110); }
+
 let files = {}, soundOn = true, pad = { up: 0, down: 0, side: 0 }, T = null, tails = [], shared = null, started = null;
 const init = new Promise(ok => { started = ok; });
 const on = {
   init(m) { files = m.files || {}; soundOn = m.sound !== false; pad = { ...pad, ...m.pad }; started(); },
   sound(m) { soundOn = m.on; if (T) T.audio.on = m.on; },
-  squeeze(m) { document.getElementById('all').dispatchEvent(new PointerEvent(m.down ? 'pointerdown' : 'pointerup', { pointerId: 99, pointerType: 'touch', button: 0 })); if (m.down) count++; },
-  renew(m) { T?.renew(); reset(); swapping = true; round = m.round; },
-  pause() { T?.stop(); if (T) T.audio.on = false; },
+  squeeze(m) { clearTimeout(grip); auto = m.down; whole(m.down); if (m.down) grip = setTimeout(regrip, REGRIP); },
+  renew(m) { clearTimeout(grip); auto = false; T?.renew(); reset(); swapping = true; round = m.round; },
+  pause() { clearTimeout(grip); T?.stop(); if (T) T.audio.on = false; },
   bye() { T?.stop(); for (const n of tails) n.disconnect(); if (T && !shared) T.audio.ctx?.close(); T?.gl.dispose(); T?.gl.forceContextLoss(); T = null; },
 };
 addEventListener('message', e => { if (e.source === up && e.data?.squishy) on[e.data.cmd]?.(e.data); });
@@ -58,20 +63,22 @@ function borrow() {
 }
 
 // ---------------------------------------------------------------- 状态
-let round = 0, count = 0, secs = 0, busy = 0, over = false, swapping = false, seen = new Set(), sent = '', sentAt = 0, last = 0, broke = 0, crackAt = 0, movedAt = -1e4; const was = new Map();
-function reset() { count = secs = busy = broke = 0; over = false; seen.clear(); was.clear(); sent = ''; }
+let round = 0, count = 0, taps = 0, secs = 0, busy = 0, over = false, swapping = false, seen = new Set(), sent = '', sentAt = 0, last = 0, broke = 0, crackAt = 0, movedAt = -1e4; const was = new Map();
+function reset() { taps = count = secs = busy = broke = 0; over = false; seen.clear(); was.clear(); sent = ''; }
 function pieces() { const P = T.sim.pose; let n = 0; for (let p = 1; p < P.top; p++) if (P.on[p]) n++; return n; }
 function watch(t) {
   if (!T) return; requestAnimationFrame(watch); const dt = Math.min(.1, (t - last) / 1000 || 0); last = t;
   if (swapping) { if (document.body.classList.contains('done') || T.sim.progress > .001) return; swapping = false; } // 旧的那只还没滑走，它的进度不能算给新的
   for (const s of T.ptr.values()) if (!seen.has(s) && s.k !== 'wait') { seen.add(s); if (s.k === 'press') count++; post('press', { k: s.k }); }
-  const F = T.sim.fingers, held = F.size > 0, b = T.sim.progress * 1e4;
-  for (const [id, f] of F) { const o = was.get(id); if (!o || Math.hypot(f.x - o[0], f.y - o[1]) > .05) { was.set(id, [f.x, f.y]); movedAt = t; } } for (const id of was.keys()) if (!F.has(id)) was.delete(id);
+  const F = T.sim.fingers, held = F.size > 0 || auto, b = T.sim.progress * 1e4;
+  for (const [id, f] of F) { const o = was.get(id); if (!o || Math.hypot(f.x - o[0], f.y - o[1]) > .05) { was.set(id, [f.x, f.y, o ? o[2] : t]); movedAt = t; } }
+  for (const [id, o] of was) if (!F.has(id)) { was.delete(id); if (!auto) taps = t - o[2] < 420 ? taps + 1 : 0; } // 连着点了几下、一次都没按住：贺卡会指一指圆贴纸
+  if (auto) movedAt = t;
   if (held) { secs += dt; if (t - movedAt < 600) busy += dt; } // 按着一动不动不算在捏
   if (b > broke + 6 && t - crackAt > 260) { post('crack', { n: b - broke }); broke = b; crackAt = t; } else if (b < broke) broke = b;
   if (t - sentAt < 100) return; sentAt = t;
   const v = Math.min(1, T.sim.progress / FULL / ENOUGH) * .5 + busy * PER_SEC; if (v >= 1) over = true;
-  const m = { round, p: over ? 1 : Math.min(.99, Math.round(v * 100) / 100), done: over, held, count, secs: Math.round(secs), pieces: pieces() }, key = JSON.stringify(m);
+  const m = { round, p: over ? 1 : Math.min(.99, Math.round(v * 100) / 100), done: over, held, count, taps, secs: Math.round(secs), pieces: pieces() }, key = JSON.stringify(m);
   if (key !== sent) { sent = key; post('state', m); }
 }
 

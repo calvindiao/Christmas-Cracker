@@ -31,7 +31,7 @@ function draw() {
 }
 
 // ------------------------------------------------------------ 这一只的状态。gen 每换一次新的、每次进出都加一，旧的回调看到号码不对就作废
-let gen = 0, frame = null, phase = 'load', p = 0, held = false, last = null, lineAt = 0, lineI = 0, lineT = 0, idleI = 0, edgeI = 0, swayAt = 0, done = false, printed = false, inked = false, bellSaid = false, nudged = false, freeAt = 0, round = 0;
+let gen = 0, frame = null, phase = 'load', p = 0, held = false, last = null, lineAt = 0, lineI = 0, lineT = 0, idleI = 0, edgeI = 0, swayAt = 0, done = false, printed = false, inked = false, bellSaid = false, nudged = 0, freeAt = 0, round = 0;
 const timers = new Set(), anims = new Set();
 const after = (ms, fn) => { const g = gen, t = setTimeout(() => { timers.delete(t); if (g === gen) fn(); }, ms); timers.add(t); return t; };
 const play = (el, frames, opt) => { const a = el.animate(frames, { fill: 'both', ...opt }); anims.add(a); if (opt.fill === 'none') a.finished.then(() => anims.delete(a), () => {}); return a; }; // 播完也留着记录：停在最后一帧的也要能撤掉
@@ -57,13 +57,14 @@ function say(text, tip, { now = false } = {}) {
 const T = () => C.toys[toy], line = key => T().lines.find(l => l[0] === key)?.[1];
 function seam(v) { $.run.style.transform = `translateX(${(v - 1) * 100}%)`; $.runSvg.style.transform = `translateX(${(1 - v) * 100}%)`; $.pct.textContent = Math.round(v * 100) + '%'; }
 function unseam() { $.slip.classList.add('snap'); $.slip.classList.remove('loading'); seam(0); void $.run.offsetWidth; $.slip.classList.remove('snap'); }   // 归零不倒着退，直接换成空的
-const kneadTip = () => p > C.late ? C.tips.late : C.tips.knead;
+const kneadTip = () => last?.taps >= C.nudgeAfter ? C.tips.whole : p > C.late ? C.tips.late : C.tips.knead;
+const ARROW = '<svg viewBox="0 0 28 16" aria-hidden="true"><path d="M2 8.6c7-.9 14-1 22.5-.5M18.5 2.5c1.8 2.3 3.8 4.2 6.5 5.6-2.7 1.3-4.8 3-6.7 5.5"/></svg>';   // 和第二页按钮上的是同一支手绘箭头
 /** 下面那个按钮一直都在：没捏透是不起眼的「先不捏了」，捏透后是红色主按钮 */
-function onward(main) { $.next.className = main ? 'btn next' : 'btn next quiet'; $.next.textContent = main ? C.next : C.skip; }
+function onward(main) { $.next.className = main ? 'btn next' : 'btn next quiet'; $.next.textContent = main ? C.next : C.skip; if (main) $.next.insertAdjacentHTML('beforeend', ARROW); }
 
 // ------------------------------------------------------------ 拿出这一只
 async function show(first) {
-  stopAll(); retire(0); const g = gen; played = true; phase = 'load'; done = held = printed = bellSaid = nudged = false; round = 0; hideReceipt(); onward(false); sticker('whole', true);
+  stopAll(); retire(0); const g = gen; played = true; phase = 'load'; done = held = printed = bellSaid = false; nudged = round = 0; hideReceipt(); onward(false); sticker('whole', true);
   p = 0; last = null; lineI = edgeI = 0; idleI = Math.floor(rnd(0, 3)); lineAt = 0;
   $.bag.classList.remove('live'); $.poster.src = `${ART}poster-${toy}.webp`; $.poster.alt = `装在透明小袋里的${T().name}`; unseam();
   { const b = document.createElement('b'), n = $.tag.firstElementChild; b.textContent = T().tag[1]; n.replaceChildren(T().tag[0], b); } place();
@@ -72,6 +73,7 @@ async function show(first) {
   if (!ctx.reduced) play($.bag, [
     { transform: 'translateY(-125%) rotate(7deg)', easing: 'cubic-bezier(.35,.1,.5,1)' }, { transform: 'translateY(2.5%) rotate(-5deg)', offset: .46, easing: 'ease-in-out' },
     { transform: 'translateY(-.6%) rotate(3deg)', offset: .64, easing: 'ease-in-out' }, { transform: 'translateY(0) rotate(-1.4deg)', offset: .82, easing: 'ease-in-out' }, { transform: 'none' }], { duration: 1150, delay: first ? 120 : 0 });
+  if (first && !ctx.reduced) play($.head, [{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 340, delay: 520, easing: 'ease-out' });   // 标题等袋子落过去再出来，不和它叠字
   after(620, () => { ctx.sound.chime(2350, .07); ctx.sound.chime(3560, .035, .07); });
 
   const s = store[toy] ||= { got: 0, more: 0, files: null, job: null, listen: null }, t0 = performance.now();
@@ -112,13 +114,13 @@ function touch(m) {
 function update(m) {
   const was = held; last = m; held = m.held; p = m.p; seam(p); if (was && !held) freeAt = performance.now(); if (held) hintOff();
   if (m.done && !done) return finish();
+  if (!done && Math.floor(m.taps / C.nudgeAfter) > nudged) { nudged++; $.tip.textContent = C.tips.whole; if (!ctx.reduced) play($.whole, [6, -6, 14, -2, 11, 3, 6].map((r, i) => ({ transform: `rotate(${r}deg) scale(${[1, 1.12, 1.16, 1.12, 1.1, 1.04, 1][i]})` })), { duration: 900, fill: 'none' }); } else if (!m.taps && nudged) { nudged = 0; if (phase === 'knead') $.tip.textContent = kneadTip(); }
   if (done) return;
   if (was && !held) {
     if (phase === 'tap') { phase = p > .03 ? 'knead' : 'hold'; if (phase === 'hold') say(line('tap'), C.tips.hold, { now: true }); }
-    if (phase === 'hold' && !nudged && m.count >= C.nudgeAfter) { nudged = true; $.tip.textContent = C.tips.whole; if (!ctx.reduced) play($.whole, [6, -6, 14, -2, 11, 3, 6].map((r, i) => ({ transform: `rotate(${r}deg) scale(${[1, 1.12, 1.16, 1.12, 1.1, 1.04, 1][i]})` })), { duration: 900, fill: 'none' }); }
     hintIn(phase === 'hold' ? 1500 : C.idle);
   }
-  if (p > .03 && phase !== 'knead') { phase = 'knead'; $.tip.textContent = C.tips.knead; }
+  if (p > .03 && phase !== 'knead') { phase = 'knead'; $.tip.textContent = kneadTip(); }
   if (p > C.late && $.tip.textContent === C.tips.knead) $.tip.textContent = C.tips.late;
   const marks = T().lines.filter(l => typeof l[0] === 'number'); let i = lineI; while (i + 1 < marks.length && p >= marks[i + 1][0]) i++;
   if (i > lineI) {
@@ -127,7 +129,7 @@ function update(m) {
   }
 }
 
-// ------------------------------------------------------------ 小手套示范：敲一下 → 按住 → 揉圈
+// ------------------------------------------------------------ 小手套示范：先按住捏，裂开以后揉圈
 let mittOff = null;
 function toyPoint([x, y]) { const v = VIEW[toy], W = $.bag.clientWidth, H = $.bag.clientHeight, s = Math.min(W / v.w, H / v.h); return [W / 2 + (x - v.x) * s, H / 2 - (y - v.y) * s, s]; }
 function place() { const [x, y, side] = T().tagAt, [X, Y] = toyPoint([x, y]); $.tag.className = 'tag ' + side; $.tag.style.transform = `translate(${X}px,${Math.max(0, Y)}px)`; }
@@ -139,11 +141,7 @@ function hintOn() {
   const fade = play($.mitt, [{ opacity: 0 }, { opacity: 1 }], { duration: 260 });
   if (!ctx.reduced) {
     const up = 'translate(16px,30px) rotate(9deg) scale(1.1)', dn = 'translate(0,3px) rotate(0) scale(.93)', loop = { duration: 2400, iterations: 3 };
-    const ringTap = (a, b) => [{ opacity: 0, transform: 'scale(.3)' }, { opacity: 0, transform: 'scale(.3)', offset: a }, { opacity: .95, transform: 'scale(.45)', offset: a + .01 }, { opacity: 0, transform: 'scale(1.5)', offset: b }, { opacity: 0, transform: 'scale(1.5)' }];
-    if (phase === 'tap') my.push(
-      play(img, [{ transform: up }, { transform: up, offset: .22, easing: 'cubic-bezier(.5,0,.9,.5)' }, { transform: dn, offset: .32 }, { transform: dn, offset: .38, easing: 'ease-out' }, { transform: up, offset: .52, easing: 'cubic-bezier(.5,0,.9,.5)' }, { transform: dn, offset: .62 }, { transform: dn, offset: .68, easing: 'ease-out' }, { transform: up, offset: .84 }, { transform: up }], loop),
-      play(ring, ringTap(.32, .55), loop));
-    else if (phase === 'hold') my.push(
+    if (phase !== 'knead') my.push(
       play(img, [{ transform: up }, { transform: up, offset: .12, easing: 'cubic-bezier(.5,0,.8,.5)' }, { transform: dn, offset: .24, easing: 'ease-out' }, { transform: 'translate(0,5px) scale(.86)', offset: .74, easing: 'ease-out' }, { transform: up, offset: .9 }, { transform: up }], loop),
       play(ring, [{ opacity: 0, transform: 'scale(.4)' }, { opacity: 0, transform: 'scale(.4)', offset: .24 }, { opacity: .95, transform: 'scale(.5)', offset: .26, easing: 'ease-out' }, { opacity: .8, transform: 'scale(1.35)', offset: .72 }, { opacity: 0, transform: 'scale(1.6)', offset: .82 }, { opacity: 0, transform: 'scale(1.6)' }], loop));
     else { const r = T().swirl * s * (edge ? .5 : 1), k = [{ transform: up }]; for (let i = 0; i <= 20; i++) { const a = i / 20 * Math.PI * 3.5 - Math.PI / 2, q = r * Math.min(1, i / 5); k.push({ offset: .14 + i / 20 * .68, transform: `translate(${Math.cos(a) * q}px,${Math.sin(a) * q * .8}px) rotate(${Math.cos(a) * 5}deg) scale(.93)` }); } k.push({ transform: up, offset: .95 }, { transform: up }); my.push(play(img, k, { duration: 3400, iterations: 2 })); }
@@ -162,11 +160,12 @@ function sway({ n }) {
 function finish() {
   done = true; seam(1); hintOff();
   say(line('done'), C.tips.done, { now: true }); sticker('renew'); onward(true);
+  if (!ctx.reduced) for (const [el, r] of [[$.next, 0], [$.whole, 6]]) play(el, [{ transform: `rotate(${r}deg) scale(.9)` }, { transform: `rotate(${r}deg) scale(1.09)`, offset: .45 }, { transform: `rotate(${r}deg) scale(1)` }], { duration: 340, easing: 'ease-out', fill: 'none' });
   burst(); [1047, 1319, 1568, 2093].forEach((f, i) => ctx.sound.chime(f, .07, i * .09));
   const go = () => { if (printed || !done) return; if (held || performance.now() - freeAt < C.restFor) return after(200, go); printed = true; print(); }; after(C.receiptAfter, go);
 }
 function burst() {
-  if (ctx.reduced) return; const [x, y, s] = toyPoint([0, -.2]);
+  if (ctx.reduced) return; const [x, y, s] = toyPoint([0, 1.6]);
   for (let k = 0; k < 28; k++) {
     const o = document.createElement('div'), i = document.createElement('i'), a = rnd(-Math.PI * .95, -Math.PI * .05), v = rnd(2.2, 5.4) * s, dx = Math.cos(a) * v, up = Math.sin(a) * v * .9, dur = rnd(1500, 2300);
     o.className = 'bit'; i.style.backgroundPositionX = -26 * (k % 8) + 'px'; o.append(i); $.air.append(o);
@@ -177,7 +176,7 @@ function burst() {
 function print() {
   const d = { ...last, name: T().name, from: ctx.card.from }, R = C.receipt; hideReceipt();
   const dl = rows => { const l = document.createElement('dl'); for (const [k, f] of rows) { if (!f(d)) continue; const a = document.createElement('dt'), b = document.createElement('dd'); a.textContent = k; b.textContent = f(d); l.append(a, b); } return l; };
-  $.bill.replaceChildren(dl(R.rows), dl(R.foot)); $.receipt.classList.add('on'); $.receipt.inert = false; $.receipt.style.transform = 'rotate(-1.5deg)';
+  $.bill.replaceChildren(dl(R.rows), dl(R.foot)); $.receipt.classList.add('on'); $.root.classList.add('billed'); $.receipt.inert = false; $.receipt.style.transform = 'rotate(-1.5deg)';
   inked = ctx.reduced; if (ctx.reduced) { $.stamp.style.opacity = 1; return; }
   // 一截一截往上吐：走一格、顿一下，跟着打印头「滋、滋」
   const N = 9, k = []; for (let i = 0; i <= N; i++) { const y = 112 - 112 * i / N; k.push({ transform: `translateY(${y}%) rotate(0)`, offset: Math.min(.9, i / N * .9) }); if (i < N) k.push({ transform: `translateY(${y}%) rotate(0)`, offset: Math.min(.9, (i + .42) / N * .9), easing: 'ease-out' }); if (i) ctx.sound.noise({ dur: .075, vol: .07, freq: 2600, to: 3300, q: 1.6, at: (i - .55) / N * 1.53 }); }
@@ -187,13 +186,13 @@ function print() {
   after(2110, () => { if ($.receipt.inert) return; after(500, () => { inked = true; }); ctx.sound.tone({ freq: 150, to: 62, dur: .16, vol: .32 }); ctx.sound.noise({ dur: .05, vol: .12, freq: 900 }); });
 }
 /** 直接收掉，连同上一次停在最后一帧的动画，下一张才能从头打 */
-function hideReceipt() { $.receipt.classList.remove('on'); $.receipt.inert = true; $.stamp.style.opacity = ''; for (const el of [$.receipt, $.stamp]) for (const a of el.getAnimations()) { anims.delete(a); a.cancel(); } }
+function hideReceipt() { $.receipt.classList.remove('on'); $.root.classList.remove('billed'); $.receipt.inert = true; $.stamp.style.opacity = ''; for (const el of [$.receipt, $.stamp]) for (const a of el.getAnimations()) { anims.delete(a); a.cancel(); } }
 function closeReceipt(force) {   // 盖好章之前先不收，免得还没看见就被点掉
   if (!$.receipt.classList.contains('on') || $.receipt.inert || !(inked || force === true)) return; $.receipt.inert = true;
   ctx.sound.noise({ dur: .16, vol: .09, freq: 1800, to: 4200, q: .9 });
   if (ctx.reduced) return hideReceipt();
   const now = getComputedStyle($.receipt).transform, to = v => `translate(${v[0]}%,${v[1]}%) rotate(${v[2]}deg)`;
-  play($.receipt, [{ transform: now, easing: 'cubic-bezier(.3,0,.6,1)' }, { transform: to([-7, -4, -5]), offset: .32, easing: 'cubic-bezier(.6,0,.9,.6)' }, { transform: to([150, 22, 20]) }], { duration: 460 }).finished.then(hideReceipt, () => {});
+  play($.receipt, [{ transform: now, easing: 'cubic-bezier(.3,0,.6,1)' }, { transform: to([-6, -3, -4]), offset: .22, easing: 'cubic-bezier(.6,0,.9,.6)' }, { transform: to([150, 22, 20]) }], { duration: 340 }).finished.then(hideReceipt, () => {});
 }
 
 // ------------------------------------------------------------ 页面
@@ -212,12 +211,13 @@ export default {
         <div class="air" aria-hidden="true"><div class="mitt"><img src="${ART}mitten.webp" alt="" draggable="false"><i></i></div></div>
         <div class="printer"><button class="receipt" type="button" aria-label="${C.receipt.close}"><h2>${C.receipt.shop}</h2><div class="bill"></div><small>${C.receipt.close}</small><img class="stamp" src="${ART}stamp.webp" alt="" draggable="false"></button></div>
       </div>
-      <div class="slip"><img class="paper" src="${ART}slip.webp" alt="" draggable="false"><div class="words" role="status"><p class="say"></p><p class="tip"></p></div>
+      <div class="slip"><img class="tail" src="${ART}slip-tail.webp" alt="" draggable="false"><img class="paper" src="${ART}slip.webp" alt="" draggable="false"><div class="words" role="status"><p class="say"></p><p class="tip"></p></div>
         <div class="seam"><div>${z}<div class="run">${z}</div></div><span>0%</span></div><img class="cane" src="${C.deco.cane}" alt="" draggable="false"></div>
       <button class="btn next quiet" type="button">${C.skip}</button>`;
     for (const k in C.pad) root.style.setProperty('--' + k, C.pad[k] + 'px');
     const q = s => root.querySelector(s);
-    $ = { root, bag: q('.bag'), poster: q('.poster'), tag: q('.tag'), whole: q('.whole'), air: q('.air'), mitt: q('.mitt'), slip: q('.slip'), say: q('.say'), tip: q('.tip'), run: q('.run'), runSvg: q('.run svg'), pct: q('.seam span'), decos: [...root.querySelectorAll('.lights,.flake,.cane')], next: q('.next'), receipt: q('.receipt'), bill: q('.bill'), stamp: q('.stamp') };
+    $ = { root, head: q('header'), bag: q('.bag'), poster: q('.poster'), tag: q('.tag'), whole: q('.whole'), air: q('.air'), mitt: q('.mitt'), slip: q('.slip'), say: q('.say'), tip: q('.tip'), run: q('.run'), runSvg: q('.run svg'), pct: q('.seam span'), decos: [...root.querySelectorAll('.lights,.flake,.cane')], next: q('.next'), receipt: q('.receipt'), bill: q('.bill'), stamp: q('.stamp') };
+    $.slip.addEventListener('click', () => { if (!held && !done && ['tap', 'hold', 'knead'].includes(phase)) { clearTimeout(hintIn.t); hintOn(); } });   // 点纸条：再示范一次
     $.next.onclick = () => ctx.next(); $.receipt.onclick = closeReceipt;
     $.bag.addEventListener('pointerdown', () => { if (phase !== 'load') return; $.tip.textContent = C.tips.early; if (!ctx.reduced) play($.poster, [{ transform: 'none' }, { transform: 'rotate(-2deg)' }, { transform: 'rotate(1.6deg)' }, { transform: 'none' }], { duration: 320 }); ctx.sound.chime(2350, .05); });
     // 圆贴纸：按住整只捏；捏透后换一只；出错时重试
@@ -242,9 +242,9 @@ export default {
 };
 /** 同一只换新的：小票和纸屑先让开，然后引擎让旧的滑出去、新的滑进来 */
 function again() {
-  if (!frame || phase === 'load' || phase === 'error') return; const g = $.receipt.classList.contains('on') ? 260 : 0; closeReceipt(true); hintOff();
+  if (!frame || phase === 'load' || phase === 'error') return; const g = $.receipt.classList.contains('on') ? 330 : 0; closeReceipt(true); hintOff();
   for (const b of $.air.querySelectorAll('.bit')) b.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180, fill: 'forwards' });
-  round++; done = printed = held = nudged = false; phase = 'tap'; p = 0; last = null; lineI = edgeI = 0; unseam(); sticker('whole', true); onward(false);
+  round++; done = printed = held = false; nudged = 0; phase = 'tap'; p = 0; last = null; lineI = edgeI = 0; unseam(); sticker('whole', true); onward(false);
   after(g, () => tell('renew', { round })); after(g + 700, () => sticker('whole'));
   say(T().lines[0][1], C.tips.tap, { now: true }); hintIn(2400 + g);
 }
