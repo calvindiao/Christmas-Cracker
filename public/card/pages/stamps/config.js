@@ -6,9 +6,8 @@ export default {
 
   // Opening
   title: '冬夜来信',
-  intro: '圣诞邮票正在风里打盹\n哪一张跟你有缘？',
+  intro: '圣诞邮票正在风里打盹\n有一张，是留给你的',
   drawLabel: '请风送一张下来',
-  pickHint: '点哪张，哪张就飞过来',
 
   // Lines that take turns in the space below while the stamp falls
   flying: ['别眨眼，它正转着圈下来……', '嘘，它在挑一个好位置落脚', '风说：这一张，它挑了很久'],

@@ -50,7 +50,6 @@
 .p-stamps .acts .btn{padding-inline:18px;white-space:nowrap;opacity:0;transform:translateY(12px);transition:opacity .3s ease,transform .5s var(--ease),filter .2s}
 .p-stamps .result.done .acts .btn{opacity:1;transform:none}
 .p-stamps .result.done .acts .btn:active{transform:translateY(2px) scale(.97);transition-duration:.12s}
-.p-stamps .foot .note{margin:0;font-size:16px;text-align:center;text-shadow:0 1px 8px #0c1f49,0 0 3px #0c1f49}
 .p-stamps .aloft{align-self:center;opacity:0;transform:translateY(10px);transition:opacity .25s ease,transform .5s var(--ease)}
 .p-stamps .aloft .line{margin:0;padding:22px 44px;font:700 19px/1.4 var(--text);text-align:center;text-shadow:0 1px 8px #0c1f49,0 0 3px #0c1f49;background:radial-gradient(closest-side,#0c1f49c7,#0c1f4999 55%,#0c1f4900)}
 .p-stamps.flying .aloft{opacity:1;transform:none;transition-delay:.15s}

@@ -31,6 +31,7 @@ export default {
   enter() {},           // Called every time the page is shown. Reset, then start.
   leave() {},           // Stop animation frames, timers and iframes.
   preload() {},         // Called while the previous page is on screen.
+  warm() {},            // Optional. Called once the previous page is at rest and has called ctx.idle(): heavy work goes here.
 };
 ```
 
@@ -41,6 +42,7 @@ export default {
 | `next()` `prev()` `goTo(i)` `restart()` | Turn pages. The shell does the transition |
 | `sound` | `tone()`, `noise()`, `chime()` for simple sounds. For your own, use `ac` (null until the browser allows sound) and connect to `out`. `duck(true)` quietens the music |
 | `save(blob, name)` | Save or share a picture. Returns `'saved'`, `'declined'` or `'manual'`. On `'manual'`, show the picture and ask for a long press |
+| `idle()` | Tell the card that the page is at rest, so the next one can `warm()` up |
 | `preload(urls)` `toast(text)` | Fetch pictures early, show a short message |
 | `opened()` | Page 1 calls this when the cracker snaps, which claims a one-person link |
 | `reduced` | True when the visitor asked for reduced motion |

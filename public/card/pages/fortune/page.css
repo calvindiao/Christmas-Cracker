@@ -53,6 +53,12 @@
 .p-fortune .ink b{position:relative;display:inline-block;font-weight:inherit;line-height:1;opacity:0}.p-fortune .note.write .ink b{animation:f-ink .17s linear both}
 @keyframes f-ink{0%{opacity:0;clip-path:inset(-10% 100% -10% -5%)}1%{opacity:var(--dark)}to{opacity:var(--dark);clip-path:inset(-10% -10% -10% -5%)}}      /* Written from left to right */
 /* Capsule and slip: both start at the top left corner of the stage and are placed with transform */
+/* The same sky as #bg .bg2, blurred beforehand (a 6 KB picture), because blurring the whole screen live is too slow on weak phones */
+.p-fortune .haze{position:absolute;inset:0;z-index:0;opacity:0;transition:opacity .6s ease;pointer-events:none;background:linear-gradient(0deg,#0c1f4973 6%,#0c1f4966 15%,#0c1f4900 30%),linear-gradient(#0c1f4940,#0c1f4940),url(../../../assets/bg-page2-soft.webp) center/cover}
+.p-fortune.hazy .haze{opacity:1}
+.p-fortune .rig,.p-fortune .snow.far{transition:filter .45s ease}
+.p-fortune.noted .rig,.p-fortune.noted .snow.far{filter:blur(4px) brightness(.8)}
+.p-fortune.noted .rig *{animation-play-state:paused!important}   /* A moving part would have to be blurred again on every frame */
 .p-fortune .veil{position:absolute;inset:0;z-index:2;background:radial-gradient(circle at 50% 44%,#0f2857b8,#0c1f49e8 78%);opacity:0;pointer-events:none}
 .p-fortune .show{position:absolute;inset:0;z-index:3;pointer-events:none}
 .p-fortune .show>*{position:absolute;left:0;top:0;will-change:transform,opacity}

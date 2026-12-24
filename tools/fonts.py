@@ -7,7 +7,7 @@ SRC = 'https://raw.githubusercontent.com/google/fonts/main/ofl/'
 WENKAI = 'https://raw.githubusercontent.com/lxgw/LxgwWenKai/main/fonts/TTF/'
 FONTS = {'title': 'zcoolxiaowei/ZCOOLXiaoWei-Regular.ttf', 'text': WENKAI + 'LXGWWenKai-Regular.ttf',
          'text-bold': WENKAI + 'LXGWWenKai-Medium.ttf', 'latin': 'https://raw.githubusercontent.com/google/fonts/main/apache/mountainsofchristmas/MountainsofChristmas-Bold.ttf'}
-files = [ROOT / 'index.html', *(p for p in (ROOT / 'card').rglob('*') if p.suffix in {'.js', '.css', '.html'})]
+files = [ROOT / 'index.html', ROOT / 'send.html', *(p for p in (ROOT / 'card').rglob('*') if p.suffix in {'.js', '.css', '.html'})]
 chars = {c for p in files for c in p.read_text('utf-8') if ord(c) > 126 and c.isprintable()}
 ascii_ = {chr(i) for i in range(32, 127)}
 for name, path in FONTS.items():

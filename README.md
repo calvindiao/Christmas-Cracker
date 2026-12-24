@@ -38,7 +38,7 @@ The card is made for phones held upright and also works on a computer. Its on-sc
   <tr>
     <td valign="top"><b>1. Pull the cracker</b><br>Tap, drag, pinch or flick the phone. It snaps open with confetti, a paper crown and a bad joke.</td>
     <td valign="top"><b>2. Catch a stamp</b><br>The wind drops one of three stamps. The paper bends as it falls, then gets a postmark.</td>
-    <td valign="top"><b>3. Crush a squishy</b><br>One of three toys with a brittle shell and soft clay inside. Knead it for about 20 seconds until it gives in.</td>
+    <td valign="top"><b>3. Crush a squishy</b><br>One of three toys with a brittle shell and soft clay inside. Knead it for 10 to 15 seconds until it gives in.</td>
     <td valign="top"><b>4. Draw a fortune</b><br>Turn the knob, open the capsule and keep one of eight fortune slips as a picture.</td>
   </tr>
 </table>

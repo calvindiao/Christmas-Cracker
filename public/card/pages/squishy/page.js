@@ -28,22 +28,26 @@ function fetchToy(toy) {
 // ------------------------------------------------------------ Draw a toy. It stays the same during this visit. Starting over from page 1, or opening the card again, brings another one
 let toy = null, played = false;
 function draw() {
+  if (warm) { drop(warm.f, 0); warm = null; }
   const key = 'card-squishy'; let was = toy; try { was ||= localStorage.getItem(key); } catch { /* Some environments do not allow storage */ }
   const left = TOYS.filter(t => t !== was); if (toy && !C.force) delete store[toy];
   toy = C.force || left[Math.floor(Math.random() * left.length)]; played = false; try { localStorage.setItem(key, toy); } catch { /* Same as above */ }
 }
 
 // ------------------------------------------------------------ State of this toy. gen goes up with every new toy and every enter or leave, so late callbacks can tell they are out of date
-let gen = 0, frame = null, phase = 'load', p = 0, held = false, last = null, lineAt = 0, lineI = 0, lineT = 0, idleI = 0, edgeI = 0, swayAt = 0, done = false, printed = false, inked = false, bellSaid = false, nudged = 0, freeAt = 0, round = 0;
+let gen = 0, frame = null, phase = 'load', p = 0, held = false, last = null, lineAt = 0, lineI = 0, lineT = 0, idleI = 0, edgeI = 0, swayAt = 0, done = false, printed = false, inked = false, bellSaid = false, nudged = 0, freeAt = 0, round = 0, shownAt = 0;
 const timers = new Set(), anims = new Set();
 const after = (ms, fn) => { const g = gen, t = setTimeout(() => { timers.delete(t); if (g === gen) fn(); }, ms); timers.add(t); return t; };
 const play = (el, frames, opt) => { const a = el.animate(frames, { fill: 'both', ...opt }); anims.add(a); if (opt.fill === 'none') a.finished.then(() => anims.delete(a), () => {}); return a; }; // Keep finished animations on record too, because those holding their last frame must be removable
+// A toy built in the background while page 2 is at rest: { toy, f, ready }. show() takes it over, so the wait on this page is only the short sealing
+let warm = null;
 const tell = (cmd, more) => frame?.contentWindow?.postMessage({ squishy: 1, cmd, ...more }, '*');
 
 function stopAll() { gen++; for (const t of timers) clearTimeout(t); timers.clear(); mittOff = null; lineT = 0; for (const a of anims) a.cancel(); anims.clear(); $.air.replaceChildren($.mitt); }
 /** Put 3D away: stop sound and the loop first, remove it once the picture has faded, so graphics memory is returned right away */
-function retire(ms) {
-  const f = frame; if (!f) return; frame = null; tellTo(f, 'pause');
+function retire(ms) { const f = frame; frame = null; drop(f, ms); }
+function drop(f, ms) {
+  if (!f) return; tellTo(f, 'pause');
   setTimeout(() => { tellTo(f, 'bye'); setTimeout(() => f.remove(), 60); }, ms);
 }
 const tellTo = (f, cmd) => f.contentWindow?.postMessage({ squishy: 1, cmd }, '*');
@@ -65,13 +69,17 @@ const ARROW = '<svg viewBox="0 0 28 16" aria-hidden="true"><path d="M2 8.6c7-.9 
 /** The lower button is always there: a modest way out before finishing, the main red button afterwards */
 function onward(main) { $.next.className = main ? 'btn next' : 'btn next quiet'; $.next.textContent = main ? C.next : C.skip; if (main) $.next.insertAdjacentHTML('beforeend', ARROW); }
 
+/** Says that something is still going on. The dots keep blinking even while the phone is busy building the toy */
+function busy(text) { $.tip.textContent = text; const i = document.createElement('i'); i.className = 'dots'; i.setAttribute('aria-hidden', 'true'); i.innerHTML = '<b></b><b></b><b></b>'; $.tip.append(i); }
+
 // ------------------------------------------------------------ Bring out the toy
+function build(files) { const f = document.createElement('iframe'); f.title = `${T().name}捏捏乐，按住捏碎`; f.allow = 'autoplay'; f.src = `${BASE}${toy}/card.html`; f.files = files; $.bag.append(f); return f; }
 async function show(first) {
   stopAll(); retire(0); const g = gen; played = true; phase = 'load'; done = held = printed = bellSaid = false; nudged = round = 0; hideReceipt(); onward(false); sticker('whole', true);
   p = 0; last = null; lineI = edgeI = 0; idleI = Math.floor(rnd(0, 3)); lineAt = 0;
   $.bag.classList.remove('live'); $.poster.src = `${ART}poster-${toy}.webp`; $.poster.alt = `装在透明小袋里的${T().name}`; unseam();
   { const b = document.createElement('b'), n = $.tag.firstElementChild; b.textContent = T().tag[1]; n.replaceChildren(T().tag[0], b); } place();
-  say(T().load, C.tips.load, { now: true });
+  const w = warm?.f && warm.toy === toy ? warm : null; warm = null; say(T().load, null, { now: true }); busy(w ? C.tips.open : C.tips.load);
   // Swings down from above on its star clip, with one ring of the bell
   if (!ctx.reduced) play($.bag, [
     { transform: 'translateY(-125%) rotate(7deg)', easing: 'cubic-bezier(.35,.1,.5,1)' }, { transform: 'translateY(2.5%) rotate(-5deg)', offset: .46, easing: 'ease-in-out' },
@@ -80,13 +88,14 @@ async function show(first) {
   after(620, () => { ctx.sound.chime(2350, .07); ctx.sound.chime(3560, .035, .07); });
 
   const s = store[toy] ||= { got: 0, more: 0, files: null, job: null, listen: null }, t0 = performance.now();
-  s.listen = v => { if (g === gen) { $.tip.textContent = `${C.tips.load} ${Math.round(v * 100)}%`; seam(v); $.slip.classList.add('loading'); } };
+  s.listen = v => { if (g === gen) { busy(`${C.tips.load} ${Math.round(v * 100)}%`); seam(v); $.slip.classList.add('loading'); } };
+  shownAt = t0;
   try {
     after(C.timeout, () => { if (phase === 'load') fail(); });
+    if (w) { frame = w.f; tell('sound', { on: ctx.sound.on }); if (w.ready) after(C.seal, () => { tell('go'); ready(); }); else tell('go'); return; }
     const files = await fetchToy(toy); if (g !== gen) return;
     s.listen = null; await wait(Math.max(0, (first ? C.settle : 1150) - (performance.now() - t0))); if (g !== gen) return;
-    $.tip.textContent = C.tips.open;
-    const f = document.createElement('iframe'); f.title = `${T().name}捏捏乐，按住捏碎`; f.allow = 'autoplay'; f.src = `${BASE}${toy}/card.html`; f.files = files; frame = f; $.bag.append(f);
+    busy(C.tips.open); frame = build(files);
   } catch (e) { console.error(e); if (g === gen) fail(); }
 }
 function fail() { stopAll(); retire(0); phase = 'error'; unseam(); say(`${T().name}卡在半路上了`, C.tips.error, { now: true }); sticker('retry'); onward(true); }
@@ -95,9 +104,11 @@ function sticker(kind, off) { $.whole.dataset.kind = kind; $.whole.disabled = !!
 
 // ------------------------------------------------------------ Messages from the iframe
 addEventListener('message', e => {
-  const f = frame, m = e.data; if (!f || !m?.squishy || e.source !== f.contentWindow) return;
-  if (m.type === 'hello') f.contentWindow.postMessage({ squishy: 1, cmd: 'init', files: f.files, sound: ctx.sound.on, pad: C.pad }, '*');
-  else if (m.type === 'ready') ready();
+  const m = e.data; if (!m?.squishy) return;
+  const f = [frame, warm?.f].find(f => f && e.source === f.contentWindow); if (!f) return;
+  if (m.type === 'hello') return f.contentWindow.postMessage({ squishy: 1, cmd: 'init', files: f.files, sound: ctx.sound.on, pad: C.pad, asleep: f !== frame }, '*');
+  if (f !== frame) { if (m.type === 'ready') warm.ready = true; else if (m.type === 'error') { drop(f, 0); warm = null; } return; }
+  if (m.type === 'ready') after(Math.max(0, C.seal - (performance.now() - shownAt)), ready);
   else if (m.type === 'error') fail();
   else if (m.type === 'mute') ctx.sound.toggle();
   else if (m.type === 'press') touch(m);
@@ -242,6 +253,11 @@ export default {
   enter() { ctx.sound.duck(true); show(true); },
   leave() { stopAll(); retire(650); ctx.sound.duck(false); },
   preload() { ctx.preload([`${ART}poster-${toy}.webp`]); fetchToy(toy).catch(() => {}); },
+  /** The previous page is at rest: build the toy in the background now */
+  warm() {
+    if (warm || frame) return; const w = warm = { toy, f: null, ready: false };
+    fetchToy(toy).then(files => { if (warm === w) w.f = build(files); }).catch(() => { if (warm === w) warm = null; });
+  },
 };
 /** A fresh one of the same toy: receipt and scraps make room first, then the engine slides the old one out and the new one in */
 function again() {
