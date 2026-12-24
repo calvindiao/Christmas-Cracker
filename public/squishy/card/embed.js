@@ -40,7 +40,7 @@ async function unpack(blob) {
 const web = window.fetch.bind(window);
 window.fetch = async (u, o) => {
   const name = String(u).split('/').pop();
-  if (name === 'model.json' && window.DecompressionStream) { const f = files['model.bin'] || await web('model.bin').then(r => r.ok ? r.blob() : null).catch(() => null); if (f) return unpack(f); }
+  if (name === 'model.json' && !files[name] && window.DecompressionStream) { const f = files['model.bin'] || await web('model.bin').then(r => r.ok ? r.blob() : null).catch(() => null); if (f) return unpack(f); }
   return files[name] ? new Response(files[name]) : web(u, o);
 };
 

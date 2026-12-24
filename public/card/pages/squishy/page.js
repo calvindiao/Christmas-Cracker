@@ -9,14 +9,16 @@ let ctx, $ = {}, on = false;
 // ------------------------------------------------------------ 下载：每只只下一次，留在内存里，换来换去、返回再进都不用重下
 const store = {};
 function fetchToy(toy) {
-  const s = store[toy] ||= { got: 0, files: null, job: null, listen: null }, dir = `${BASE}${toy}/`;
+  const s = store[toy] ||= { got: 0, more: 0, files: null, job: null, listen: null }, dir = `${BASE}${toy}/`;
   return s.job ||= Promise.all(C.files.map(async name => {
-    const r = await fetch(dir + name); if (!r.ok) throw new Error(`${name} ${r.status}`);
+    let r = name === 'model.bin' && !window.DecompressionStream ? null : await fetch(dir + name);
+    if (name === 'model.bin' && !r?.ok) { name = 'model.json'; s.more = 9.5e6; r = await fetch(dir + name); } // 旧浏览器解不开，或者网站不收 .bin：用原来的 model.json，大一些但一样能玩
+    if (!r.ok) throw new Error(`${name} ${r.status}`);
     if (!r.body?.getReader) { const b = await r.blob(); s.got += b.size; return [name, b]; }
     const rd = r.body.getReader(), parts = [];
-    for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); s.got += value.length; s.listen?.(Math.min(.99, s.got / C.toys[toy].bytes)); }
+    for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); s.got += value.length; s.listen?.(Math.min(.99, s.got / (C.toys[toy].bytes + s.more))); }
     return [name, new Blob(parts, { type: name.endsWith('.jpg') ? 'image/jpeg' : 'application/octet-stream' })];
-  })).then(list => (s.files = Object.fromEntries(list))).catch(e => { s.job = null; s.got = 0; throw e; });
+  })).then(list => (s.files = Object.fromEntries(list))).catch(e => { s.job = null; s.got = s.more = 0; throw e; });
 }
 const warm = toy => { for (const f of [`${toy}/card.html`, `${toy}/app.js`, `${toy}/sim.js`, `${toy}/film.js`, `${toy}/audio.js`, ...(toy === 'gingerbread' ? [] : [`${toy}/toy.js`]), 'card/embed.js', 'gingerbread/lib/three.module.js', 'gingerbread/lib/three.core.js']) fetch(BASE + f).catch(() => {}); };
 
@@ -65,7 +67,7 @@ async function show(next, first) {
     { transform: 'translateY(-.6%) rotate(3deg)', offset: .64, easing: 'ease-in-out' }, { transform: 'translateY(0) rotate(-1.4deg)', offset: .82, easing: 'ease-in-out' }, { transform: 'none' }], { duration: 1150, delay: first ? 120 : 0 });
   after(first ? 620 : 500, () => { ctx.sound.chime(2350, .07); ctx.sound.chime(3560, .035, .07); });
 
-  const s = store[toy] ||= { got: 0, files: null, job: null, listen: null }, t0 = performance.now();
+  const s = store[toy] ||= { got: 0, more: 0, files: null, job: null, listen: null }, t0 = performance.now();
   s.listen = v => { if (g === gen) { $.tip.textContent = `${C.tips.load} ${Math.round(v * 100)}%`; seam(v); $.slip.classList.add('loading'); } };
   try {
     after(C.timeout, () => { if (phase === 'load') fail(); });
