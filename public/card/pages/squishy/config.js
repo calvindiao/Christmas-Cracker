@@ -11,6 +11,7 @@ export const CONFIG = {
 
   base: '../../../squishy/',                   // 捏捏乐所在的目录（相对这个文件）
   force: '',                                   // 测试用：固定拿出哪一只（gingerbread / sock / snowman）。留空就随机，连续两次打开不会一样
+  version: '37',                               // public/squishy/ 里的文件改过就换一个：浏览器会把那里的文件存一天，换了号，打开过的手机才会马上拿新的
   files: ['model.bin', 'albedo.jpg', 'normal.jpg', 'rough.jpg', 'film1.jpg', 'film2.jpg', 'shade.jpg'],
 
   pad: { up: 46, down: 64, side: 20 },         // 3D 画布往四周多伸多少像素，拖着袋子跑时星扣和花边才不会被切掉
@@ -33,7 +34,7 @@ export const CONFIG = {
 
   toys: {
     gingerbread: {
-      name: '姜饼人', bytes: 5.92e6,           // bytes：全部文件加起来多大，用来算下载进度
+      name: '姜饼人', bytes: 2.87e6,           // bytes：全部文件加起来多大，用来算下载进度
       tag: ['净含量', '一整年的烦恼'], tagAt: [-.95, 5.45, 'left'],   // 空白处的小字：玩具坐标里的 [横, 竖]，以及往哪边写
       spot: [0, -.9], swirl: .95,              // 小手套示范的位置（玩具坐标）和画圈大小
       edges: [[-1.1, -2.2], [.2, 2.3], [1.1, -2.2]],   // 快透时去这几个边角示范
@@ -52,7 +53,7 @@ export const CONFIG = {
       idle: ['发什么呆，我还没碎完呢', '别心疼，我就是来挨捏的', '手酸了？换只手接着捏'],
     },
     sock: {
-      name: '圣诞袜', bytes: 4.84e6,
+      name: '圣诞袜', bytes: 1.72e6,
       tag: ['配料表', '烦恼若干'], tagAt: [-1.2, 4.95, 'right'],
       spot: [.35, -.7], swirl: .9,
       edges: [[-1.3, -1.5], [.9, 1.7], [1.1, -1.5]],
@@ -71,7 +72,7 @@ export const CONFIG = {
       idle: ['另一只还在洗衣机里，先捏我', '往脚尖捏，那边还是脆的', '别停，我不臭'],
     },
     snowman: {
-      name: '雪人', bytes: 5.21e6,
+      name: '雪人', bytes: 2.06e6,
       tag: ['保质期', '到你开心为止'], tagAt: [-1.2, 4.95, 'right'],
       spot: [0, -.9], swirl: .9,
       edges: [[-1.2, -1.7], [0, 2.1], [1.2, -1.7]],
