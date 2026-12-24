@@ -1,2 +1,3 @@
-ZCOOL XiaoWei, LXGW WenKai TC, Berkshire Swash
-Subset copies of fonts from Google Fonts (https://github.com/google/fonts), SIL Open Font License 1.1: https://openfontlicense.org
+ZCOOL XiaoWei, Berkshire Swash: subset copies from Google Fonts (https://github.com/google/fonts)
+LXGW WenKai: subset copy from https://github.com/lxgw/LxgwWenKai
+All under the SIL Open Font License 1.1: https://openfontlicense.org
