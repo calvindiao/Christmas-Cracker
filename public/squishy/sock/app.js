@@ -129,7 +129,7 @@ float rimD(vec2 r){ float wn=cn2(r*1.35+3.); vec2 u=${CRUV}; vec4 c=textureLod(t
 bool mine(vec2 r,float p){ vec2 u=${CRUV}; float d=textureLod(tCrack,u,0.).r; if(d<.045){ const vec2 S=vec2(6.2,8.45); const float h=.010; vec2 g=vec2(textureLod(tCrack,u+vec2(h,0.)/S,0.).r-textureLod(tCrack,u-vec2(h,0.)/S,0.).r,textureLod(tCrack,u+vec2(0.,h)/S,0.).r-textureLod(tCrack,u-vec2(0.,h)/S,0.).r); r+=g/max(length(g),1e-4)*(.045-d); }
   ivec2 i=ivec2((r-vec2(${SG.GX.toFixed(4)},${SG.GY.toFixed(4)}))/${SG.GS.toFixed(4)}); return abs(texelFetch(tLab,clamp(i,ivec2(0),ivec2(${SG.GW - 1},${SG.GH - 1})),0).r-p)<.5; }
 `;
-function clearCracks() { gl.setRenderTarget(crackRT); gl.setClearColor(0xffffff, 1); gl.clear(); gl.setRenderTarget(null); } clearCracks();
+function clearCracks() { gl.setRenderTarget(crackRT); gl.setClearColor(0xffffff, 1); gl.clear(); gl.setRenderTarget(null); gl.setClearColor(0, 0); /* 清屏色要还回去：画布透明时会白闪一帧 */ } clearCracks();
 
 const F = v => Number(v).toFixed(5);
 const LAT = `

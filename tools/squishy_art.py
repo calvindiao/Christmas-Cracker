@@ -110,9 +110,7 @@ def mitten():
     fuzz = blur(fuzz, .8) * .55 * (1 - a)
     rgb, a = over(rgb, a, np.where((cuff < .06)[..., None], CREAM, np.array([.80, .28, .24])), fuzz)
     rgb = rgb * (1 + .055 * grain(H, W, 10))[..., None]
-    rim = np.clip((10 - edt(a < .5)) / 3, 0, 1) * .85                                           # 一圈奶油色的水粉边，放在红袜子上也看得清
-    rgb, a = over(rgb, a, np.ones((H, W, 3)) * CREAM * .97, rim)
-    sh_ = blur(np.roll(a, (34, 22), (0, 1)), 20) * .42                                   # 影子画进图里
+    sh_ = np.maximum(blur(np.roll(a, (34, 22), (0, 1)), 20) * .46, blur(a, 13) * .5)      # 影子画进图里；贴边也有一圈，放在红袜子上才看得清
     rgb, a = over(rgb, a, np.full((H, W, 3), [.03, .06, .18]), sh_)
     # 往左歪一点，像右手伸过来
     im = Image.fromarray((np.dstack([np.clip(rgb, 0, 1), np.clip(a, 0, 1)]) * 255).astype('u1'), 'RGBA').rotate(24, Image.BICUBIC, expand=True)
@@ -148,9 +146,12 @@ def slip():
     r = 44
     qx, qy = np.abs(x - W / 2) - (W / 2 - m - r), np.abs(y - H / 2 - 12) - (H / 2 - m - 12 - r)
     d = np.hypot(np.maximum(qx, 0), np.maximum(qy, 0)) + np.minimum(np.maximum(qx, qy), 0) - r + wob
-    top = m + 24                                                                         # 上面的小尖角，指着玩具说话
-    tail = np.maximum(np.abs(x - W / 2 + (top - y) * .25) - (y - 14) * .72, y - top - 40)
-    sheet(np.minimum(d, tail + wob * .25) < 0, paper(H, W, 30, (.945, .892, .795)), 'slip.webp', (1080, 225))
+    sheet(d < 0, paper(H, W, 30, (.945, .892, .795)), 'slip.webp', (1080, 225))
+    # 上面的小尖角，指着玩具说话。单独一张，垫在纸条后面，出小票时能收回去
+    H, W = 208, 192
+    y, x = np.mgrid[0:H, 0:W]
+    tail = np.maximum(np.abs(x - 78 - (y - 20) * .1) - (y - 20) * .4, y - H + 14)
+    sheet(tail + cloud(H, W, 40, 22) * 1.6 < 0, paper(H, W, 34, (.945, .892, .795)), 'slip-tail.webp', (72, 78), 3)
 
 
 def receipt():
