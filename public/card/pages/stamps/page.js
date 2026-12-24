@@ -110,7 +110,8 @@ function draw() {
   count++; mode = 'flying'; hurry = 1; events = [];
   root.classList.remove('landed'); el.result.classList.remove('show', 'done'); el.result.inert = true;
   tilt.tx = tilt.ty = 0;
-  S.gust(); say(C.flying[(count - 1) % C.flying.length]);
+  S.gust();
+  const line = C.flying[(count - 1) % C.flying.length];
   const side = count % 2 ? 1 : -1;
   let start = 0;
   if (first) {
@@ -130,6 +131,7 @@ function draw() {
   const card = cards.at(-1); lastImage = image;
   const on = (t, f) => { if (t >= start) events.push([t, f]); };
   [0.5, 0.9, 1.75, 2.6].forEach((t, i) => on(t, () => S.flap(1 - i * 0.12)));
+  on(T.line, () => say(line));   // 等邮票飞过标题再换字，不然会被挡住
   on(T.unfold, S.unfold);
   on(T.fall - 0.05, () => {
     root.classList.add('landed'); S.land();
@@ -160,13 +162,13 @@ function pose(c) {
   if (c.phase === 'hover') return hover(g, now, c.slot, still);
   if (c.phase === 'scatter') return scatter(g, c.t, c.from, c.slot);
   if (c.phase === 'leave') return leave(g, c.t, c.from, c.side, T.leave);
-  let p = still ? rest(g, 0, c.side, true) : fall(g, c.t, c.side, T.fall, T.unfold);
+  let p = still ? rest(g, 0, c.side, true) : fall(g, c.t, c.side, T.fall, T.unfold, !!c.from);
   // 第一张从开场的位置被风托起来，再接上落叶的路线
   if (c.from && c.t < c.lead) { const k = smooth(c.t / c.lead); p = blend(c.from, p, k); p.y -= Math.sin(k * Math.PI) * g.h * 0.03; }
   if (c.inkAt !== undefined) {   // 盖邮戳的那一下，纸被按下去再弹回来
     const q = c.t - c.inkAt, d = Math.exp(-7 * q) * Math.cos(16 * q);
-    if (!still) { p.z -= 90 * d * smooth(q / 0.03); p.roll += 0.02 * d * c.side; p.pitch -= 0.07 * d; }
-    p.ink = 0.88 * smooth(q / 0.05);
+    if (!still) { p.z -= 150 * d * smooth(q / 0.03); p.y += 9 * d; p.roll += 0.03 * d * c.side; p.pitch -= 0.1 * d; p.yaw += 0.07 * d; }
+    p.ink = 0.96 * smooth(q / 0.05);
   }
   p.yaw += tilt.x; p.pitch -= tilt.y; p.x += tilt.x * 22; p.y += tilt.y * 22;
   return p;
@@ -237,7 +239,7 @@ export default {
     root = r; ctx = c;
     root.innerHTML = `
       <div class="glow" aria-hidden="true"></div>
-      <ul class="album" role="img">${C.stamps.map(s => `<li><img src="${s.mini}" alt=""></li>`).join('')}</ul>
+      <div class="album" role="img">${C.stamps.map(s => `<i style="--m:url(${s.mini})"><img src="${s.mini}" alt=""></i>`).join('')}<span>${C.albumLabel}</span></div>
       <h1 class="title">${C.title}</h1>
       <p class="sub" role="status"></p>
       <button class="spot" type="button"></button>
@@ -250,7 +252,7 @@ export default {
         <div class="start"><button class="btn" type="button">${C.drawLabel}</button></div>
       </div>`;
     const q = s => root.querySelector(s);
-    el = { spot: q('.spot'), sub: q('.sub'), album: q('.album'), slots: [...root.querySelectorAll('.album li')], start: q('.start'), result: q('.result'), name: q('.name'), value: q('.value'), text: q('.text') };
+    el = { spot: q('.spot'), sub: q('.sub'), album: q('.album'), slots: [...root.querySelectorAll('.album i')], start: q('.start'), result: q('.result'), name: q('.name'), value: q('.value'), text: q('.text') };
     // 先放最长的一句，让位置从一开始就定好，后面不会跳
     const long = C.stamps.reduce((a, b) => (b.text.length > a.text.length ? b : a));
     el.name.textContent = long.name; el.value.textContent = `面值 ${long.value}`; el.text.textContent = long.text;

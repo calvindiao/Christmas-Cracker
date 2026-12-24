@@ -18,9 +18,9 @@ export function blend(a, b, k) {
 export function hover(g, t, i, still) {
   const k = i - 1, s = still ? 0 : 1, a = t * 1.15 + i * 2.1;
   return {
-    x: g.cx + k * g.w * 0.235 + Math.sin(a * 0.8) * 5 * s,
+    x: g.cx + k * g.w * 0.27 + Math.sin(a * 0.8) * 5 * s,
     y: g.cy + (k ? 0.13 : -0.12) * g.sh + Math.sin(a) * 8 * s,
-    z: k ? -760 : -560,
+    z: k ? -610 : -420,
     spin: k * 0.2, yaw: Math.PI + (k * -0.34 + Math.sin(a * 0.9) * 0.2 * s),
     pitch: 0.2 + Math.cos(a * 0.7) * 0.12 * s, roll: k * 0.06 + Math.sin(a) * 0.06 * s,
     curl: -(0.62 + Math.sin(a * 1.1) * 0.13 * s), dir: 0.5 * (k || 0.6), cup: 0.05,
@@ -41,17 +41,20 @@ export function rest(g, t, side, still) {
 
 /**
  * 飘落。右、左、右、左地荡，越荡越小；荡到两头时停一下、往上飘一点，经过中间时最快。
+ * 先一路落到比中间低一点的地方，再被一口风托回中间，边托边展开。
  * 第一次经过中间时整个翻一圈（一闪就能看到正面），之后背面朝人慢慢晃，快到时才翻过来。
  * 最后纸从卷着弹开，过一点头再收回来。
  */
-export function fall(g, t, side, T, unfold) {
+export function fall(g, t, side, T, unfold, low) {
   const u = clamp(t / T), left = 1 - u;
   const phase = Math.PI * (u - 0.1) / 0.285, c = Math.cos(phase), s2 = Math.sin(2 * phase), c2 = Math.cos(2 * phase);
   const env = (1 - Math.pow(u, 1.7)) * smooth(left / 0.12), soft = smooth(left / 0.35);
   const amp = g.w * 0.33 * env;
-  const down = 1 - Math.pow(left, 1.4);
-  const top = -g.h * 0.5 - g.sh * 0.45;
+  // low：开场那张从半空起飞，不去挡标题；之后的从画面上方进来
+  const top = low ? -g.h * 0.17 : -g.h * 0.5 - g.sh * 0.42;
   const r = rest(g, t, side, false);
+  const sink = mix(top, r.y + g.h * 0.125, 1 - Math.pow(1 - clamp(u / 0.7), low ? 1.15 : 1.5));
+  const y = mix(sink, r.y, smooth((u - 0.6) / 0.36));
   const flip = Math.PI * (3 - 2 * smooth((u - 0.14) / 0.235) - smooth((u - 0.64) / 0.27)) + 0.42 * Math.sin(phase * 0.9 + 0.6) * env;
   const after = t - T, bounce = after > 0 ? Math.exp(-3.6 * after) * Math.sin(8.5 * after) : 0;
   const o = t - unfold;
@@ -60,7 +63,7 @@ export function fall(g, t, side, T, unfold) {
   const k = smooth((t - T * 0.82) / (T * 0.18));   // 收进停稳的姿态
   return {
     x: r.x + side * amp * c,
-    y: mix(top, r.y, down) - g.h * 0.05 * c2 * env * smooth(u / 0.12) + bounce * 7,
+    y: y - g.h * 0.04 * c2 * env * smooth(u / 0.12) + bounce * 7,
     z: -720 * Math.pow(left, 1.25) + (after > -0.35 ? 70 * Math.sin(clamp((after + 0.35) / 1.0) * Math.PI) : 0),
     spin: side * 4.3 * Math.pow(left, 1.35),
     yaw: r.yaw * k + side * flip,
