@@ -111,7 +111,7 @@ sound.onChange(showSound); showSound(sound.on);
 if (CARD.music) startMusic(CARD.musicVolume);
 setTimeout(() => hint.classList.toggle('on', CARD.music && sound.on && !sound.running), 1200);
 
-if (!reduced && CARD.snow) startSnow($('#snow'), CARD.snow);
+if (!reduced && CARD.snow) startSnow($('#snow'), CARD.snow, () => stage.dataset.page === 'squishy');
 // 开发时可以用 #3 直接打开第 3 页
 const start = clamp((parseInt(location.hash.slice(1), 10) || 1) - 1);
 window.__card = { go: i => go(i), ctx, pages, get current() { return cur; } };
