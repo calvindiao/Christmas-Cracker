@@ -11,7 +11,8 @@
   --pine:#2f5d46; --butter:#f3d9a0; --gold:#e3b04b; --berry:#ec96ae;
   --title:"Card Latin","Card Title","Songti SC","Noto Serif SC",serif;
   --text:"Card Text","Kaiti SC","KaiTi","PingFang SC",serif;
-  --top:calc(env(safe-area-inset-top,0px) + 64px);        /* 顶部留给音效按钮 */
+  --bar:calc(env(safe-area-inset-top,0px) + clamp(16px,5.8cqh,50px));  /* 让开手机顶部的时间栏 */
+  --top:calc(var(--bar) + 58px);                          /* 再留出音效按钮，内容从这里开始 */
   --bottom:calc(env(safe-area-inset-bottom,0px) + 52px);  /* 底部留给页码点 */
   --ease:cubic-bezier(.22,.8,.3,1); --spring:cubic-bezier(.3,1.5,.5,1);
 }
@@ -41,7 +42,7 @@ body{display:grid;place-items:center;color:var(--cream);font:400 17px/1.6 var(--
 .btn:hover{filter:brightness(1.05)}.btn:active{transform:translateY(2px) scale(.97)}.btn[hidden]{display:none}
 :focus-visible{outline:3px solid var(--butter);outline-offset:3px}
 /* 外壳控件 */
-#sound{position:absolute;z-index:20;top:calc(env(safe-area-inset-top,0px) + 12px);right:14px;width:46px;height:46px;padding:10px;border:0;border-radius:50% 46% 52% 48%;background:var(--paper);color:var(--red);cursor:pointer;box-shadow:inset 0 0 0 2px #4a2c2226,0 4px 12px #0c1f4959;transition:transform .16s}
+#sound{position:absolute;z-index:20;top:var(--bar);right:14px;width:46px;height:46px;padding:10px;border:0;border-radius:50% 46% 52% 48%;background:var(--paper);color:var(--red);cursor:pointer;box-shadow:inset 0 0 0 2px #4a2c2226,0 4px 12px #0c1f4959;transition:transform .16s}
 #sound:active{transform:scale(.92)}
 #sound svg{display:block;width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 #sound .bell{fill:currentColor}#sound .mute{display:none;stroke:var(--ink);stroke-width:2.4}
