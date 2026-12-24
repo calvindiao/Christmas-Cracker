@@ -6,15 +6,6 @@ export const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 export const mix = (a, b, k) => a + (b - a) * k;
 export const smooth = v => { v = clamp(v); return v * v * (3 - 2 * v); };
 
-const NUM = ['x', 'y', 'z', 'spin', 'yaw', 'pitch', 'roll', 'curl', 'dir', 'cup', 'alpha', 'shadow'];
-export function blend(a, b, k) {
-  const o = { ...b };
-  for (const n of NUM) o[n] = mix(a[n] ?? 0, b[n] ?? 0, k);
-  o.wave = b.wave.map((v, i) => i === 2 ? v : mix(a.wave[i], v, k));
-  o.corner = b.corner.map((v, i) => mix(a.corner[i], v, k));
-  return o;
-}
-
 /** 开场：三张邮票背面朝外，像挂在风里的叶子。i 是 0、1、2 */
 export function hover(g, t, i, still) {
   const k = i - 1, s = still ? 0 : 1, a = t * 1.15 + i * 2.1;
@@ -40,65 +31,59 @@ export function rest(g, t, side, still) {
   };
 }
 
+const bez = (a, b, c, d, k) => { const i = 1 - k; return i * i * i * a + 3 * i * i * k * b + 3 * i * k * k * c + k * k * k * d; };
+
 /**
- * 飘落。右、左、右、左地荡，越荡越小；每荡一次下一个台阶：荡到两头时停一下，经过中间时最快。
- * 一路在自己的平面里打着转，背面朝人，每次荡过中间都侧一下身，漏出一点点正面；
- * 快到时才翻过来，比终点多沉一点，再被一口风托住，慢慢展开。
- * first：开场那张从原地被托起来；之后的从画面上方进来。
+ * 飘落：一条弧线。先被风带到一侧，再从中间荡到另一侧，低一点点托回中间。
+ * 路上整张纸顺着弧线转一圈，中途翻一次面，最后把卷着的边慢慢放平。
+ * 位置、转圈、翻面都跟着同一个进度 e 走，快慢一致才像一个动作。
+ * from：开场时它原来的姿态；再抽时没有，从画面上方进来。
  */
-export function fall(g, t, side, T, unfold, first) {
-  const u = clamp(t / T), left = 1 - u, W = Math.PI / 0.285;
-  const phase = W * (u - 0.1), c = Math.cos(phase), s = Math.sin(phase);
-  const env = (1 - Math.pow(u, 1.7)) * smooth(left / 0.12), soft = smooth(left / 0.35);
-  const r = rest(g, t, side, false), after = t - T, bounce = after > 0 ? Math.exp(-3.6 * after) * Math.sin(7 * after) : 0;
-  const z = -1000 * Math.pow(left, 0.95) + (after > -0.4 ? 46 * Math.sin(clamp((after + 0.4) / 1.3) * Math.PI) : 0);
-  const far = (VIEW - z) / VIEW;   // 下面的 x、y 按屏幕上看到的位置算，再换回空间里的位置
-  const stair = p => p - 0.4 * Math.sin(2 * p), s0 = stair(-0.1 * W), s1 = stair(3 * Math.PI);
-  const down = u >= 0.955 ? 1 : (stair(phase) - s0) / (s1 - s0);
-  const top = first ? -g.h * 0.35 : -g.h * 0.5 - g.sh * 0.32;
-  const sink = Math.sin(smooth((u - 0.62) / 0.38) * Math.PI) * g.h * 0.03;
-  const flip = Math.PI * (1 - smooth((u - 0.6) / 0.27)) + 1.12 * s * smooth(u / 0.12) * smooth((0.64 - u) / 0.14);
-  const o = t - unfold, hold = 1.36 - 0.42 * c * c * soft;   // 荡到头时松一点，冲下来时卷紧
-  const curl = o <= 0 ? hold : (hold - r.curl) * Math.exp(-2.5 * o) * Math.cos(3.1 * o) + r.curl;
-  const k = smooth((t - T * 0.8) / (T * 0.2));   // 收进停稳的姿态
+export function fall(g, t, side, T, unfold, from) {
+  const u = clamp(t / T), e = from ? 1 - Math.pow(1 - Math.pow(u, 1.45), 2.2) : 1 - Math.pow(1 - u, 2.1);
+  const a = from || { x: side * g.w * 0.1, y: -g.h * 0.5 - g.sh * 0.5, z: -640, spin: 0, yaw: Math.PI, pitch: 0.25, roll: side * 0.3, curl: 0.8, dir: 0.5 * side, wave: [2, 5, 0], shadow: 0 };
+  const r = rest(g, t, side, false), after = t - T, k = smooth((u - 0.7) / 0.3);
+  const z = mix(a.z, 0, e) - 230 * Math.sin(Math.PI * e) + (after > -0.25 ? 26 * Math.sin(clamp((after + 0.25) / 0.7) * Math.PI) : 0);
+  const far = (VIEW - z) / VIEW, near = VIEW / (VIEW - a.z);   // 弧线按屏幕上看到的位置画，再换回空间里的位置
+  const flip = smooth((e - 0.36) / 0.52), o = t - unfold;
+  const tight = mix(a.curl, 0.98, smooth(e / 0.4));
   return {
-    x: r.x + side * g.w * 0.215 * env * c * far,
-    y: (mix(top, r.y, down) + sink) * far + bounce * 6,
+    x: bez(a.x * near, side * g.w * 0.62, -side * g.w * 0.5, r.x, e) * far,
+    y: bez(a.y * near, g.cy - g.h * 0.46, g.cy + g.h * 0.2, r.y, e) * far,
     z,
-    spin: side * 6.9 * Math.pow(left, 1.6),
-    yaw: r.yaw * k + side * flip,
-    pitch: r.pitch * k + (0.2 + 0.5 * s * s) * soft * Math.pow(left, 0.3),
-    roll: r.roll * k - side * 0.7 * c * env + bounce * 0.03 * side,
-    curl, dir: mix(0.62 * side, r.dir, k), cup: 0.06 * (1 - k),
-    wave: [mix(5, r.wave[0], k), 5, t * 7], corner: r.corner.map(v => v * k),
-    alpha: 1, shadow: mix(0.05, r.shadow, smooth((t - T * 0.88) / 0.7)),
+    spin: a.spin * (1 - smooth(e / 0.6)),
+    yaw: mix(side > 0 ? a.yaw : a.yaw - Math.PI * 2, r.yaw, flip),
+    pitch: mix(a.pitch, r.pitch, e) + 0.3 * Math.sin(Math.PI * e),
+    roll: mix(a.roll - side * Math.PI * 2, r.roll, e),
+    curl: o <= 0 ? tight : r.curl + (tight - r.curl) * Math.exp(-4.2 * o) * Math.cos(4.4 * o),
+    dir: mix(a.dir, r.dir, e), cup: 0.05 * (1 - k),
+    wave: [mix(2.2, r.wave[0], k), 5, a.wave[2] + t * 4], corner: r.corner.map(v => v * k),
+    alpha: 1, shadow: mix(a.shadow * (1 - smooth(e / 0.3)), r.shadow, smooth((t - T * 0.82) / 0.5)),
   };
 }
 
-/** 被风吹走：先被掀起一角，再打着旋从侧上方飞出去 */
+/** 被风吹走：先被掀起一角，再从侧上方飞出去 */
 export function leave(g, t, from, side, T) {
-  const u = clamp(t / T), lift = smooth(u / 0.4), go = Math.pow(clamp((u - 0.12) / 0.88), 2.1);
-  const dip = Math.sin(clamp(u / 0.22) * Math.PI) * 7;
+  const u = clamp(t / T), lift = smooth(u / 0.45), go = Math.pow(u, 2.2);
   return {
     ...from,
-    x: from.x - side * go * g.w * 1.15 + side * Math.sin(clamp(u / 0.5) * Math.PI) * g.w * 0.05,
-    y: from.y + dip - go * g.h * 0.5,
-    z: from.z + go * 160,
-    spin: from.spin - side * go * 1.5, yaw: from.yaw - side * go * 3.6,
-    pitch: from.pitch + lift * 0.5, roll: from.roll - side * (lift * 0.12 + go * 0.5),
-    curl: mix(from.curl, 1.25, lift), dir: mix(from.dir, -0.6 * side, lift),
-    wave: [mix(from.wave[0], 5, lift), 5, from.wave[2] + t * 9], shadow: from.shadow * (1 - lift * 0.75),
+    x: from.x - side * go * g.w * 1.2, y: from.y - go * g.h * 0.42, z: from.z + go * 120,
+    yaw: from.yaw - side * go * 1.2, pitch: from.pitch + lift * 0.35, roll: from.roll - side * go * 1.5,
+    curl: mix(from.curl, 0.85, lift), dir: mix(from.dir, -0.6 * side, lift),
+    wave: [mix(from.wave[0], 3, lift), 5, from.wave[2] + t * 5], shadow: from.shadow * (1 - lift * 0.8),
     alpha: 1 - smooth((u - 0.86) / 0.14),
   };
 }
 
+export const SCATTER = 0.95;
+
 /** 开场没被抽中的两张：被风卷到画面外 */
 export function scatter(g, t, from, i) {
-  const u = clamp(t / 1.25), go = Math.pow(u, 1.9), d = i === 0 ? -1 : i === 2 ? 1 : 0.35;
+  const u = clamp(t / SCATTER), go = Math.pow(u, 1.9), d = i === 0 ? -1 : i === 2 ? 1 : 0.35;
   return {
     ...from,
-    x: from.x + d * go * g.w * 1.05, y: from.y + Math.sin(u * Math.PI) * 12 - go * g.h * 0.62, z: from.z + go * 260,
-    spin: from.spin + d * go * 3.4, yaw: from.yaw + d * go * 1.1, pitch: from.pitch + go * 0.6, roll: from.roll + d * go * 0.7,
-    curl: from.curl - go * 0.5, wave: [mix(from.wave[0], 6, u), 5, from.wave[2] + t * 9], alpha: 1 - smooth((u - 0.85) / 0.15),
+    x: from.x + d * go * g.w * 1.1, y: from.y + Math.sin(u * Math.PI) * 10 - go * g.h * 0.5, z: from.z + go * 200,
+    pitch: from.pitch + go * 0.5, roll: from.roll + d * go * 2.2,
+    curl: from.curl - go * 0.3, wave: [mix(from.wave[0], 4, u), 5, from.wave[2] + t * 6], alpha: 1 - smooth((u - 0.85) / 0.15),
   };
 }

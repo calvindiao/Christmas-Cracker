@@ -104,36 +104,24 @@ void main(){
 const PVS = `#version 300 es
 precision highp float;
 in vec4 aA;  // x y 大小 角度
-in vec4 aB;  // 种类 透明 暖色 -
+in vec2 aB;  // 种类 透明
 uniform vec2 uView; uniform float uDpr;
-out float vR, vK, vA, vW, vS;
+out float vR, vK, vA;
 void main(){
   gl_Position = vec4(aA.x / (uView.x * 0.5), -aA.y / (uView.y * 0.5), 0.0, 1.0);
-  gl_PointSize = aA.z * uDpr; vS = aA.z * uDpr;
-  vR = aA.w; vK = aB.x; vA = aB.y; vW = aB.z;
+  gl_PointSize = aA.z * uDpr;
+  vR = aA.w; vK = aB.x; vA = aB.y;
 }`;
 const PFS = `#version 300 es
 precision highp float;
-in float vR, vK, vA, vW, vS;
+in float vR, vK, vA;
+uniform sampler2D uDot;   // 左半是星光，右半是雪花
 out vec4 o;
-float seg(vec2 p, vec2 a, vec2 b){ vec2 q = p - a, d = b - a; return length(q - d * clamp(dot(q, d) / dot(d, d), 0.0, 1.0)); }
 void main(){
-  vec2 p = gl_PointCoord * 2.0 - 1.0;
+  vec2 p = gl_PointCoord - 0.5;
   float c = cos(vR), s = sin(vR); p = mat2(c, -s, s, c) * p;
-  float px = 2.0 / vS, a = 0.0;
-  if (vK < 0.5) { float r = length(p); a = smoothstep(1.0, 0.12, r); a *= a; }
-  else if (vK < 1.5) {               // 手绘四角星
-    vec2 q = abs(p); float d = pow(q.x, 0.52) + pow(q.y, 0.52);
-    a = smoothstep(0.98 + px, 0.98 - px * 2.0, d);
-    a = max(a, 0.35 * smoothstep(0.6, 0.0, length(p)));
-  } else {                           // 六瓣雪花
-    float an = atan(p.y, p.x), r = length(p); an = mod(an + 0.5236, 1.0472) - 0.5236;
-    vec2 q = r * vec2(cos(an), abs(sin(an)));
-    float d = min(seg(q, vec2(0.0), vec2(0.9, 0.0)), min(seg(q, vec2(0.42, 0.0), vec2(0.62, 0.2)), seg(q, vec2(0.66, 0.0), vec2(0.8, 0.14))));
-    a = smoothstep(0.055 + px, 0.055 - px, d);
-  }
-  vec3 col = mix(vec3(0.95, 0.97, 1.0), vec3(1.0, 0.82, 0.46), vW);
-  a *= vA; o = vec4(col * a, a);
+  if (max(abs(p.x), abs(p.y)) > 0.5) discard;
+  o = texture(uDot, vec2((p.x + 0.5 + vK) * 0.5, p.y + 0.5)) * vA;
 }`;
 
 function program(gl, vs, fs) {
@@ -229,7 +217,7 @@ export class PaperStage {
     const gl = this.gl = canvas.getContext('webgl2', { alpha: true, antialias: true, premultipliedAlpha: true, powerPreference: 'low-power' });
     if (!gl) throw new Error('webgl2');
     canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); this.lost = true; });
-    canvas.addEventListener('webglcontextrestored', () => { this.lost = false; this.init(); this.images.forEach((im, i) => im && this.setImage(i, im)); this.backs.forEach((im, i) => im && this.setBack(i, im)); this.resize(this.w, this.h, this.dpr); });
+    canvas.addEventListener('webglcontextrestored', () => { this.lost = false; this.init(); this.images.forEach((im, i) => im && this.setImage(i, im)); this.backs.forEach((im, i) => im && this.setBack(i, im)); if (this.dotImages) this.setDots(this.dotImages); this.resize(this.w, this.h, this.dpr); });
     this.init();
   }
 
@@ -248,8 +236,8 @@ export class PaperStage {
     this.pvao = gl.createVertexArray(); gl.bindVertexArray(this.pvao);
     this.pbuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, this.pbuf);
     const a1 = gl.getAttribLocation(this.dots.p, 'aA'), a2 = gl.getAttribLocation(this.dots.p, 'aB');
-    gl.enableVertexAttribArray(a1); gl.vertexAttribPointer(a1, 4, gl.FLOAT, false, 32, 0);
-    gl.enableVertexAttribArray(a2); gl.vertexAttribPointer(a2, 4, gl.FLOAT, false, 32, 16);
+    gl.enableVertexAttribArray(a1); gl.vertexAttribPointer(a1, 4, gl.FLOAT, false, 24, 0);
+    gl.enableVertexAttribArray(a2); gl.vertexAttribPointer(a2, 2, gl.FLOAT, false, 24, 16);
     gl.bindVertexArray(null);
     this.tex = []; this.shadowTex = [];
     this.backTex = [];
@@ -279,6 +267,13 @@ export class PaperStage {
   }
 
   setBack(i, img) { this.backs[i] = img; this.backTex[i] = this.texture(img); }
+
+  /** 星光和雪花拼成一张图，每格都留一圈透明边 */
+  setDots(list) {
+    const c = canvas2d(256, 128), g = c.getContext('2d');
+    list.forEach((im, i) => { const k = 120 / Math.max(im.width, im.height), w = im.width * k, h = im.height * k; g.drawImage(im, i * 128 + 64 - w / 2, 64 - h / 2, w, h); });
+    this.dotImages = list; this.dotTex = this.texture(c);
+  }
 
   resize(w, h, dpr) {
     this.w = w; this.h = h; this.dpr = dpr;
@@ -334,14 +329,15 @@ export class PaperStage {
 
   end() {}
 
-  // list 每 8 个数一颗：x y 大小 角度 种类 透明 暖色 0
+  // list 每 6 个数一颗：x y 大小 角度 种类（0 星光，1 雪花） 透明
   points(list, n) {
-    if (!n) return;
+    if (!n || !this.dotTex) return;
     const gl = this.gl, { p, u } = this.dots;
     gl.useProgram(p); gl.bindVertexArray(this.pvao);
     gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE);
     gl.uniform2f(u.uView, this.w, this.h); gl.uniform1f(u.uDpr, this.dpr);
-    gl.bindBuffer(gl.ARRAY_BUFFER, this.pbuf); gl.bufferData(gl.ARRAY_BUFFER, list.subarray(0, n * 8), gl.DYNAMIC_DRAW);
+    gl.uniform1i(u.uDot, 0); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.dotTex);
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.pbuf); gl.bufferData(gl.ARRAY_BUFFER, list.subarray(0, n * 6), gl.DYNAMIC_DRAW);
     gl.drawArrays(gl.POINTS, 0, n);
   }
 }

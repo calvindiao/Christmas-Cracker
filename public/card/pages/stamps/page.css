@@ -1,10 +1,11 @@
-.p-stamps{display:flex;flex-direction:column;align-items:center}
+.p-stamps{padding-top:calc(var(--top) + 2.2cqh);display:flex;flex-direction:column;align-items:center}
 .p-stamps .sky{position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none}
 .p-stamps .glow{position:absolute;left:50%;top:0;width:120cqw;height:120cqw;margin-left:-60cqw;pointer-events:none;opacity:0;transform:translateY(var(--y,0)) scale(.7);transition:opacity .9s ease,transform 1.2s var(--ease);background:radial-gradient(circle,#ffdf9eb3 0,#fbd58c8c 30%,#f3b96a3d 47%,#f3b96a00 68%)}
 .p-stamps.landed .glow{opacity:1;transform:translateY(var(--y,0)) scale(1)}
 .p-stamps header{position:relative;z-index:4;width:100%;pointer-events:none;transition:opacity .3s ease}
-.p-stamps::before{content:"";position:absolute;left:8px;right:8px;top:calc(var(--top) - 14px);height:148px;background:radial-gradient(closest-side,#0c1f49b8,#0c1f498c 55%,#0c1f4900)}
-.p-stamps.lift header,.p-stamps.lift .album{opacity:.12}
+.p-stamps::before{content:"";position:absolute;left:8px;right:8px;top:calc(var(--top) + 2.2cqh - 14px);height:148px;background:radial-gradient(closest-side,#0c1f49b8,#0c1f498c 55%,#0c1f4900)}
+.p-stamps::before{transition:opacity .3s ease}
+.p-stamps.lift header,.p-stamps.lift::before{opacity:0}
 .p-stamps .title{letter-spacing:.06em}
 .p-stamps .sub{min-height:3.2em;margin-top:.3em;white-space:pre-line;transition:opacity .25s ease}
 .p-stamps.flying .sub{opacity:0}
@@ -16,19 +17,20 @@
 .p-stamps .spot{flex:1;min-height:0;width:100%;margin:0;padding:0;border:0;background:none;cursor:pointer;touch-action:none;border-radius:24px}
 .p-stamps .spot:focus-visible{outline-offset:-6px}
 
-/* 左上角的集邮册：没抽到的是淡淡的邮票剪影 */
-.p-stamps .album{position:absolute;z-index:2;left:16px;top:calc(env(safe-area-inset-top,0px) + 13px);display:flex;align-items:center;gap:5px;transition:opacity .3s ease}
-.p-stamps .album i{position:relative;width:33px;height:44px}
-.p-stamps .album i::before{content:"";position:absolute;inset:0;background:var(--cream);opacity:.2;-webkit-mask:var(--m) center/100% 100% no-repeat;mask:var(--m) center/100% 100% no-repeat}
-.p-stamps .album i::after{content:"";position:absolute;inset:5px 4px;border:1.5px dashed #fff6e6b3;border-radius:2px}
-.p-stamps .album i.got::before,.p-stamps .album i.got::after{opacity:0;transition:opacity .2s .3s}
-.p-stamps .album span{margin-left:5px;font-size:15px;line-height:1.2;text-shadow:0 1px 6px #0c1f49}
-.p-stamps .album img{position:absolute;z-index:1;inset:0;width:100%;height:100%;opacity:0;transform:translateY(18px) scale(1.7) rotate(14deg);transition:opacity .25s ease,transform .6s var(--spring)}
-.p-stamps .album i.got img{opacity:1;transform:none}
+/* 小装饰：左上角的松枝，空白处慢慢晃的雪花 */
+.p-stamps .deco{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.p-stamps .deco img{position:absolute;display:block}
+.p-stamps .sprig{left:-16px;top:-12px;width:min(46cqw,200px);transform-origin:0 0;animation:p-stamps-sway 7s ease-in-out infinite alternate}
+.p-stamps .f1{left:5cqw;top:33cqh;width:34px;opacity:.85;animation:p-stamps-bob 6s ease-in-out infinite alternate}
+.p-stamps .f2{right:6cqw;top:27cqh;width:26px;opacity:.75;animation:p-stamps-bob 7.5s -3s ease-in-out infinite alternate}
+.p-stamps .f3{right:4cqw;top:61cqh;width:34px;opacity:.85;animation:p-stamps-bob 6.6s -1.5s ease-in-out infinite alternate}
+@keyframes p-stamps-sway{from{transform:rotate(-1.2deg)}to{transform:rotate(2.2deg)}}
+@keyframes p-stamps-bob{from{transform:translateY(-5px) rotate(-10deg)}to{transform:translateY(7px) rotate(14deg)}}
 
 /* 下面那张纸条 */
-.p-stamps .foot{position:relative;z-index:2;width:100%;display:grid;justify-items:center;align-items:end}
+.p-stamps .foot{position:relative;z-index:2;width:100%;display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;align-items:end}
 .p-stamps .foot>*{grid-area:1/1}
+@media(max-width:340px){.p-stamps .acts{gap:8px}.p-stamps .acts .btn{padding-inline:11px}}
 .p-stamps .result{width:100%;display:grid;justify-items:center;gap:14px;visibility:hidden}
 .p-stamps .result.on{visibility:visible}
 .p-stamps .slip{position:relative;width:min(100%,350px);opacity:0;transform:translateY(26px) rotate(-3deg);transition:opacity .16s ease,transform .2s ease;color:var(--ink)}
@@ -49,10 +51,9 @@
 .p-stamps .result.done .acts .btn{opacity:1;transform:none}
 .p-stamps .result.done .acts .btn:active{transform:translateY(2px) scale(.97);transition-duration:.12s}
 .p-stamps .foot .note{margin:0;font-size:16px;text-align:center;text-shadow:0 1px 8px #0c1f49,0 0 3px #0c1f49}
-.p-stamps .aloft{align-self:center;display:grid;gap:6px;opacity:0;transform:translateY(10px);transition:opacity .25s ease,transform .5s var(--ease)}
+.p-stamps .aloft{align-self:center;opacity:0;transform:translateY(10px);transition:opacity .25s ease,transform .5s var(--ease)}
 .p-stamps .aloft .line{margin:0;font:400 22px/1.4 var(--title);text-align:center;text-shadow:0 1px 10px #0c1f49,0 0 3px #0c1f49}
-.p-stamps .aloft .note{opacity:.86}
-.p-stamps.flying .aloft{opacity:1;transform:none;transition-delay:.35s}
+.p-stamps.flying .aloft{opacity:1;transform:none;transition-delay:.15s}
 .p-stamps .start{display:grid;justify-items:center;gap:16px;transition:opacity .25s ease,transform .3s ease}
 .p-stamps .start.off{opacity:0;transform:translateY(10px);visibility:hidden;transition:opacity .25s ease,transform .3s ease,visibility 0s .3s}
 .p-stamps .start .btn{min-height:56px;padding-inline:34px;font-size:20px;animation:p-stamps-nudge 2.6s ease-in-out infinite}
@@ -60,5 +61,5 @@
 .p-stamps .flat{position:absolute;left:50%;top:50%;z-index:3;pointer-events:none;transform-style:preserve-3d}
 .p-stamps .flat *{position:absolute;inset:0;width:100%;height:100%;backface-visibility:hidden}
 .p-stamps .flat i{transform:rotateY(180deg);background-size:100% 100%;-webkit-mask:center/100% 100% no-repeat;mask:center/100% 100% no-repeat}
-@media(max-height:700px){.p-stamps .sub{min-height:2.9em;font-size:16px;line-height:1.450}.p-stamps .result{gap:12px}.p-stamps .slip div{padding-block:8px 10px}}
+@media(max-height:700px){.p-stamps{padding-top:var(--top)}.p-stamps::before{top:calc(var(--top) - 14px)}.p-stamps .sub{min-height:2.9em;font-size:16px;line-height:1.450}.p-stamps .result{gap:12px}.p-stamps .slip div{padding-block:8px 10px}}
 @media(prefers-reduced-motion:reduce){.p-stamps *,.p-stamps .start .btn{animation:none!important;transition-duration:.01s!important}}
