@@ -1,0 +1,59 @@
+// 第 1 页「拉开圣诞拉炮」的全部可调参数。改这里就行，不用动 page.js
+export default {
+  // —— 素材（路径相对 index.html；三张拉炮图同尺寸、同位置，叠起来严丝合缝）——
+  assets: {
+    full: './assets/cracker-full.png',      // 完整拉炮
+    left: './assets/cracker-left.png',      // 裂开的左半（没有或加载失败时，自动用整图按锯齿线切开）
+    right: './assets/cracker-right.png',    // 裂开的右半
+    label: './assets/cracker-label.webp',   // 说明文字垫的纸片
+    slip: './assets/cracker-slip.webp',     // 冷笑话纸条
+    crown: './assets/cracker-crown.webp',   // 拉炮里掉出来的纸皇冠
+  },
+
+  // —— 文案 ——
+  text: {
+    title: ['Merry', 'Christmas'],
+    sub: '拆一份来自冬夜的圣诞惊喜',
+    note: ['在英式圣诞传统里，拉响圣诞拉炮', '就能拆出藏在里面的小礼物与祝福。'],
+    hint: '双指拉开 / 左右滑动 / 点击拉响它',
+    hintShake: '或轻甩手机',                  // 只有真的收得到摇动信号时才显示
+    whisper: '按规矩要两个人一起拉，另一头我替你握好了。',
+    almost: '再用力一点点',                   // 没拉够就松手时，提示区短暂换成这句
+    popped: ['啪！', '你的圣诞惊喜已拆封'],
+    button: '看看里面有什么',
+    slipHead: '附赠：纸皇冠一顶、冷笑话一则',
+    // 每次随机抽一则，不会连着两次一样
+    jokes: [
+      ['圣诞树为什么学不会织毛衣？', '因为它老是掉针。'],
+      ['雪人最怕听到哪句夸奖？', '“你好暖啊。”'],
+      ['圣诞老人为什么总走烟囱？', '全世界的钥匙，他一把都没带。'],
+      ['鲁道夫的鼻子一直亮红灯，驯鹿怎么还敢往前飞？', '天上没有摄像头。'],
+    ],
+    forceJoke: null,                          // 测试用：填 0 到 3 固定抽到哪一则
+  },
+
+  // —— 手势 ——
+  gesture: {
+    threshold: 60,       // 拉开多少像素就裂开（单指横向距离，或两指张开的距离）
+    tapSlop: 8,          // 移动不超过这个像素算点击
+    chargeMs: 300,       // 点击后自动绷紧多久才裂开
+    lateSoundMs: 700,    // 手机要等手指抬起才准出声：裂开后这段时间内抬手，补上那一声
+  },
+  shake: {
+    enabled: true,       // 轻甩手机也能拉响
+    force: 13,           // 甩动力度（米每二次方秒），越大越要用力
+    hits: 2,             // 600 毫秒内要超过几次才算，避免走路误触
+  },
+
+  // —— 拉开以后 ——
+  autoTransition: false, // true：自动柔和进入第 2 页；false：点按钮再进入
+  autoDelayMs: 2600,     // 自动进入前，让人看清文字的时间（从裂开算起）
+  revealMs: 550,         // 裂开后多久浮现文字和按钮
+
+  // —— 彩纸：25 到 35 片，其中 stars 片是四角星 ——
+  confetti: {
+    count: 34, stars: 6,
+    colors: ['#b9483d', '#4f7358', '#f3deb0', '#e59a98'],  // 暖红、松针绿、奶油黄、草莓粉
+    starColor: '#f0c56a',
+  },
+};
