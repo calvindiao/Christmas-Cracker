@@ -51,13 +51,13 @@ function say(text, tip, { now = false } = {}) {
   lineAt = performance.now(); if (tip) $.tip.textContent = tip;
   if ($.say.textContent === text) return true;
   $.say.textContent = text;
-  if (!ctx.reduced) play($.say, [{ transform: 'translateY(7px) rotate(-.6deg)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 320, easing: 'cubic-bezier(.3,1.4,.5,1)' });
+  if (!ctx.reduced) play($.say, [{ transform: 'translateY(7px) rotate(-.6deg)', opacity: .35 }, { transform: 'none', opacity: 1 }], { duration: 320, easing: 'cubic-bezier(.3,1.4,.5,1)' });
   return true;
 }
 const T = () => C.toys[toy], line = key => T().lines.find(l => l[0] === key)?.[1];
 function seam(v) { $.run.style.transform = `translateX(${(v - 1) * 100}%)`; $.runSvg.style.transform = `translateX(${(1 - v) * 100}%)`; $.pct.textContent = Math.round(v * 100) + '%'; }
 function unseam() { $.slip.classList.add('snap'); $.slip.classList.remove('loading'); seam(0); void $.run.offsetWidth; $.slip.classList.remove('snap'); }   // 归零不倒着退，直接换成空的
-const kneadTip = () => last?.taps >= C.nudgeAfter ? C.tips.whole : p > C.late ? C.tips.late : C.tips.knead;
+const kneadTip = () => $.whole.classList.contains('on') ? C.tips.grip : last?.taps >= C.nudgeAfter ? C.tips.whole : p > C.late ? C.tips.late : C.tips.knead;
 const ARROW = '<svg viewBox="0 0 28 16" aria-hidden="true"><path d="M2 8.6c7-.9 14-1 22.5-.5M18.5 2.5c1.8 2.3 3.8 4.2 6.5 5.6-2.7 1.3-4.8 3-6.7 5.5"/></svg>';   // 和第二页按钮上的是同一支手绘箭头
 /** 下面那个按钮一直都在：没捏透是不起眼的「先不捏了」，捏透后是红色主按钮 */
 function onward(main) { $.next.className = main ? 'btn next' : 'btn next quiet'; $.next.textContent = main ? C.next : C.skip; if (main) $.next.insertAdjacentHTML('beforeend', ARROW); }
@@ -73,7 +73,7 @@ async function show(first) {
   if (!ctx.reduced) play($.bag, [
     { transform: 'translateY(-125%) rotate(7deg)', easing: 'cubic-bezier(.35,.1,.5,1)' }, { transform: 'translateY(2.5%) rotate(-5deg)', offset: .46, easing: 'ease-in-out' },
     { transform: 'translateY(-.6%) rotate(3deg)', offset: .64, easing: 'ease-in-out' }, { transform: 'translateY(0) rotate(-1.4deg)', offset: .82, easing: 'ease-in-out' }, { transform: 'none' }], { duration: 1150, delay: first ? 120 : 0 });
-  if (first && !ctx.reduced) play($.head, [{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 340, delay: 520, easing: 'ease-out' });   // 标题等袋子落过去再出来，不和它叠字
+  if (!ctx.reduced) { if (first) play($.head, [{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 340, delay: 520, easing: 'ease-out' }); play($.tag, [{ opacity: 0 }, { opacity: 1 }], { duration: 340, delay: 860 }); }   // 标题和小字等袋子落稳再出来，不和它叠字
   after(620, () => { ctx.sound.chime(2350, .07); ctx.sound.chime(3560, .035, .07); });
 
   const s = store[toy] ||= { got: 0, more: 0, files: null, job: null, listen: null }, t0 = performance.now();
@@ -103,7 +103,7 @@ addEventListener('message', e => {
   else if (m.type === 'state' && phase !== 'load' && m.round === round) update(m);
 });
 function ready() {
-  phase = 'tap'; unseam(); $.bag.classList.add('live'); sticker('whole');
+  phase = 'tap'; if (ctx.reduced) unseam(); else { play($.run, [{ opacity: 1 }, { opacity: 0 }], { duration: 260, fill: 'none' }); after(240, unseam); } $.bag.classList.add('live'); sticker('whole');   // 装袋的金线淡掉，再换成空的进度线
   say(T().lines[0][1], C.tips.tap, { now: true }); hintIn(C.hintAfter);
 }
 function touch(m) {
@@ -114,7 +114,7 @@ function touch(m) {
 function update(m) {
   const was = held; last = m; held = m.held; p = m.p; seam(p); if (was && !held) freeAt = performance.now(); if (held) hintOff();
   if (m.done && !done) return finish();
-  if (!done && Math.floor(m.taps / C.nudgeAfter) > nudged) { nudged++; $.tip.textContent = C.tips.whole; if (!ctx.reduced) play($.whole, [6, -6, 14, -2, 11, 3, 6].map((r, i) => ({ transform: `rotate(${r}deg) scale(${[1, 1.12, 1.16, 1.12, 1.1, 1.04, 1][i]})` })), { duration: 900, fill: 'none' }); } else if (!m.taps && nudged) { nudged = 0; if (phase === 'knead') $.tip.textContent = kneadTip(); }
+  if (!done && Math.floor(m.taps / C.nudgeAfter) > nudged) { nudged++; $.tip.textContent = C.tips.whole; if (!ctx.reduced) play($.whole, [6, -6, 14, -2, 11, 3, 6].map((r, i) => ({ transform: `rotate(${r}deg) scale(${[1, 1.12, 1.16, 1.12, 1.1, 1.04, 1][i]})` })), { duration: 900, fill: 'none' }); } else if (!done && !m.taps && nudged) { nudged = 0; if (phase === 'knead') $.tip.textContent = kneadTip(); }
   if (done) return;
   if (was && !held) {
     if (phase === 'tap') { phase = p > .03 ? 'knead' : 'hold'; if (phase === 'hold') say(line('tap'), C.tips.hold, { now: true }); }
@@ -221,7 +221,7 @@ export default {
     $.next.onclick = () => ctx.next(); $.receipt.onclick = closeReceipt;
     $.bag.addEventListener('pointerdown', () => { if (phase !== 'load') return; $.tip.textContent = C.tips.early; if (!ctx.reduced) play($.poster, [{ transform: 'none' }, { transform: 'rotate(-2deg)' }, { transform: 'rotate(1.6deg)' }, { transform: 'none' }], { duration: 320 }); ctx.sound.chime(2350, .05); });
     // 圆贴纸：按住整只捏；捏透后换一只；出错时重试
-    const w = $.whole, squeeze = d => { w.classList.toggle('on', d); if (d) hintOff(); tell('squeeze', { down: d }); }; let own = null, spent = false;
+    const w = $.whole, squeeze = d => { w.classList.toggle('on', d); if (d) { hintOff(); if (!done) $.tip.textContent = C.tips.grip; } else if (!done && phase === 'knead') $.tip.textContent = kneadTip(); tell('squeeze', { down: d }); }; let own = null, spent = false;
     w.addEventListener('pointerdown', e => { spent = false; if (e.button || w.disabled || w.dataset.kind !== 'whole') return; own = e.pointerId; try { w.setPointerCapture(own); } catch { /* 有的浏览器不让 */ } squeeze(true); });
     // 按着按着捏透了，贴纸会当场变成「再捏一次」：松手一定要放开玩具，松手带出来的那一下点击不算数
     for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) w.addEventListener(t, e => { if (own !== e.pointerId) return; own = null; spent = w.dataset.kind !== 'whole'; squeeze(false); });
@@ -246,5 +246,6 @@ function again() {
   for (const b of $.air.querySelectorAll('.bit')) b.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180, fill: 'forwards' });
   round++; done = printed = held = false; nudged = 0; phase = 'tap'; p = 0; last = null; lineI = edgeI = 0; unseam(); sticker('whole', true); onward(false);
   after(g, () => tell('renew', { round })); after(g + 700, () => sticker('whole'));
+  if (!ctx.reduced) play($.tag, [{ opacity: 1 }, { opacity: 0, offset: .2 }, { opacity: 0, offset: .7 }, { opacity: 1 }], { duration: 620, delay: Math.max(0, g - 80), fill: 'none' });   // 小字跟着袋子走，再跟着新的回来
   say(T().lines[0][1], C.tips.tap, { now: true }); hintIn(2400 + g);
 }

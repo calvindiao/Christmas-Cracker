@@ -148,10 +148,10 @@ def slip():
     d = np.hypot(np.maximum(qx, 0), np.maximum(qy, 0)) + np.minimum(np.maximum(qx, qy), 0) - r + wob
     sheet(d < 0, paper(H, W, 30, (.945, .892, .795)), 'slip.webp', (1080, 225))
     # 上面的小尖角，指着玩具说话。单独一张，垫在纸条后面，出小票时能收回去
-    H, W = 208, 192
+    H, W = 208, 278
     y, x = np.mgrid[0:H, 0:W]
-    tail = np.maximum(np.abs(x - 78 - (y - 20) * .1) - (y - 20) * .4, y - H + 14)
-    sheet(tail + cloud(H, W, 40, 22) * 1.6 < 0, paper(H, W, 34, (.945, .892, .795)), 'slip-tail.webp', (72, 78), 3)
+    tail = np.maximum(np.abs(x - 124 - (y - 20) * .1) - (y - 20) * .64, y - H + 14)
+    sheet(tail + cloud(H, W, 40, 22) * 2 + cloud(H, W, 9, 23) * 1.6 < 0, paper(H, W, 34, (.945, .892, .795)), 'slip-tail.webp', (104, 78), 3)
 
 
 def receipt():
@@ -160,7 +160,7 @@ def receipt():
     tooth = np.abs(((x - m) / 24) % 1 - .5) * 2 * 13
     wob = cloud(H, W, 200, 40) * 3
     mask = (x > m + wob) & (x < W - m + wob) & (y > m + tooth) & (y < H - m - 8 - tooth)
-    col = paper(H, W, 44, (1.0, .985, .945))
+    col = paper(H, W, 44, (.992, .962, .902))
     fold = np.exp(-((y - H * .5 - wob * 2) / 5) ** 2)
     col = col * (1 - .05 * fold + .02 * np.exp(-((y - H * .5 + 9) / 9) ** 2))[..., None]
     sheet(mask, col, 'receipt.webp', (645, 930), 12)
