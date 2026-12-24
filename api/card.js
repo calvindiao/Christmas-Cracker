@@ -9,7 +9,7 @@ const esc = s => s.replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 
 export default function handler(req, res) {
   const code = String(req.query.c || ''), names = decode(code), title = esc(headline(names));
-  const site = `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL || req.headers.host}`;
+  const site = `https://${req.headers.host}`;
   const meta = { title, 'og:title': title, 'twitter:title': title, description: BLURB, 'og:description': BLURB, 'og:url': `${site}/c/${encodeURIComponent(code)}`, 'og:image': `${site}/assets/share.jpg`, 'twitter:image': `${site}/assets/share.jpg` };
   const html = HTML
     .replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<base href="/">')
