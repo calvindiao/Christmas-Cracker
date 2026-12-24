@@ -1,11 +1,11 @@
-// 全页共用的轻飘雪，画在一张画布上，每秒 30 帧
-export function startSnow(cv, n) {
+// 全页共用的轻飘雪，画在一张画布上，每秒 30 帧；calm() 为真时减到 15 帧，把力气让给捏捏乐
+export function startSnow(cv, n, calm = () => false) {
   const c = cv.getContext('2d'); let w = 0, h = 0, d = 1, last = 0;
   const f = Array.from({ length: n }, () => ({ x: Math.random(), y: Math.random(), r: 0.8 + Math.random() ** 2 * 2.6, v: 0.018 + Math.random() * 0.03, s: Math.random() * 6.3 }));
   const fit = () => { d = Math.min(devicePixelRatio || 1, 1.5); w = cv.clientWidth; h = cv.clientHeight; cv.width = w * d; cv.height = h * d; };
   const ro = new ResizeObserver(fit); ro.observe(cv); fit();
   const tick = t => {
-    requestAnimationFrame(tick); if (t - last < 32) return;
+    requestAnimationFrame(tick); if (t - last < (calm() ? 64 : 32)) return;
     const dt = Math.min(0.1, (t - last) / 1000); last = t;
     c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, w, h); c.fillStyle = '#fffaf0';
     for (const p of f) {
