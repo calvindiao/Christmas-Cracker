@@ -89,7 +89,7 @@ void main(){
   vec3 V = normalize(vec3(0.0, 0.0, ${VIEW}.0) - vP);
   float base = L.z;
   float lit = dot(N, L) / base;                // 平放时正好是 1，不改画的颜色
-  vec3 cool = vec3(0.43, 0.47, 0.70), warm = vec3(1.0);
+  vec3 cool = vec3(0.49, 0.47, 0.62), warm = vec3(1.0);
   vec3 shade = mix(cool, warm, smoothstep(-0.55, 1.0, lit));
   shade += vec3(0.05, 0.045, 0.035) * smoothstep(1.0, 1.25, lit);
   // 卷起来时，内侧凹处更暗

@@ -5,7 +5,7 @@ import { VIEW, SCATTER, hover, rest, fall, leave, scatter, smooth } from './flig
 
 const T = C.time, R = Math.random, pick = n => Math.floor(R() * n);
 let root, ctx, el, stage, g, raf = 0, last = 0, active = false, ready = null;
-let mode, cards, now, count, lastImage = null, events, dots, tilt, drag, skipClick, press = null, tapAt = 0, nap = 0;
+let mode, cards, now, count, lastImage = null, events, dots, tilt, drag, skipClick, press = null, tapAt = 0, nap = 0, bag = [], kept = false;
 
 const loadImage = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
 
@@ -87,7 +87,7 @@ function reset() {
   mode = 'idle'; now = 0; count = 0; events = []; dots = []; drag = null; skipClick = false;
   tilt = { x: 0, y: 0, tx: 0, ty: 0 };
   const order = [0, 1, 2]; for (let i = 2; i; i--) { const j = pick(i + 1); [order[i], order[j]] = [order[j], order[i]]; }
-  cards = [0, 2, 1].map(i => ({ image: order[i], slot: i, back: i, phase: 'hover', t: 0 }));
+  cards = [0, 2, 1].map(i => ({ image: order[i], slot: i, back: i, phase: 'hover', t: 0, up: 0 }));
   root.classList.remove('landed', 'lift', 'flying');
   el.start.classList.remove('off'); el.start.inert = false;
   el.result.className = 'result'; el.result.inert = true;
@@ -97,14 +97,22 @@ function reset() {
 
 function choose() {
   if (Number.isInteger(C.force)) return C.force;
-  const pool = C.stamps.map((_, i) => i).filter(i => i !== lastImage);
-  return pool[pick(pool.length)];
+  if (!bag.length) {   // 几张都轮过一遍才会重复，也不会连着两次一样
+    bag = C.stamps.map((_, i) => i);
+    for (let i = bag.length - 1; i; i--) { const j = pick(i + 1); [bag[i], bag[j]] = [bag[j], bag[i]]; }
+    if (bag.at(-1) === lastImage) bag.unshift(bag.pop());
+  }
+  return bag.pop();
 }
+
+const late = () => ctx.toast('邮票还在路上，请检查网络后再点一下');
 
 /** slot：开场点中的是哪一张，按钮和键盘默认中间那张 */
 function draw(slot = 1) {
   if (!active) return;
-  if (!stage) { prepare().then(wake).catch(() => ctx.toast('邮票还在路上，请检查网络后再点一下')); return; }
+  if (!stage) {   // 图片还没下载完就点了：先记着，好了马上送下来
+    prepare().then(() => { if (active && mode === 'idle') { measure(); render(0); draw(slot); } }).catch(late); return;
+  }
   if (mode === 'flying') return;
   const first = mode === 'idle', image = choose();
   count++; mode = 'flying'; events = [];
@@ -120,7 +128,7 @@ function draw(slot = 1) {
     const mine = cards.find(c => c.slot === slot), other = cards.find(c => c.image === image);
     [mine.image, other.image] = [other.image, mine.image];
     for (const c of cards) {
-      c.from = { ...c.pose }; c.t = 0; c.phase = c === mine ? 'fall' : 'scatter'; c.side = side;
+      c.from = { ...c.pose }; c.t = 0; c.phase = c === mine ? 'fall' : 'scatter'; c.side = c === mine ? side : c.slot === 1 ? -side : c.slot - 1;
     }
     cards.sort((a, b) => (a === mine) - (b === mine));
   } else {
@@ -133,7 +141,7 @@ function draw(slot = 1) {
   const card = cards.at(-1); lastImage = image;
   const on = (t, f) => { if (t >= start) events.push([t, f]); };
   [0.25, 0.6, 0.95].forEach((t, i) => on(t, () => S.flap(1 - i * 0.2)));
-  on(T.title, () => root.classList.remove('lift'));
+  on(T.title, () => { root.classList.remove('lift', 'flying'); say(count < 2 ? C.received : C.another[(count - 2) % C.another.length]); });
   on(T.unfold, S.unfold);
   on(T.fall - 0.05, () => {
     root.classList.add('landed'); S.land();
@@ -143,7 +151,7 @@ function draw(slot = 1) {
   on(T.mark, () => { card.inkAt = card.t; S.mark(); });
   const open = () => {
     if (!ctx.reduced && performance.now() - tapAt < T.quiet * 1000) { events.push([card.t + 0.1, open]); return; }
-    mode = 'rest'; el.result.classList.add('done'); el.result.inert = false;
+    mode = 'rest'; kept = true; el.result.classList.add('done'); el.result.inert = false;
   };
   on(T.mark + 0.15, open);
   events.sort((a, b) => a[0] - b[0]);
@@ -156,9 +164,8 @@ const phrases = list => list.map(t => `<span>${t}</span>`).join('');
 function arrive(image) {
   const s = C.stamps[image];
   el.name.textContent = s.name; el.value.textContent = `面值 ${s.value}`; el.text.innerHTML = phrases(s.text);
-  root.classList.remove('flying'); el.result.classList.add('show');
+  el.result.classList.add('show');
   el.spot.setAttribute('aria-label', s.alt);
-  say(count < 2 ? C.received : C.another[(count - 2) % C.another.length]);
 }
 
 /** 点一下停稳的邮票：它晃一晃，抖下几颗星光 */
@@ -172,8 +179,10 @@ function poke() {
 
 function pose(c) {
   const still = ctx.reduced;
-  if (c.phase === 'hover') return hover(g, now, c.slot, still);
-  if (c.phase === 'scatter') return scatter(g, c.t, c.from, c.slot);
+  if (c.phase === 'hover') {   // 手指按住的那张先翘起来一点
+    const p = hover(g, now, c.slot, still); p.z += 130 * c.up; p.y -= 8 * c.up; p.roll += 0.09 * c.up * (c.slot - 1 || 1); p.pitch -= 0.12 * c.up; return p;
+  }
+  if (c.phase === 'scatter') return scatter(g, c.t, c.from, c.side);
   if (c.phase === 'leave') return leave(g, c.t, c.from, c.side, T.leave);
   const p = still ? rest(g, 0, c.side, true) : fall(g, c.t, c.side, T.fall, T.unfold, c.from);
   if (c.inkAt !== undefined) {   // 盖邮戳的那一下，纸被按下去再弹回来
@@ -181,7 +190,7 @@ function pose(c) {
     if (!still) { p.z -= 150 * d * smooth(q / 0.03); p.y += 9 * d; p.roll += 0.03 * d * c.side; p.pitch -= 0.1 * d; p.yaw += 0.07 * d; }
     p.ink = 0.96 * smooth(q / 0.05);
   }
-  if (c.pokeAt !== undefined) { const q = c.t - c.pokeAt, d = Math.exp(-6 * q) * Math.sin(26 * q); p.roll += 0.05 * d; p.yaw += 0.1 * d; p.z += 40 * d; }
+  if (c.pokeAt !== undefined) { const q = c.t - c.pokeAt, d = Math.exp(-4.5 * q) * Math.sin(17 * q); p.roll += 0.1 * d; p.yaw += 0.24 * d; p.z += 60 * d; }
   p.yaw += tilt.x; p.pitch -= tilt.y; p.x += tilt.x * 22; p.y += tilt.y * 22;
   return p;
 }
@@ -208,6 +217,7 @@ function frame(ts) {
   now += real;
   for (const c of cards) c.t += real;
   cards = cards.filter(c => !(c.phase === 'scatter' && c.t > SCATTER) && !(c.phase === 'leave' && c.t > T.leave));
+  if (mode === 'idle') for (const c of cards) c.up += ((press?.down && press.slot === c.slot ? 1 : 0) - c.up) * (1 - Math.exp(-16 * real));
   const f = 1 - Math.exp(-9 * real); tilt.x += (tilt.tx - tilt.x) * f; tilt.y += (tilt.ty - tilt.y) * f;
   if (events.length) { const t = cards.at(-1).t; while (events.length && events[0][0] <= t) events.shift()[1](); }
   render(real);
@@ -245,9 +255,10 @@ function pointer() {
   });
   // 记下手指按在哪、按了多久前：开场点空白处也算，但划过去不算；按住一张卡拖开再松手，飞的还是那一张
   root.addEventListener('pointerdown', e => {
-    tapAt = performance.now(); press = { x: e.clientX, y: e.clientY };
+    tapAt = performance.now(); press = { x: e.clientX, y: e.clientY, down: true };
     if (mode === 'idle' && stage && g && cards[0].pose) press.slot = slotAt(e);
   }, true);
+  for (const n of ['pointerup', 'pointercancel', 'pointerleave']) root.addEventListener(n, () => { if (press) press.down = false; }, true);
   root.addEventListener('click', e => { if (mode === 'idle' && !e.target.closest('button') && press && Math.hypot(e.clientX - press.x, e.clientY - press.y) < C.dragThreshold) draw(); });
 }
 
@@ -288,15 +299,17 @@ export default {
     q('.start .btn').onclick = q('.again').onclick = () => draw();
     q('.next').onclick = () => ctx.next();
     pointer(); reset();
+    // 回到第 1 页就算重新开始；从后面翻回来，收到的那张还在
+    new MutationObserver(() => { if (ctx.stage.dataset.page === 'cracker') kept = false; }).observe(ctx.stage, { attributes: true, attributeFilter: ['data-page'] });
     new ResizeObserver(measure).observe(el.spot);
   },
-  async enter() {
-    active = true; clearTimeout(nap); reset();
-    await prepare();
-    if (active) { measure(); last = 0; wake(); }
+  enter() {
+    active = true; clearTimeout(nap); if (!kept || mode !== 'rest') reset();
+    // 不等图片：外壳在这里返回之前不接受点击
+    prepare().then(() => { if (active) { measure(); last = 0; wake(); } }).catch(late);
   },
   leave() {
-    active = false; cancelAnimationFrame(raf); raf = 0; events = []; dots = [];
+    active = false; cancelAnimationFrame(raf); raf = 0; events = []; dots = []; drag = null;
     // 转场结束后缩小画布，把显存让给捏捏乐
     nap = setTimeout(() => stage?.resize(g.w, g.h, 0), 1200);
   },

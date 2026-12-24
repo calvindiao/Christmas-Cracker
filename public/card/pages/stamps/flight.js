@@ -48,14 +48,14 @@ export function fall(g, t, side, T, unfold, from) {
   const flip = smooth((e - 0.36) / 0.52), o = t - unfold;
   const tight = mix(a.curl, 0.98, smooth(e / 0.4));
   return {
-    x: bez(a.x * near, side * g.w * 0.62, -side * g.w * 0.5, r.x, e) * far,
+    x: bez(a.x * near, side * g.w * 0.49, -side * g.w * 0.33, r.x, e) * far,
     y: bez(a.y * near, g.cy - g.h * 0.46, g.cy + g.h * 0.2, r.y, e) * far,
     z,
     spin: a.spin * (1 - smooth(e / 0.6)),
     yaw: mix(side > 0 ? a.yaw : a.yaw - Math.PI * 2, r.yaw, flip),
     pitch: mix(a.pitch, r.pitch, e) + 0.3 * Math.sin(Math.PI * e),
     roll: mix(a.roll - side * Math.PI * 2, r.roll, e),
-    curl: o <= 0 ? tight : r.curl + (tight - r.curl) * Math.exp(-4.2 * o) * Math.cos(4.4 * o),
+    curl: o <= 0 ? tight : r.curl + (tight - r.curl) * Math.exp(-6 * o) * Math.cos(8 * o),
     dir: mix(a.dir, r.dir, e), cup: 0.05 * (1 - k),
     wave: [mix(2.2, r.wave[0], k), 5, a.wave[2] + t * 4], corner: r.corner.map(v => v * k),
     alpha: 1, shadow: mix(a.shadow * (1 - smooth(e / 0.3)), r.shadow, smooth((t - T * 0.82) / 0.5)),
@@ -77,12 +77,12 @@ export function leave(g, t, from, side, T) {
 
 export const SCATTER = 0.95;
 
-/** 开场没被抽中的两张：被风卷到画面外 */
-export function scatter(g, t, from, i) {
-  const u = clamp(t / SCATTER), go = Math.pow(u, 1.9), d = i === 0 ? -1 : i === 2 ? 1 : 0.35;
+/** 开场没被抽中的两张：往后退，被风卷到画面外。d：往哪边走 */
+export function scatter(g, t, from, d) {
+  const u = clamp(t / SCATTER), go = Math.pow(u, 1.9);
   return {
     ...from,
-    x: from.x + d * go * g.w * 1.1, y: from.y + Math.sin(u * Math.PI) * 10 - go * g.h * 0.5, z: from.z + go * 200,
+    x: from.x + d * go * g.w * 1.5, y: from.y + Math.sin(u * Math.PI) * 10 - go * g.h * 0.5, z: from.z - smooth(u / 0.6) * 420,
     pitch: from.pitch + go * 0.5, roll: from.roll + d * go * 2.2,
     curl: from.curl - go * 0.3, wave: [mix(from.wave[0], 4, u), 5, from.wave[2] + t * 6], alpha: 1 - smooth((u - 0.85) / 0.15),
   };
