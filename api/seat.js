@@ -21,7 +21,7 @@ const madeHere = (id, net) => !!net && id.slice(8) === hash(`maker ${id.slice(0,
 
 const blobs = {
   async read(id) { const r = await get(`seats/${id}.json`, { access: 'private', useCache: false }); return r?.stream ? { seat: await new Response(r.stream).json(), etag: r.blob.etag } : null; },
-  write: (id, seat, etag) => put(`seats/${id}.json`, JSON.stringify(seat), { access: 'private', contentType: 'application/json', addRandomSuffix: false, ...(etag ? { ifMatch: etag } : {}) }),
+  write: (id, seat, etag) => put(`seats/${id}.json`, JSON.stringify(seat), { access: 'private', contentType: 'application/json', addRandomSuffix: false, ...(etag ? { ifMatch: etag, allowOverwrite: true } : {}) }),
 };
 
 /** 判断并在需要时记下来。store 可以换掉，方便测试 */
