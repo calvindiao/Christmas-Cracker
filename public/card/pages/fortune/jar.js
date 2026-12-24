@@ -115,6 +115,8 @@ export function createJar(canvas, sheet, onHit) {
       const b = low[color ? 0 : Math.random() * Math.min(5, low.length) | 0] || balls[0];
       b.out = true; out = { b, x: b.x, y: b.y, t: 0 }; still = 0; return b.color;
     },
+    /** 减少动态时不放下沉的动画，直接把挑中的球拿走 */
+    finish() { if (!out) return; const b = out.b; balls = balls.filter(x => x !== b); out = null; dirty = true; },
     /** 从罐口补一颗同色的球 */
     refill(color) { const h = HOME.find(b => SPRITES[b[0]][0] === color); const b = make([h[0], 560 + Math.random() * 100, 150, h[3]]); balls.push(b); still = 0; },
     settle(n = 420) { const f = onHit; onHit = () => {}; for (let i = 0; i < n; i++) sub(H); onHit = f; for (const b of balls) { b.vx = b.vy = b.va = 0; } still = 9; dirty = true; },
