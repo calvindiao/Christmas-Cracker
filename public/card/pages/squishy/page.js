@@ -24,10 +24,10 @@ const warm = toy => { for (const f of [`${toy}/card.html`, `${toy}/app.js`, `${t
 let gen = 0, toy = C.first, frame = null, phase = 'load', p = 0, held = false, pressed = false, last = null, lineAt = 0, lineI = 0, idleI = 0, popAt = 0, done = false, printed = false, bellSaid = false;
 const finished = new Set(), timers = new Set(), anims = new Set();
 const after = (ms, fn) => { const g = gen, t = setTimeout(() => { timers.delete(t); if (g === gen) fn(); }, ms); timers.add(t); return t; };
-const play = (el, frames, opt) => { const a = el.animate(frames, { fill: 'both', ...opt }); anims.add(a); a.finished.then(() => anims.delete(a), () => anims.delete(a)); return a; };
+const play = (el, frames, opt) => { const a = el.animate(frames, { fill: 'both', ...opt }); anims.add(a); if (opt.fill === 'none') a.finished.then(() => anims.delete(a), () => {}); return a; }; // 播完也留着记录：停在最后一帧的也要能撤掉
 const tell = (cmd, more) => frame?.contentWindow?.postMessage({ squishy: 1, cmd, ...more }, '*');
 
-function stopAll() { gen++; for (const t of timers) clearTimeout(t); timers.clear(); for (const a of anims) a.cancel(); anims.clear(); $.air.replaceChildren($.mitt); mittOff = null; }
+function stopAll() { gen++; for (const t of timers) clearTimeout(t); timers.clear(); mittOff = null; for (const a of anims) a.cancel(); anims.clear(); $.air.replaceChildren($.mitt); }
 /** 收走 3D：先停声音和循环，等画面淡出后再拆掉，显存才会马上还回去 */
 function retire(ms) {
   const f = frame; if (!f) return; frame = null; tellTo(f, 'pause');
@@ -49,11 +49,14 @@ function seam(v) { $.run.style.transform = `translateX(${(v - 1) * 100}%)`; $.ru
 
 // ------------------------------------------------------------ 换一只
 async function show(next, first) {
-  stopAll(); const g = gen; toy = next; retire(0);
-  phase = 'load'; p = 0; held = pressed = done = printed = bellSaid = false; last = null; lineI = 0; idleI = Math.floor(rnd(0, 3)); lineAt = 0;
-  $.bag.classList.remove('live'); $.poster.src = `${ART}poster-${toy}.webp`; $.poster.alt = `装在透明小袋里的${T().name}`;
-  $.receipt.classList.remove('on'); $.receipt.inert = true; $.next.className = 'btn soft next'; seam(0); sticker('whole', true);
+  stopAll(); const g = gen; toy = next; phase = 'load'; done = held = false; $.receipt.classList.remove('on'); $.receipt.inert = true; $.next.className = 'btn soft next'; sticker('whole', true);
   for (const b of $.picks.children) { const me = b.dataset.toy === toy; b.setAttribute('aria-checked', me); b.tabIndex = me ? 0 : -1; b.classList.toggle('done', finished.has(b.dataset.toy)); }
+  if (first || ctx.reduced) retire(0); else { // 旧的先往下一沉，让出位置
+    retire(230); play($.bag, [{ transform: 'none', opacity: 1, easing: 'cubic-bezier(.5,0,.9,.5)' }, { transform: 'translateY(34%) rotate(-9deg)', opacity: 0 }], { duration: 230 }); await wait(230); if (g !== gen) return;
+    for (const a of $.bag.getAnimations()) a.cancel();
+  }
+  p = 0; pressed = printed = bellSaid = false; last = null; lineI = 0; idleI = Math.floor(rnd(0, 3)); lineAt = 0;
+  $.bag.classList.remove('live'); $.poster.src = `${ART}poster-${toy}.webp`; $.poster.alt = `装在透明小袋里的${T().name}`; seam(0);
   { const b = document.createElement('b'), n = $.tag.firstElementChild; b.textContent = T().tag[1]; n.replaceChildren(T().tag[0], b); } place();
   say(T().load, C.tips.load, { now: true });
   // 挂着星扣从上面荡下来，铃铛响一声

@@ -13,9 +13,9 @@
 .p-squishy .bag img,.p-squishy .bag iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:transparent;color-scheme:only light}
 /* 画布比静态图高出一截（config.headroom），袋子被拖着跑也不会切到星扣 */
 .p-squishy .bag iframe{top:calc(var(--up)*-1);height:calc(100% + var(--up))}
-.p-squishy .bag img{object-fit:contain;transition:opacity .25s .12s}
-.p-squishy .bag iframe{opacity:0;transition:opacity .28s}
-.p-squishy .bag.live iframe{opacity:1}.p-squishy .bag.live img{opacity:0}
+.p-squishy .bag img{object-fit:contain}
+.p-squishy .bag iframe{opacity:0}
+.p-squishy .bag.live iframe{opacity:1;transition:opacity .28s}.p-squishy .bag.live img{opacity:0;transition:opacity .25s .12s}
 .p-squishy .tag{position:absolute;left:0;top:0;pointer-events:none}
 .p-squishy .tag p{position:absolute;left:0;top:0;white-space:nowrap;font-size:15px;line-height:1.3;transform:rotate(-5deg);opacity:.92;text-shadow:0 1px 6px #0c1f49}
 .p-squishy .tag.right p{left:auto;right:0;text-align:right}
