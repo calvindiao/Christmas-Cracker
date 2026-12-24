@@ -1,1 +1,114 @@
-/* .p-cracker */
+/* 第 1 页：拉炮 */
+.p-cracker{padding:0;touch-action:none}
+/* 拆开以后天黑下来、灯亮起来。翻页时整页会上下移一点，这一层反着移，始终和外壳的背景对齐 */
+.p-cracker .veil{position:absolute;inset:0;opacity:0;background:var(--ck-night) center/cover no-repeat;transform:translateY(-18px);transition:opacity .55s ease .3s,transform .7s var(--ease)}
+.p-cracker.on .veil{transform:none}
+.p-cracker.gone .veil{transform:translateY(14px)}
+.p-cracker.popped .veil{opacity:1}
+.p-cracker .scene{position:absolute;inset:0;display:flex;flex-direction:column;padding:var(--top) 0 var(--bottom)}
+.p-cracker header{flex:none;padding:0 20px;margin-top:max(-26px,-3cqh)}
+
+/* 标题 */
+.p-cracker .title{position:relative;width:max-content;margin:0 auto;font-size:min(17.4cqw,10cqh,78px);line-height:.95;text-align:left;text-shadow:none;filter:drop-shadow(0 .03em .012em #0c1f49a6) drop-shadow(0 .05em .12em #0c1f4999)}
+.p-cracker .title span{display:block;padding:.06em .1em .12em;margin:-.06em -.1em -.12em}
+@supports(-webkit-background-clip:text) or (background-clip:text){.p-cracker .title span{background:var(--ck-grain) 0 0/320px,linear-gradient(#fff8e8,#ffeccb);-webkit-background-clip:text;background-clip:text;color:transparent}}
+.p-cracker .title span:first-child{margin-left:-.22em}
+.p-cracker .title span:nth-child(2){margin-left:.52em}
+.p-cracker .title .spark{position:absolute;left:2.75em;top:.1em;width:.42em;height:.42em;margin:0}
+.p-cracker .sub{position:relative;isolation:isolate;margin-top:.75em;font-size:min(4.7cqw,20px);letter-spacing:.06em;text-shadow:0 1px 3px #0c1f49cc,0 1px 12px #0c1f49;transition:opacity .3s ease}
+.p-cracker .spark{display:inline-block;width:1.05em;height:1.05em;margin-left:.3em;vertical-align:-.12em;fill:var(--butter);stroke:#a8742a;stroke-width:.9;stroke-linejoin:round;paint-order:stroke}
+
+.p-cracker .sub::before{content:"";position:absolute;z-index:-1;left:50%;top:50%;width:min(92%,360px);height:4.2em;transform:translate(-50%,-50%);background:radial-gradient(closest-side,#0d2a66b8,#0d2a6670 50%,#0d2a6600)}
+
+/* 拉炮 */
+.p-cracker .body{position:relative;flex:1;min-height:0}
+.p-cracker .play{position:absolute;inset:0;display:flex;flex-direction:column}
+.p-cracker .zone{position:relative;flex:1;min-height:0;display:grid;place-items:center;touch-action:none;cursor:grab}
+.p-cracker .zone:active{cursor:grabbing}
+.p-cracker .glow{position:absolute;left:50%;top:50%;width:112%;aspect-ratio:1.7;margin:-33% 0 0 -56%;background:radial-gradient(closest-side,#ffe6b157,#ffdf9f26 55%,#ffdf9f00);pointer-events:none;transition:opacity .4s}
+.p-cracker .cracker{display:block;width:82%;padding:0;border:0;background:none;cursor:inherit;touch-action:none;border-radius:24px}
+.p-cracker .float,.p-cracker .pull{display:block;position:relative}
+.p-cracker .float{aspect-ratio:1032/380;animation:ck-float 4.6s ease-in-out infinite alternate}
+.p-cracker .pull{height:100%;will-change:transform}
+@keyframes ck-float{from{transform:translateY(-1.9%) rotate(-.5deg) scale(1)}to{transform:translateY(2.4%) rotate(.55deg) scale(1.014)}}
+.p-cracker .pull img{display:block;width:100%;height:100%;pointer-events:none;filter:drop-shadow(0 10px 9px #4a221870) drop-shadow(0 2px 2px #4a221847)}
+.p-cracker .full,.p-cracker .half,.p-cracker .seam{position:absolute;inset:0;width:100%;height:100%}
+.p-cracker .half{opacity:0;will-change:transform,opacity;transform-origin:27% 42%}
+.p-cracker .half+.half{transform-origin:73% 42%}
+.p-cracker .lit{display:none;position:absolute;inset:0;opacity:0;background:radial-gradient(ellipse 15% 40% at 50% 40%,#fff0c8,#ffbb6cb3 42%,#ffa04a00)}
+.p-cracker .seam{opacity:0;overflow:visible;pointer-events:none}
+.p-cracker .seam polyline{fill:none;stroke:#fff0bd;stroke-linejoin:round;stroke-linecap:round}
+
+/* 往两边拉的小箭头 */
+.p-cracker .arrows{position:absolute;left:0;right:0;top:50%;height:0;pointer-events:none}
+.p-cracker .arrows span{position:absolute;width:6.2cqw;max-width:30px}
+.p-cracker .arrows .l{left:1.5%}.p-cracker .arrows .r{right:1.5%}.p-cracker .arrows i{display:block;transform:translateY(-62%)}.p-cracker .arrows .r i{transform:translateY(-62%) scaleX(-1)}
+.p-cracker .arrows svg{display:block;width:100%;overflow:visible;fill:none;stroke:var(--cream);stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+.p-cracker .arrows .o{stroke:#5a2d3ccc;stroke-width:8.5}
+.p-cracker .arrows g{animation:ck-out 1.8s ease-in-out infinite}
+.p-cracker .arrows .c1{animation-delay:.18s}
+@keyframes ck-out{0%,100%{opacity:.78;transform:translateX(3px)}45%{opacity:1;transform:translateX(-3px)}}
+
+/* 说明 */
+.p-cracker .info{flex:none;display:flex;flex-direction:column;align-items:center;gap:min(16px,1.9cqh);transition:opacity .22s ease}
+.p-cracker .note{margin:0;width:min(88%,352px);padding:min(24px,3.1cqh) 18px min(25px,3.2cqh);background:var(--ck-label) center/100% 100% no-repeat;color:var(--ink);font-size:clamp(15px,4.15cqw,17px);line-height:1.62;text-align:center;filter:drop-shadow(0 5px 8px #2a1a4a40)}
+.p-cracker .note span{display:block;white-space:nowrap}
+.p-cracker .hint{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;min-height:44px;max-width:94%;padding:6px 20px 8px;border:0;border-radius:24px 20px 25px 19px/20px 25px 19px 24px;background:var(--ck-grain) 0 0/300px,#10295fd1;color:var(--cream);font:700 clamp(15px,4.1cqw,16.5px)/1.35 var(--text);white-space:nowrap;cursor:pointer;box-shadow:inset 0 0 0 1.5px #fff6e63d,0 4px 12px #0c1f4940;animation:ck-pulse 2.2s ease-in-out infinite}
+.p-cracker .hint .s:not([hidden]){display:block;margin-top:1px;font-weight:400}
+.p-cracker .hint.nag{background-color:var(--red)}
+@keyframes ck-pulse{0%,100%{transform:scale(1);opacity:.86}50%{transform:scale(1.035);opacity:1}}
+.p-cracker .whisper{flex:none;margin:min(20px,2.3cqh) 0 min(12px,1cqh);padding:0 16px;color:#1c2f63;font-size:clamp(15px,4cqw,16px);line-height:1.5;text-align:center;text-wrap:balance;text-shadow:0 0 6px #fff,0 0 14px #fff,0 0 2px #fff;transition:opacity .22s ease}
+.p-cracker.popped .info,.p-cracker.popped .whisper,.p-cracker.popped .sub,.p-cracker.popped .glow,.p-cracker.popped .arrows{opacity:0!important}
+.p-cracker.popped .hint,.p-cracker.popped .zone{pointer-events:none}
+
+/* 啪 */
+.p-cracker .star{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none}
+.p-cracker .flash,.p-cracker .rays,.p-cracker .halo{position:absolute;opacity:0;will-change:transform,opacity}
+.p-cracker .flash,.p-cracker .rays{width:104cqw;max-width:560px;aspect-ratio:1;left:max(-52cqw,-280px);top:max(-52cqw,-280px);transform-origin:50% 50%}
+.p-cracker .halo{width:74cqw;height:74cqw;max-width:400px;max-height:400px;left:max(-37cqw,-200px);top:max(-37cqw,-200px);background:radial-gradient(closest-side,#ffedcf,#ffcf90c4 42%,#ffb36a4d 70%,#ffa65a00)}
+.p-cracker .confetti{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+
+/* 拆封以后 */
+.p-cracker .reveal{position:absolute;inset:0;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:min(14px,1.7cqh);padding:min(24px,3cqh) 20px 0;visibility:hidden}
+.p-cracker.revealed .reveal{visibility:visible}
+.p-cracker .reveal>*{opacity:0;transform:translateY(16px)}
+.p-cracker.revealed .reveal>*{opacity:1;transform:none;transition:opacity .4s ease,transform .6s var(--ease)}
+.p-cracker .reveal>.shout{position:relative;opacity:1;transform:none}
+.p-cracker .bang,.p-cracker .line{margin:0}
+.p-cracker .bang{opacity:0}.p-cracker.revealed .bang{opacity:1;transition:opacity .14s ease}
+.p-cracker .line .spark{margin-right:-1.35em}
+.p-cracker .bang{font:400 min(21cqw,12cqh,96px)/1 var(--title);color:var(--butter);letter-spacing:.02em;filter:drop-shadow(0 .025em .01em #6b3d1ccc) drop-shadow(0 .05em .12em #0a1a44)}
+@supports(-webkit-background-clip:text) or (background-clip:text){.p-cracker .bang{padding:.08em .06em;margin:-.08em -.06em;background:var(--ck-grain) 40px 60px/300px,linear-gradient(#ffe9b8,#f0c268);-webkit-background-clip:text;background-clip:text;color:transparent}}
+.p-cracker.revealed .bang{animation:ck-bang .55s var(--spring) both}
+@keyframes ck-bang{from{transform:scale(.55) rotate(-9deg)}to{transform:rotate(-3deg)}}
+.p-cracker .bang b{font-weight:400;margin:0 -.28em 0 -.2em}
+.p-cracker .line{font:400 min(7.2cqw,32px)/1.35 var(--title);color:var(--cream);text-shadow:0 2px 3px #0c1f49,0 2px 14px #0c1f49}
+.p-cracker.revealed .line{transition-delay:.1s!important}
+.p-cracker .reveal .btn{margin-top:min(8px,1cqh);min-height:54px;padding-inline:30px;font-size:19px;background:var(--ck-grain) 20px 90px/340px,var(--red);pointer-events:none}
+.p-cracker.ready .reveal .btn{pointer-events:auto}
+.p-cracker .btn:disabled{color:var(--cream)}
+.p-cracker.revealed .btn{transition-delay:.22s!important}
+.p-cracker .go{width:1.5em;height:.86em;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;animation:ck-go 1.5s ease-in-out infinite}
+@keyframes ck-go{50%{transform:translateX(4px)}}
+.p-cracker .crown{position:absolute;z-index:1;left:50%;top:0;width:min(27cqw,15cqh,124px);margin:-34% 0 0 -56%;opacity:0;visibility:hidden;will-change:transform;cursor:pointer}
+.p-cracker.popped .crown{visibility:visible}
+.p-cracker .crown img{display:block;width:100%;filter:drop-shadow(0 4px 5px #0c1f4980)}
+.p-cracker .slip{display:block;border:0;background:none;font-family:inherit;cursor:pointer;touch-action:manipulation;position:relative;width:min(86%,340px);margin-top:min(26px,2.8cqh);padding:min(17px,2.2cqh) 20px min(19px,2.5cqh);color:var(--ink);text-align:center;will-change:transform}
+.p-cracker .slip::before{content:"";position:absolute;z-index:-1;inset:0;background:var(--ck-slip) center/100% 100% no-repeat;filter:drop-shadow(0 6px 9px #0c1f4973)}
+.p-cracker .slip>span{display:block}
+.p-cracker .slip .q{display:flex;flex-wrap:wrap;justify-content:center;align-content:center;min-height:2.9em}  /* 一行两行的笑话占一样高，换一则时上面不跳 */
+.p-cracker .slip .q span{display:inline-block}
+.p-cracker .slip .head{transition:opacity .25s ease}
+.p-cracker .slip.swap .head{opacity:0}
+.p-cracker .reveal>.slip{transform:translateY(26px) rotate(3deg)}
+.p-cracker.revealed .reveal>.slip{transform:rotate(-1.3deg);transition-delay:.85s;transition-duration:.45s,.8s}
+.p-cracker .slip .head{font-size:15px;line-height:1.4;white-space:nowrap;color:#7d4632}
+.p-cracker .slip .q{margin-top:.25em;font-size:clamp(15px,4.3cqw,17px);line-height:1.45}
+.p-cracker .slip .a{opacity:0;transform:translateY(6px);transition:none;font-weight:700;font-size:clamp(15px,4.3cqw,17px);line-height:1.45;color:var(--red-deep)}
+
+.p-cracker.punch .slip .a{opacity:1;transform:none;transition:opacity .35s ease,transform .5s var(--spring)}
+
+@media(prefers-reduced-motion:reduce){
+  .p-cracker *{animation:none!important}
+  .p-cracker.revealed .bang{transform:rotate(-3deg)}.p-cracker.revealed .crown{opacity:1;transform:rotate(-12deg)}
+}
