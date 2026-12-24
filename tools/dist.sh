@@ -5,6 +5,7 @@ set -e
 mkdir -p "$1/squishy"; out=$(cd "$1" && pwd)
 cd "$(dirname "$0")/../public"
 cp -r index.html card assets "$out/"
+rm -rf "$out/card/fonts/names" "$out/card/fonts/names.css" "$out/card/lib" "$out/card/send.js" "$out/card/send.css"   # 写署名的页面只在正式网站上用
 cp -r squishy/card "$out/squishy/"
 for t in gingerbread sock snowman; do
   mkdir -p "$out/squishy/$t"

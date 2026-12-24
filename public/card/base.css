@@ -11,8 +11,8 @@
   --cream:#fff6e6; --paper:#f6eedf; --ink:#4a2c22;   /* 奶油字 / 纸 / 纸上的深棕字 */
   --red:#c23a30; --red-deep:#8f2620;                 /* 暖红：主按钮、强调 */
   --pine:#2f5d46; --butter:#f3d9a0; --gold:#e3b04b; --berry:#ec96ae;
-  --title:"Card One","Card Latin","Card Title","Songti SC","Noto Serif SC",serif;
-  --text:"Card Text","Kaiti SC","KaiTi","PingFang SC",serif;
+  --title:"Card One","Card Latin","Card Title","Card Name","Songti SC","Noto Serif SC",serif;
+  --text:"Card Text","Card Name","Kaiti SC","KaiTi","PingFang SC",serif;
   --bar:calc(env(safe-area-inset-top,0px) + clamp(16px,5.8cqh,50px));  /* 让开手机顶部的时间栏 */
   --top:calc(var(--bar) + 58px);                          /* 再留出音效按钮，内容从这里开始 */
   --bottom:calc(env(safe-area-inset-bottom,0px) + 52px);  /* 底部留给页码点 */
