@@ -31,7 +31,7 @@ function draw() {
 }
 
 // ------------------------------------------------------------ 这一只的状态。gen 每换一次新的、每次进出都加一，旧的回调看到号码不对就作废
-let gen = 0, frame = null, phase = 'load', p = 0, held = false, last = null, lineAt = 0, lineI = 0, lineT = 0, idleI = 0, edgeI = 0, swayAt = 0, done = false, printed = false, bellSaid = false;
+let gen = 0, frame = null, phase = 'load', p = 0, held = false, last = null, lineAt = 0, lineI = 0, lineT = 0, idleI = 0, edgeI = 0, swayAt = 0, done = false, printed = false, inked = false, bellSaid = false, nudged = false, freeAt = 0, round = 0;
 const timers = new Set(), anims = new Set();
 const after = (ms, fn) => { const g = gen, t = setTimeout(() => { timers.delete(t); if (g === gen) fn(); }, ms); timers.add(t); return t; };
 const play = (el, frames, opt) => { const a = el.animate(frames, { fill: 'both', ...opt }); anims.add(a); if (opt.fill === 'none') a.finished.then(() => anims.delete(a), () => {}); return a; }; // 播完也留着记录：停在最后一帧的也要能撤掉
@@ -63,7 +63,7 @@ function onward(main) { $.next.className = main ? 'btn next' : 'btn next quiet';
 
 // ------------------------------------------------------------ 拿出这一只
 async function show(first) {
-  stopAll(); retire(0); const g = gen; played = true; phase = 'load'; done = held = printed = bellSaid = false; hideReceipt(); onward(false); sticker('whole', true);
+  stopAll(); retire(0); const g = gen; played = true; phase = 'load'; done = held = printed = bellSaid = nudged = false; round = 0; hideReceipt(); onward(false); sticker('whole', true);
   p = 0; last = null; lineI = edgeI = 0; idleI = Math.floor(rnd(0, 3)); lineAt = 0;
   $.bag.classList.remove('live'); $.poster.src = `${ART}poster-${toy}.webp`; $.poster.alt = `装在透明小袋里的${T().name}`; unseam();
   { const b = document.createElement('b'), n = $.tag.firstElementChild; b.textContent = T().tag[1]; n.replaceChildren(T().tag[0], b); } place();
@@ -97,7 +97,8 @@ addEventListener('message', e => {
   else if (m.type === 'mute') ctx.sound.toggle();
   else if (m.type === 'press') touch(m);
   else if (m.type === 'crack') sway(m);
-  else if (m.type === 'state' && phase !== 'load') update(m);
+  else if (m.type === 'again') again();
+  else if (m.type === 'state' && phase !== 'load' && m.round === round) update(m);
 });
 function ready() {
   phase = 'tap'; unseam(); $.bag.classList.add('live'); sticker('whole');
@@ -109,11 +110,12 @@ function touch(m) {
   if (m.k === 'press') closeReceipt();
 }
 function update(m) {
-  const was = held; last = m; held = m.held; p = m.p; seam(p); if (held) hintOff();
+  const was = held; last = m; held = m.held; p = m.p; seam(p); if (was && !held) freeAt = performance.now(); if (held) hintOff();
   if (m.done && !done) return finish();
-  if (done) { if (held) closeReceipt(); return; }
+  if (done) return;
   if (was && !held) {
     if (phase === 'tap') { phase = p > .03 ? 'knead' : 'hold'; if (phase === 'hold') say(line('tap'), C.tips.hold, { now: true }); }
+    if (phase === 'hold' && !nudged && m.count >= C.nudgeAfter) { nudged = true; $.tip.textContent = C.tips.whole; if (!ctx.reduced) play($.whole, [6, -6, 14, -2, 11, 3, 6].map((r, i) => ({ transform: `rotate(${r}deg) scale(${[1, 1.12, 1.16, 1.12, 1.1, 1.04, 1][i]})` })), { duration: 900, fill: 'none' }); }
     hintIn(phase === 'hold' ? 1500 : C.idle);
   }
   if (p > .03 && phase !== 'knead') { phase = 'knead'; $.tip.textContent = C.tips.knead; }
@@ -161,7 +163,7 @@ function finish() {
   done = true; seam(1); hintOff();
   say(line('done'), C.tips.done, { now: true }); sticker('renew'); onward(true);
   burst(); [1047, 1319, 1568, 2093].forEach((f, i) => ctx.sound.chime(f, .07, i * .09));
-  const go = () => { if (printed || !done) return; if (held) return after(400, go); printed = true; print(); }; after(C.receiptAfter, go);
+  const go = () => { if (printed || !done) return; if (held || performance.now() - freeAt < C.restFor) return after(200, go); printed = true; print(); }; after(C.receiptAfter, go);
 }
 function burst() {
   if (ctx.reduced) return; const [x, y, s] = toyPoint([0, -.2]);
@@ -176,22 +178,22 @@ function print() {
   const d = { ...last, name: T().name, from: ctx.card.from }, R = C.receipt; hideReceipt();
   const dl = rows => { const l = document.createElement('dl'); for (const [k, f] of rows) { if (!f(d)) continue; const a = document.createElement('dt'), b = document.createElement('dd'); a.textContent = k; b.textContent = f(d); l.append(a, b); } return l; };
   $.bill.replaceChildren(dl(R.rows), dl(R.foot)); $.receipt.classList.add('on'); $.receipt.inert = false; $.receipt.style.transform = 'rotate(-1.5deg)';
-  if (ctx.reduced) { $.stamp.style.opacity = 1; return; }
+  inked = ctx.reduced; if (ctx.reduced) { $.stamp.style.opacity = 1; return; }
   // 一截一截往上吐：走一格、顿一下，跟着打印头「滋、滋」
   const N = 9, k = []; for (let i = 0; i <= N; i++) { const y = 112 - 112 * i / N; k.push({ transform: `translateY(${y}%) rotate(0)`, offset: Math.min(.9, i / N * .9) }); if (i < N) k.push({ transform: `translateY(${y}%) rotate(0)`, offset: Math.min(.9, (i + .42) / N * .9), easing: 'ease-out' }); if (i) ctx.sound.noise({ dur: .075, vol: .07, freq: 2600, to: 3300, q: 1.6, at: (i - .55) / N * 1.53 }); }
   k.push({ transform: 'translateY(-2%) rotate(-2.2deg)', offset: .95, easing: 'ease-in-out' }, { transform: 'translateY(0) rotate(-1.5deg)' });
   play($.receipt, k, { duration: 1700 });
   play($.stamp, [{ opacity: 0, transform: 'rotate(-26deg) scale(2.3)', easing: 'cubic-bezier(.6,0,1,.6)' }, { opacity: 1, transform: 'rotate(-14deg) scale(.94)', offset: .55 }, { opacity: 1, transform: 'rotate(-14deg) scale(1)' }], { duration: 300, delay: 1950 });
-  after(2110, () => { if ($.receipt.inert) return; ctx.sound.tone({ freq: 150, to: 62, dur: .16, vol: .32 }); ctx.sound.noise({ dur: .05, vol: .12, freq: 900 }); });
+  after(2110, () => { if ($.receipt.inert) return; after(500, () => { inked = true; }); ctx.sound.tone({ freq: 150, to: 62, dur: .16, vol: .32 }); ctx.sound.noise({ dur: .05, vol: .12, freq: 900 }); });
 }
 /** 直接收掉，连同上一次停在最后一帧的动画，下一张才能从头打 */
 function hideReceipt() { $.receipt.classList.remove('on'); $.receipt.inert = true; $.stamp.style.opacity = ''; for (const el of [$.receipt, $.stamp]) for (const a of el.getAnimations()) { anims.delete(a); a.cancel(); } }
-function closeReceipt() {
-  if (!$.receipt.classList.contains('on') || $.receipt.inert) return; $.receipt.inert = true;
+function closeReceipt(force) {   // 盖好章之前先不收，免得还没看见就被点掉
+  if (!$.receipt.classList.contains('on') || $.receipt.inert || !(inked || force === true)) return; $.receipt.inert = true;
   ctx.sound.noise({ dur: .16, vol: .09, freq: 1800, to: 4200, q: .9 });
   if (ctx.reduced) return hideReceipt();
-  const now = getComputedStyle($.receipt).transform, to = v => `translate(${v[0]}%,${v[1]}%) rotate(${v[2]}deg)`;   // 还没打完就点：从当时的位置飞走
-  play($.receipt, [{ transform: now, opacity: 1, easing: 'cubic-bezier(.4,0,.9,.6)' }, { transform: to([12, -6, 5]), opacity: 1, offset: .3, easing: 'cubic-bezier(.5,0,1,.7)' }, { transform: to([38, 70, 24]), opacity: 0 }], { duration: 520 }).finished.then(hideReceipt, () => {});
+  const now = getComputedStyle($.receipt).transform, to = v => `translate(${v[0]}%,${v[1]}%) rotate(${v[2]}deg)`;
+  play($.receipt, [{ transform: now, easing: 'cubic-bezier(.3,0,.6,1)' }, { transform: to([-7, -4, -5]), offset: .32, easing: 'cubic-bezier(.6,0,.9,.6)' }, { transform: to([150, 22, 20]) }], { duration: 460 }).finished.then(hideReceipt, () => {});
 }
 
 // ------------------------------------------------------------ 页面
@@ -219,11 +221,13 @@ export default {
     $.next.onclick = () => ctx.next(); $.receipt.onclick = closeReceipt;
     $.bag.addEventListener('pointerdown', () => { if (phase !== 'load') return; $.tip.textContent = C.tips.early; if (!ctx.reduced) play($.poster, [{ transform: 'none' }, { transform: 'rotate(-2deg)' }, { transform: 'rotate(1.6deg)' }, { transform: 'none' }], { duration: 320 }); ctx.sound.chime(2350, .05); });
     // 圆贴纸：按住整只捏；捏透后换一只；出错时重试
-    const w = $.whole, squeeze = d => { if (w.dataset.kind !== 'whole' || w.disabled) return; w.classList.toggle('on', d); if (d) hintOff(); tell('squeeze', { down: d }); }; let own = null;
-    w.addEventListener('pointerdown', e => { if (e.button || w.dataset.kind !== 'whole') return; own = e.pointerId; try { w.setPointerCapture(own); } catch { /* 有的浏览器不让 */ } squeeze(true); });
-    for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) w.addEventListener(t, e => { if (own !== e.pointerId) return; own = null; squeeze(false); });
+    const w = $.whole, squeeze = d => { w.classList.toggle('on', d); if (d) hintOff(); tell('squeeze', { down: d }); }; let own = null, spent = false;
+    w.addEventListener('pointerdown', e => { spent = false; if (e.button || w.disabled || w.dataset.kind !== 'whole') return; own = e.pointerId; try { w.setPointerCapture(own); } catch { /* 有的浏览器不让 */ } squeeze(true); });
+    // 按着按着捏透了，贴纸会当场变成「再捏一次」：松手一定要放开玩具，松手带出来的那一下点击不算数
+    for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) w.addEventListener(t, e => { if (own !== e.pointerId) return; own = null; spent = w.dataset.kind !== 'whole'; squeeze(false); });
     w.addEventListener('contextmenu', e => e.preventDefault());
     w.addEventListener('click', e => {
+      if (spent && e.detail) { spent = false; return; }
       if (w.dataset.kind === 'retry') return show();
       if (w.dataset.kind === 'renew') return again();
       if (e.detail === 0) { squeeze(true); after(320, () => squeeze(false)); }   // 键盘
@@ -236,8 +240,11 @@ export default {
   leave() { stopAll(); retire(650); ctx.sound.duck(false); },
   preload() { warm(toy); ctx.preload([`${ART}poster-${toy}.webp`]); fetchToy(toy).catch(() => {}); },
 };
-/** 同一只换新的：引擎自己会让旧的滑出去、新的滑进来 */
+/** 同一只换新的：小票和纸屑先让开，然后引擎让旧的滑出去、新的滑进来 */
 function again() {
-  if (!frame || phase === 'load') return; closeReceipt(); hintOff(); tell('renew'); done = printed = held = false; phase = 'tap'; p = 0; last = null; lineI = edgeI = 0; unseam(); sticker('whole'); onward(false);
-  say(T().lines[0][1], C.tips.tap, { now: true }); hintIn(2200);
+  if (!frame || phase === 'load' || phase === 'error') return; const g = $.receipt.classList.contains('on') ? 260 : 0; closeReceipt(true); hintOff();
+  for (const b of $.air.querySelectorAll('.bit')) b.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180, fill: 'forwards' });
+  round++; done = printed = held = nudged = false; phase = 'tap'; p = 0; last = null; lineI = edgeI = 0; unseam(); sticker('whole', true); onward(false);
+  after(g, () => tell('renew', { round })); after(g + 700, () => sticker('whole'));
+  say(T().lines[0][1], C.tips.tap, { now: true }); hintIn(2400 + g);
 }
