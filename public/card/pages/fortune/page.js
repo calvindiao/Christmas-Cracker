@@ -65,6 +65,7 @@ const html = () => `
   <img class="snow front" src="${I.snowFront}" alt="">
   <div class="shades" aria-hidden="true">${`<img src="${I.shade}" alt="">`.repeat(3)}</div>
   <button class="note" type="button" hidden><img src="${I.note}" alt=""><img class="pin" src="${I.holly}" alt=""><span class="ink"><span class="to"></span><span class="said"></span><span class="by"></span></span></button>
+  <button class="offer" type="button" aria-label="${T.noteOpen}" hidden></button>
   <p class="quip"><span class="off"></span><span class="off"></span></p>
   <div class="veil"></div>
   <div class="show" aria-hidden="true">
@@ -118,7 +119,7 @@ function layout() {
   pos('.snow.cast', rig.x + rig.w * 0.1, base - bury + (box.h - base + bury) * 0.1 - 1, rig.w * 1.04, rig.w * 0.16);
   root.querySelectorAll('.kept').forEach((k, i) => { const T2 = m.tuck / 0.89; k.style.width = k.style.height = T2 + 'px'; k.style.left = keptAt(i).x - T2 / 2 + 'px'; k.style.top = keptAt(i).y - T2 / 2 + 'px'; });
   const front = box.w * 190 / 1080; pos('.snow.front', 0, m.ground - 5 - front * 0.17, box.w, front);      // The snow edge at the very front covers the lower edge of the capsules and the gingerbread man
-  const g = $('.ginger').style, gw = Math.max(46, rig.w * 0.185); m.gx = Math.min(rig.x + rig.w * 0.93, box.w - gw * 0.52); g.width = gw + 'px'; g.left = m.gx - gw / 2 + 'px'; g.bottom = box.h - m.ground + 2 + 'px';
+  const g = $('.ginger').style, gw = Math.max(46, rig.w * 0.185); m.gx = Math.min(rig.x + rig.w * 0.93, box.w - gw * 0.52); g.width = gw + 'px'; g.left = m.gx - gw / 2 + 'px'; g.bottom = box.h - m.ground + 2 + 'px'; Object.assign($('.offer').style, { left: m.gx - gw * 1.45 + 'px', top: m.ground - gw * 1.45 + 'px', width: gw * 2.05 + 'px', height: gw * 1.7 + 'px' });
   root.querySelectorAll('.shades img').forEach((e, i) => { const big = i < 2 ? m.tuck : gw * 0.8, x = i < 2 ? keptAt(i).x : m.gx, y = i < 2 ? keptAt(i).y + m.tuck / 2 : m.ground - 1; e.style.width = big * 1.5 + 'px'; e.style.left = x - big * 0.18 + 'px'; e.style.top = y - big * 0.1 + 'px'; });
   layNote(); const lh = $('.look-hint').style; lh.top = m.cy + cardH / 2 + Math.min(12, 4 + cardH * 0.025) + 'px'; lh.left = m.cx - 100 + 'px';
   const tip = $('.tip').style; tip.top = m.cy + m.egg * 0.5 + 34 + 'px'; tip.left = m.cx - slot.w / 2 + 'px'; tip.width = slot.w + 'px';
@@ -173,7 +174,9 @@ function paint() {
 function ginger(x = 0, y = 0, turn = 0) { $('.ginger').style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) rotate(${turn.toFixed(2)}deg)`; const s = $('.shades').children[2].style; s.transform = `translateX(${x.toFixed(1)}px) scale(${(1 + y / 90).toFixed(3)})`; s.opacity = 1 + y / 60; }
 
 // ---------- Closing note: after a fortune, the gingerbread man throws it up and it floats down onto the glass jar ----------
+const HELD = 0.25;                                        // Size of the note while he holds it out
 const HOP = 0.36, TOSS = 0.55, LAND = 2, BYE = 0.5;      // Seconds he crouches with the note before jumping; when it reaches the top and when it sticks to the glass; how long it takes to float away
+const wave = t => { const p = ((t - 0.5) % 2.2) / 0.8; return p > 0 && p < 1 ? Math.sin(p * Math.PI) : 0; };
 const jump = t => { const p = (t + HOP) / 0.78; return p <= 0 || p >= 1 ? 0 : p < 0.22 ? -0.2 * Math.sin(p / 0.22 * Math.PI) : Math.sin((p - 0.22) / 0.78 * Math.PI); };      // Crouch a little, then jump
 const note = { on: false, t: 0, end: 0, kick: -9, wave: -9, big: false, z: 0, scratch: 0 };
 const letters = globalThis.Intl?.Segmenter ? s => [...new Intl.Segmenter('zh').segment(s)].map(x => x.segment) : s => [...s];
@@ -206,23 +209,28 @@ function layNote() {
   note.x = m.rig.x + m.rig.w / 2 - w / 2; note.y = m.rig.y + m.rig.h * 0.385 - note.h / 2; e.style.left = note.x + 'px'; e.style.top = note.y + 'px';
 }
 /** Counts as read only once it is almost fully written */
-const noteRead = () => note.on && note.t >= note.end - 0.9;
-/** Thrown up after wait seconds */
-function dropNote(wait) {
-  if (note.on) return; Object.assign(note, { on: true, t: -wait, kick: -9, bye: 0 }); const e = $('.note'); fillNote(); e.hidden = false; e.inert = true; e.classList.remove('write'); layNote(); if (ctx.reduced) note.t = LAND; paintNote();
+const noteRead = () => note.on && !note.wait && note.t >= note.end - 0.9;
+function takeOut(t, wait) { Object.assign(note, { on: true, wait, t, kick: -9, bye: 0 }); const e = $('.note'); fillNote(); e.hidden = false; e.inert = true; e.classList.remove('write'); layNote(); }
+/** The gingerbread man holds the note out and waits. It only opens when it is tapped. after: seconds until it shows */
+function offer(after) { if (!note.on) { takeOut(-after, true); paintNote(); } }
+/** Tapped: he throws it up and it sticks to the glass */
+function openNote() {
+  if (state !== 'idle' || (note.on && !note.wait)) return; if (!note.on) takeOut(0, false); S.tick();
+  note.wait = false; note.t = ctx.reduced ? LAND : -HOP; $('.offer').hidden = true; hush(); paintNote();
 }
-function hideNote() { note.on = note.big = false; note.z = note.bye = 0; $('.note').hidden = true; reading(false); }
+function hideNote() { note.on = note.big = note.wait = false; $('.offer').hidden = true; note.z = note.bye = 0; $('.note').hidden = true; reading(false); }
 /** Tap the note to enlarge it, tap again to put it back */
 function reading(on) {
   if (on && (!/idle|spent/.test(state) || note.t < LAND)) return; if (on !== note.big) S.paper(on);
   note.big = on; root.classList.toggle('reading', on); ctx.stage.classList.toggle('near', on); $('.note').setAttribute('aria-expanded', on);
 }
 function paintNote() {
-  const e = $('.note').style, t = note.t, gw = $('.ginger').offsetWidth; e.visibility = t < -HOP ? 'hidden' : ''; if (t < -HOP) return;
+  const e = $('.note').style, t = note.t, gw = $('.ginger').offsetWidth; e.visibility = t < (note.wait ? 0 : -HOP) ? 'hidden' : ''; if (e.visibility) return;
   const { rig } = m, ox = note.x + note.w / 2, oy = note.y + note.h * 0.06, x0 = m.gx - gw * 0.56 - ox, y0 = m.ground - gw * 0.66 - oy, x1 = rig.w * 0.2, y1 = rig.y + note.h * 0.1 - oy;      // Leaves the hands of the gingerbread man, passes the top of the jar and falls
   let x = 0, y = 0, s = 1, a = -2.4, bend = 0;
-  if (t < 0) { const p = clamp(1 + t / HOP), j = jump(t); x = x0 + 4 * j; y = y0 - 24 * j; s = 0.13 * out3(clamp(p * 2.5)); a = -20 - 16 * j; }      // Held in his hand first and jumping along with him
-  else if (t < TOSS) { const p = t / TOSS, u = out3(p); const j = jump(0); x = mix(x0 + 4 * j, x1, p); y = mix(y0 - 24 * j, y1, u); s = mix(0.13, 0.82, p); a = mix(-20 - 16 * j, 14, u); bend = Math.sin(p * Math.PI) * 0.8; }
+  if (note.wait) { const p = ctx.reduced ? 1 : clamp(t / 0.4), w = ctx.reduced ? 0 : wave(t); x = x0 - 6; y = y0 - 8 - 9 * w; s = HELD * back(p); a = -12 + 9 * Math.sin(t * 13) * w; }      // Held out, waved now and then
+  else if (t < 0) { const j = jump(t), q = clamp(-t / HOP); x = x0 + 4 * j - 6 * q; y = y0 - 24 * j - 8 * q; s = HELD; a = -12 - 24 * j; }      // Held in his hand first and jumping along with him
+  else if (t < TOSS) { const p = t / TOSS, u = out3(p); const j = jump(0); x = mix(x0 + 4 * j, x1, p); y = mix(y0 - 24 * j, y1, u); s = mix(HELD, 0.82, p); a = mix(-12 - 24 * j, 14, u); bend = Math.sin(p * Math.PI) * 0.8; }
   else if (t < LAND) { const p = (t - TOSS) / (LAND - TOSS), q = 1 - p; x = x1 * Math.cos(p * 8.2) * q ** 0.8; y = y1 * (1 - inOut(p) * 0.35 - p * 0.65); s = mix(0.82, 1.06, inOut(p)); a = -2.4 * p + 14 * Math.cos(p * 8.2 + 0.5) / Math.cos(0.5) * q; bend = Math.sin(p * 8.2) * q; }
   else { const k = t - LAND; s = 1 + 0.06 * Math.exp(-k * 11) * Math.cos(k * 24); }      // Presses against the glass a little when it sticks
   const k = clock - note.kick, z = note.z, Z = Math.min(box.w * 0.9 / note.w, (box.h - 230) / note.h, 2.2); if (k < 1.6) a += Math.sin(k * 15) * Math.exp(-k * 3.4) * 3.4;
@@ -232,9 +240,14 @@ function paintNote() {
 }
 function stepNote(dt) {
   if (!note.on) return; if (note.bye && clock - note.bye > BYE) return hideNote(); const was = note.t, t = note.t += dt, here = /idle|spent|back/.test(state);
+  if (note.wait) {
+    const b = $('.offer'); if (was < 0 && t >= 0) { S.paper(true); const f = ctx.card.from; say(f ? T.noteFrom(f + gap(f)) : T.noteAny); }
+    if (b.hidden === (t >= 0 && state === 'idle')) b.hidden = !b.hidden; if (t >= 0 && here && state !== 'spent' && !ctx.reduced) ginger(0, -7 * wave(t));
+    return paintNote();
+  }
   if (t >= LAND && !$('.note').classList.contains('write')) {
     $('.note').classList.add('write'); $('.note').inert = false; if (ctx.reduced) note.t = note.end;
-    if (here) { S.paper(false); S.thud(0.45); note.kick = clock; if (!ctx.reduced) jar.knock(0.5, 0.45, 0.3); const f = ctx.card.from; say(f ? T.noteFrom(f + gap(f)) : T.noteLands); quipAt = clock + note.end - note.t + 1.8; quipIndex = -1; }
+    if (here) { S.paper(false); S.thud(0.45); note.kick = clock; if (!ctx.reduced) jar.knock(0.5, 0.45, 0.3); say(T.noteLands); if (usedKeys) $('.note').focus({ preventScroll: true }); quipAt = clock + note.end - note.t + 1.8; quipIndex = -1; }
   }
   if (here && t > LAND + 0.4 && t < note.end - 0.3 && t > note.scratch) { note.scratch = t + 0.1 + Math.random() * 0.09; S.scratch(); } else if (t < LAND) note.scratch = 0;
   if (here && !ctx.reduced && state !== 'spent') {      // The gingerbread man jumps to throw the note, then hops twice for joy once it sticks
@@ -250,7 +263,7 @@ let aside = false;                                                        // The
 const scene = (rig, veil) => { for (const k of ['.rig', '.snow.far', '.snow.near', '.snow.cast', '.tuck', '.snow.front', '.shades', '.note']) $(k).style.opacity = rig; $('.veil').style.opacity = veil; aside = rig < 0.5; };
 /** Whatever paper is in front gets the attention: the starry sky goes out of focus behind the slip and the note, and so does the machine behind the note. If a turn is left, the machine comes back into focus once the note could be read */
 function focus() {
-  const noted = note.on && !note.bye && note.t >= LAND && /idle|spent/.test(state) && (note.big || over() || note.t < note.end + 3);
+  const noted = note.on && !note.wait && !note.bye && note.t >= LAND && /idle|spent/.test(state) && (note.big || over() || note.t < note.end + 3);
   root.classList.toggle('noted', noted); root.classList.toggle('hazy', noted || aside);
 }
 function resetShow() {
@@ -276,17 +289,16 @@ function heading() {
 }
 const amid = f => gap([...f][0]) + f + gap(f);      // Names sit between Chinese characters, so Latin names get a space on both sides
 const quips = () => { const f = ctx.card.from, n = limit ? chances.kept.length : 0; return note.on && (over() || !limit) ? [f ? T.reply(amid(f)) : T.replyAny, ...(n ? [n > 1 ? T.keptTwo : T.keptOne] : [])] : n ? C.quipsAgain : C.quips; };
-const toNote = () => { const f = ctx.card.from; return f && width(f) <= 6 ? T.toNoteFrom(amid(f)) : T.toNote; };
 
 /** Fill in the text of the result page before measuring, so the slip never covers it. nth is which one it is, counted from 0 */
 function words(nth) {
   const from = ctx.card.from, kept = chances.kept, isNew = !!limit && fresh, last = limit > 1 && nth === limit - 1, done = isNew || over(), read = !isNew && noteRead(), waits = !!limit && done && !read;
   $('.result').classList.toggle('rare', !!sign.rare || last); $('.head2').textContent = sign.rare ? (last ? T.openedLastRare : T.openedRare) : last ? T.openedLast : from ? T.openedFrom(from) : T.opened;
-  // After a catch, lead to the note first. Once it is read, offer the other slip, or the machine if there is none. Without a limit (the sender previewing), turning again and reading the note are always possible
-  const swap = kept.some(e => e.id !== sign.id) && T.other(nth ? 0 : 1), left = !limit ? [T.again, () => home(false)] : done && !read ? [toNote(), () => home(true)] : done && swap ? [swap, other] : [T.home, () => home(false)];
-  const link = !limit ? [toNote(), () => home(true)] : done && swap ? (read ? [T.home, () => home(false)] : [swap, other]) : null;
+  // After a catch, lead back to the machine, where the note is held out. Once it is read, offer the other slip, or the machine if there is none. Without a limit (the sender previewing), turning again is always possible
+  const swap = kept.some(e => e.id !== sign.id) && T.other(nth ? 0 : 1), left = !limit ? [T.again, home] : done && !read ? [T.take, home] : done && swap ? [swap, other] : [T.home, home];
+  const link = done && swap ? (read ? [T.home, home] : [swap, other]) : null;
   $('.again').textContent = left[0]; go.left = left[1]; $('.home').hidden = !link; if (link) { $('.home').textContent = link[0]; go.link = link[1]; }
-  // The red button is always on the right and is the next step: the note while unread, then saving
+  // The red button is always on the right and is the next step: back to the note while unread, then saving
   $('.row').append(waits ? $('.again') : $('.save')); $('.again').classList.toggle('soft', !waits); $('.save').classList.toggle('soft', waits); $('.result').classList.toggle('waits', waits); $('.look-hint').hidden = m.big === 1; $('.restart').textContent = full() || (isNew && last) ? T.restartFull : T.restart;
   const l = $('.line'); l.style.minHeight = ''; l.innerHTML = seg(quip()); saveBtn();
   layout(); l.style.minHeight = l.offsetHeight + 'px';
@@ -456,7 +468,7 @@ function leap(t5, x, y, s, then) {
 
 /** Turned again after receiving one: the knob goes half a turn and springs back, and the gingerbread man shakes his head */
 function spent(dir) {
-  if (!$('.rig').classList.contains('full')) { heading(); tuck(); dropNote(1.5); }      // Received in another tab
+  if (!$('.rig').classList.contains('full')) { heading(); tuck(); offer(1.5); }      // Received in another tab
   if (ctx.reduced) { state = 'spent'; knob = 0; refuse(); tl = timeline(); tl.at(0.5, () => idle()); return; }      // Wait a moment so one click does not count twice
   reading(false); state = 'spent'; $('.rig').inert = true; $('.rig').classList.remove('idle'); tl = timeline(); pace = 1; root.scrollTop = 0; const from = knob, to = Math.abs(from) > 60 ? from : 105 * dir, t1 = to === from ? 0 : 0.34; let notch = Math.trunc(from / 30);
   const turnTo = v => { knob = v; const n = Math.trunc(v / 30); if (n !== notch) { notch = n; S.click(0.7); } };
@@ -474,7 +486,7 @@ function refuse() {
 }
 /** Tap a capsule on the snow: it jumps up and opens again */
 function revisit(i) {
-  const e = chances.kept[i], turned = knob; if (!/idle|spent/.test(state) || !e || (note.on && note.guard && note.t < LAND)) return;      // Just asked for the note and it is not there yet: ignore the extra quick tap
+  const e = chances.kept[i], turned = knob; if (!/idle|spent/.test(state) || !e || (note.on && !note.wait && note.t < LAND)) return;      // The note is in the air: ignore the extra quick tap
   if (note.on && !noteRead()) hideNote();                                  // Left before it was fully written: throw it again on return
   state = 'turn'; const me = ++run; tl = timeline(); turnedAt = clock; pace = 1.4; posterBlob = null; confetti.clear(); resetShow(); root.scrollTop = 0; rounds++; const up = tucked.map(c => c.up);
   fresh = false; show(C.signs.find(s => s.id === e.id)); wear(e.color); words(i); $('.rig').classList.remove('idle', 'hey'); lock(true); tuck(sign.id); tucked.forEach((c, j) => { c.up = up[j]; }); knob = 0;
@@ -550,12 +562,12 @@ async function calm(me, seen) {
   tl.go(1.1, 0.25, p => { egg.o = 1 - p; }); tl.go(1.35, 0.35, p => { card.o = p; }); tl.at(1.6, result); tl.at(2.5, live); tl.at(3.2, ready2);
 }
 
-/** The slip flies back, becomes a capsule on the snow again, and we return to the machine. toNote means the note is next */
-function home(toNote) {
+/** The slip flies back, becomes a capsule on the snow again, and we return to the machine, where the note is held out */
+function home() {
   if (state !== 'result') return;
   state = 'back'; run++; pace = 1; look(false); hush(); $('.result').classList.remove('on', 'live', 'ready'); $('.result').inert = true; $('.show').setAttribute('aria-hidden', 'true'); tl = timeline(); flatten();
   const y = card.y, k = ctx.reduced ? 0 : 1, calm0 = card.calm, b0 = burst.o, i = limit ? chances.kept.slice(0, PAIR.length).findIndex(e => e.id === sign.id) : -1; ctx.sound.noise({ dur: 0.3, vol: 0.09, freq: 1200, to: 3800, q: 0.5, attack: 0.08 });
-  heading(); tuck(sign.id); note.guard = toNote; if (over() || toNote) dropNote(1.2);
+  heading(); tuck(sign.id); if (over() || !limit) offer(1.2);
   // The slip dips a little, then flies out of the picture. The machine lights up once it is gone
   tl.go(0, 0.44, (_, p) => { const e = p < 0.25 ? -0.035 * Math.sin(p / 0.25 * Math.PI) : ((p - 0.25) / 0.75) ** 2; card.calm = calm0 * (1 - p); card.y = y - k * (y + m.cardH * 0.6) * e; card.r = k * 9 * Math.max(0, e); card.s = 1 - k * 0.12 * Math.max(0, e); card.o = k ? 1 : 1 - p; burst.o = b0 * (1 - p); });
   tl.go(0.24, 0.32, p => { scene(p, 0.55 * (1 - p)); $('.head').style.opacity = p; }, inOut);
@@ -637,7 +649,7 @@ export default {
     limit = ctx.card.owner ? 0 : Math.min(C.chances, C.signs.length); chances = createChances(C.signs.map(s => s.id), COLORS);
     resetShow(); bindKnob(); root.querySelectorAll('.kept').forEach((k, i) => { k.onclick = () => revisit(i); });
     $('.open').onclick = open; $('.save').onclick = save; $('.again').onclick = () => { if (state === 'result') go.left(); }; $('.home').onclick = () => { if (state === 'result') go.link(); }; $('.restart').onclick = () => ctx.restart();
-    $('.note').onclick = () => reading(!note.big); $('.ginger').onclick = () => { if (state !== 'idle') return; S.tick(); if (!note.on && limit && chances.kept.length) return dropNote(HOP); note.wave = clock; if (!note.on || noteRead()) say(pick(C.gingers)); };      // Read the note last time and opened the card again: tap the gingerbread man and he throws it once more
+    $('.note').onclick = () => reading(!note.big); $('.offer').onclick = openNote; $('.ginger').onclick = () => { if (state !== 'idle') return; if (note.wait || (!note.on && limit && chances.kept.length)) return openNote(); S.tick(); note.wave = clock; if (!note.on || noteRead()) say(pick(C.gingers)); };      // Read the note last time and opened the card again: tap the gingerbread man and he takes it out once more
     new MutationObserver(() => { if (ctx.stage.dataset.page === ctx.card.pages[0]) drawn = false; }).observe(ctx.stage, { attributes: true, attributeFilter: ['data-page'] });      // Going back to page 1 to start over counts as a new visit
     $('.keep button').onclick = () => { $('.keep').hidden = true; $('.save').focus({ preventScroll: true }); kept(); kept = () => {}; };
     $('.slot').onclick = () => { if (state === 'result') { const was = zoomed; look(!zoomed); if (zoomed !== was) S.paper(zoomed); } };
@@ -646,7 +658,7 @@ export default {
   },
   enter() {
     run++; tl = null; jar.reset(); confetti.clear(); layout(); resetShow(); heading(); tuck(); idle(); posterBlob = null; last = 0; float = 0; quipIndex = 0; rounds = 0; knocked = 0; nod = NOD - 1; refusedAt = -9; root.scrollTop = 0; hideNote(); hush();
-    if (over()) { note.guard = false; dropNote(0.8); } else say(limit && chances.waiting ? T.turnAgain : quips()[0]); $('.sr').textContent = '';
+    if (over()) offer(0.8); else say(limit && chances.waiting ? T.turnAgain : quips()[0]); $('.sr').textContent = '';
     if (ctx.reduced) jar.settle(); cancelAnimationFrame(raf); raf = requestAnimationFrame(frame); this.preload();
   },
   leave() { state = 'left'; run++; look(false); reading(false); cancelAnimationFrame(raf); raf = 0; tl = null; drag = null; jar.stir(0); },

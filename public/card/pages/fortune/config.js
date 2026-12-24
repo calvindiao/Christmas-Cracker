@@ -36,8 +36,7 @@ export const CONFIG = {
     again: '再接一颗',
     other: i => ['看第一张', '看第二张'][i],
     home: '回扭蛋机',
-    toNote: '看写给你的纸条',                                 // After the slip, leads to the closing note
-    toNoteFrom: name => `看${name}的纸条`,                    // Used when the name is short enough
+    take: '收下这份好运',                                     // After the slip, back to the machine, where the gingerbread man holds out the closing note
     restart: '从头再玩',
     restartFull: '从头再看',                                   // Everything received, coming back will not add another
     saved: '收好了，新一年的好运归你',
@@ -50,8 +49,10 @@ export const CONFIG = {
     stuck: '哎呀卡住了，姜饼人来帮忙',
     kept: name => `打开${name}再看看`,                         // For screen readers
     noteComing: '别急，先看看姜饼人带了什么',                  // Turned the knob while the note is still on its way
-    noteFrom: name => `${name}托姜饼人带来一张纸条，点一下放大看`,
-    noteLands: '姜饼人带来一张纸条，点一下放大看',
+    noteFrom: name => `${name}托姜饼人带来一张纸条，点一下打开`,      // He holds it out and waits until it is tapped
+    noteAny: '姜饼人带来一张纸条，点一下打开',
+    noteLands: '再点一下纸条，可以放大看',
+    noteOpen: '打开纸条',                                      // For screen readers
     // Lines that take turns on the snow after the note is written
     reply: name => `回到聊天里，跟${name}说一声吧`,
     replyAny: '回到聊天里，跟寄卡的人说一声吧',

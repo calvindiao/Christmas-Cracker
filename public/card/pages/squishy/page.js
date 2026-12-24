@@ -176,7 +176,7 @@ function finish() {
   say(line('done'), C.tips.done, { now: true }); sticker('renew'); onward(true);
   if (!ctx.reduced) for (const [el, r] of [[$.next, 0], [$.whole, 6]]) play(el, [{ transform: `rotate(${r}deg) scale(.9)` }, { transform: `rotate(${r}deg) scale(1.09)`, offset: .45 }, { transform: `rotate(${r}deg) scale(1)` }], { duration: 340, easing: 'ease-out', fill: 'none' });
   burst(); [1047, 1319, 1568, 2093].forEach((f, i) => ctx.sound.chime(f, .07, i * .09));
-  const go = () => { if (printed || !done) return; if (held || performance.now() - freeAt < C.restFor) return after(200, go); printed = true; print(); }; after(C.receiptAfter, go);
+  const by = performance.now() + C.receiptBy, go = () => { const t = performance.now(); if (printed || !done) return; if (t < by && (held || t - freeAt < C.restFor)) return after(100, go); printed = true; print(); }; after(C.receiptAfter, go);
 }
 function burst() {
   if (ctx.reduced) return; const [x, y, s] = toyPoint([0, 1.6]);
@@ -193,11 +193,11 @@ function print() {
   $.bill.replaceChildren(dl(R.rows), dl(R.foot)); $.receipt.classList.add('on'); $.root.classList.add('billed'); $.receipt.inert = false; $.receipt.style.transform = 'rotate(-1.5deg)';
   inked = ctx.reduced; if (ctx.reduced) { $.stamp.style.opacity = 1; return; }
   // Comes out bit by bit: one step, a short stop, with the buzz of the print head
-  const N = 9, k = []; for (let i = 0; i <= N; i++) { const y = 112 - 112 * i / N; k.push({ transform: `translateY(${y}%) rotate(0)`, offset: Math.min(.9, i / N * .9) }); if (i < N) k.push({ transform: `translateY(${y}%) rotate(0)`, offset: Math.min(.9, (i + .42) / N * .9), easing: 'ease-out' }); if (i) ctx.sound.noise({ dur: .075, vol: .07, freq: 2600, to: 3300, q: 1.6, at: (i - .55) / N * 1.53 }); }
+  const N = 9, k = []; for (let i = 0; i <= N; i++) { const y = 112 - 112 * i / N; k.push({ transform: `translateY(${y}%) rotate(0)`, offset: Math.min(.9, i / N * .9) }); if (i < N) k.push({ transform: `translateY(${y}%) rotate(0)`, offset: Math.min(.9, (i + .42) / N * .9), easing: 'ease-out' }); if (i) ctx.sound.noise({ dur: .075, vol: .07, freq: 2600, to: 3300, q: 1.6, at: (i - .55) / N * .77 }); }
   k.push({ transform: 'translateY(-2%) rotate(-2.2deg)', offset: .95, easing: 'ease-in-out' }, { transform: 'translateY(0) rotate(-1.5deg)' });
-  play($.receipt, k, { duration: 1700 });
-  play($.stamp, [{ opacity: 0, transform: 'rotate(-26deg) scale(2.3)', easing: 'cubic-bezier(.6,0,1,.6)' }, { opacity: 1, transform: 'rotate(-14deg) scale(.94)', offset: .55 }, { opacity: 1, transform: 'rotate(-14deg) scale(1)' }], { duration: 300, delay: 1950 });
-  after(2110, () => { if ($.receipt.inert) return; after(500, () => { inked = true; }); ctx.sound.tone({ freq: 150, to: 62, dur: .16, vol: .32 }); ctx.sound.noise({ dur: .05, vol: .12, freq: 900 }); });
+  play($.receipt, k, { duration: 850 });
+  play($.stamp, [{ opacity: 0, transform: 'rotate(-26deg) scale(2.3)', easing: 'cubic-bezier(.6,0,1,.6)' }, { opacity: 1, transform: 'rotate(-14deg) scale(.94)', offset: .55 }, { opacity: 1, transform: 'rotate(-14deg) scale(1)' }], { duration: 260, delay: 920 });
+  after(1060, () => { if ($.receipt.inert) return; after(500, () => { inked = true; }); ctx.sound.tone({ freq: 150, to: 62, dur: .16, vol: .32 }); ctx.sound.noise({ dur: .05, vol: .12, freq: 900 }); });
 }
 /** Remove it at once, together with the last animation that is holding its final frame, so the next receipt can start from the top */
 function hideReceipt() { $.receipt.classList.remove('on'); $.root.classList.remove('billed'); $.receipt.inert = true; $.stamp.style.opacity = ''; for (const el of [$.receipt, $.stamp]) for (const a of el.getAnimations()) { anims.delete(a); a.cancel(); } }
