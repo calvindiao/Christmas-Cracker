@@ -39,6 +39,7 @@ async function go(i, fromHistory = false) {
   busy = true; clearTimeout(lockT); host.style.pointerEvents = 'none';   // 连点不会落到刚翻出来的下一页上
   try {
     await load(i);
+    if (queued?.[1]) return;   // 加载途中用户按了后退：以浏览器历史为准，这次翻页作废
     const a = pages[cur], b = pages[i];
     if (a) { a.el.classList.remove('on'); a.el.classList.add('gone'); a.el.inert = true; a.mod.leave?.(); }
     b.el.classList.remove('gone'); void b.el.offsetWidth; b.el.classList.add('on'); b.el.inert = false;
