@@ -29,7 +29,7 @@ body{display:grid;place-items:center;color:var(--cream);font:400 17px/1.6 var(--
 #bg i{background:center/cover no-repeat;opacity:0;transition:opacity 1s ease}
 #bg i.on{opacity:1}
 #bg .bg1{background-image:radial-gradient(ellipse at 50% 48%,#0000 50%,#3a170a33 100%),linear-gradient(#0f2f6b8c,#0f2f6b33 26%,#0000 40%),url(../assets/bg-page1.jpg)}
-#bg .bg2{background-image:radial-gradient(ellipse 46% 17% at 50% 20%,#0c1f49b3 40%,#0c1f4900),radial-gradient(ellipse 30% 17% at 100% 36%,#16356f4d,#16356f00),radial-gradient(ellipse 26% 14% at 0% 19%,#16356f4d,#16356f00),linear-gradient(0deg,#0c1f4973 6%,#0c1f4966 15%,#0c1f4900 30%),linear-gradient(#0c1f4926,#0c1f4900 30%),url(../assets/bg-page2.jpg)}
+#bg .bg2{background-image:radial-gradient(ellipse 46% 17% at 50% 20%,#0f2a62a6 40%,#0f2a6200),radial-gradient(ellipse 30% 17% at 100% 36%,#16356f4d,#16356f00),radial-gradient(ellipse 26% 14% at 0% 19%,#16356f4d,#16356f00),linear-gradient(0deg,#0c1f4973 6%,#0c1f4966 15%,#0c1f4900 30%),linear-gradient(#0c1f4926,#0c1f4900 30%),url(../assets/bg-page2.jpg)}
 #snow{pointer-events:none}
 .page{padding:var(--top) 20px var(--bottom);opacity:0;visibility:hidden;transform:translateY(18px);transition:opacity .55s ease,transform .7s var(--ease),visibility 0s .7s}
 .page.on{opacity:1;visibility:visible;transform:none;transition-delay:0s}
@@ -39,7 +39,7 @@ body{display:grid;place-items:center;color:var(--cream);font:400 17px/1.6 var(--
 .sub{margin:.5em 0 0;font-size:clamp(16px,4.4cqw,19px);text-align:center;text-wrap:balance;text-shadow:0 1px 8px #0c1f49b3}
 .note{font-size:15px;line-height:1.6}
 /* 通用按钮：手绘感的纸片按钮。主按钮 .btn，次按钮 .btn.soft */
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:.4em;min-height:50px;padding:8px 26px 10px;border:0;border-radius:26px 22px 28px 20px/22px 28px 20px 26px;background:var(--red);color:var(--cream);font:700 18px/1.3 var(--text);cursor:pointer;touch-action:manipulation;box-shadow:inset 0 0 0 2px #fff6e640,inset 0 -4px 0 #6d1a1666,0 6px 16px #0c1f4966;transition:transform .16s var(--ease),filter .2s}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.4em;min-height:50px;padding:8px 26px 10px;border:0;border-radius:26px 22px 28px 20px/22px 28px 20px 26px;background:url(../assets/cracker-grain.webp) 0 0/300px,var(--red);color:var(--cream);font:700 18px/1.3 var(--text);cursor:pointer;touch-action:manipulation;box-shadow:inset 0 0 0 2px #fff6e640,inset 0 -4px 0 #6d1a1666,0 6px 16px #0c1f4966;transition:transform .16s var(--ease),filter .2s}
 .btn.soft{background:var(--paper);color:var(--ink);box-shadow:inset 0 0 0 2px #4a2c2226,inset 0 -4px 0 #b99a6d59,0 6px 16px #0c1f494d}
 .btn:hover{filter:brightness(1.05)}.btn:active{transform:translateY(2px) scale(.97)}.btn[hidden]{display:none}
 :focus-visible{outline:3px solid var(--butter);outline-offset:3px}

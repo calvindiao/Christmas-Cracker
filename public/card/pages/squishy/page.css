@@ -19,7 +19,7 @@
 .p-squishy .tag{position:absolute;left:0;top:0;pointer-events:none}
 .p-squishy .tag p{position:absolute;left:0;top:0;white-space:nowrap;font-size:15px;line-height:1.3;transform:rotate(-5deg);text-shadow:0 1px 3px #0c1f49,0 0 9px #0c1f49,0 0 14px #0c1f49}
 .p-squishy .tag.right p{left:auto;right:12px;text-align:right}
-.p-squishy .tag b{display:block;font:400 19px/1.25 var(--title);color:var(--butter)}
+.p-squishy .tag b{display:block;font:400 19px/1.25 var(--title);color:var(--cream)}
 
 /* 留白处的蜡笔小装饰，捏碎时跟着晃 */
 .p-squishy .lights{position:absolute;left:-14px;top:calc(var(--bar) - 32px);width:min(310px,78cqw);height:auto;transform-origin:20% 0;rotate:-6deg;pointer-events:none}   /* 斜着挂：两头都伸到画面外，不会断在半空 */
