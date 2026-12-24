@@ -1,4 +1,4 @@
-// 贺卡第三页用的内嵌外壳：引擎（app.js、sim.js、film.js、audio.js）一个字不改，只在外面接线。
+// 贺卡第三页用的内嵌外壳：引擎（app.js、sim.js、film.js、audio.js）和单独玩的页面共用，这里只在外面接线，并让它用轻装画法（lite.js）。
 //   画布变透明，桌面只留下影子；原来的标题和按钮不显示；模型用压小的 model.bin；和贺卡用 postMessage 通信。
 // 贺卡 → 这里：init{files,sound,pad} sound{on} squeeze{down} renew{round} pause bye
 // 这里 → 贺卡：hello ready state{round,p,done,held,count,taps,secs,pieces} press{k} crack{n} mute again error
@@ -88,7 +88,7 @@ function dress() {
   // 透明画布：没有背景色，桌面换成只画影子的一层，落在贺卡的星空上
   scene.background = null; gl.setClearColor(0, 0);
   const table = scene.children.find(m => m.isMesh && m.geometry.parameters?.width === 60), img = new Image(), tS = new THREE.Texture(img); tS.colorSpace = THREE.SRGBColorSpace;
-  img.onload = () => { tS.needsUpdate = true; T?.dead(); T?.draw(); }; Promise.resolve(files['shade.jpg'] || web('shade.jpg').then(r => r.blob())).then(b => { img.src = URL.createObjectURL(b); });
+  table.visible = false; img.onload = () => { table.visible = true; tS.needsUpdate = true; T?.dead(); T?.draw(); }; Promise.resolve(files['shade.jpg'] || web('shade.jpg').then(r => r.blob())).then(b => { img.src = URL.createObjectURL(b); });
   table.renderOrder = -1; table.receiveShadow = false;
   table.material = new THREE.ShaderMaterial({ uniforms: { t: { value: tS }, o: { value: bag.position } }, transparent: true, depthWrite: false, premultipliedAlpha: true,
     vertexShader: 'varying vec2 v; void main(){ v=position.xy; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
@@ -102,6 +102,7 @@ function dress() {
 try {
   if (up) { post('hello'); await Promise.race([init, new Promise(r => setTimeout(r, 4000))]); }
   borrow();
+  window.__lite = !/[?&]full\b/.test(location.search); // 网址带 ?full 可以看全套画法，只为对比
   await import(new URL(`../${toy}/app.js`, import.meta.url).href);
   T = window.__toy; T.audio.on = soundOn; dress();
   const load = document.getElementById('load'); if (load?.classList.contains('ready')) load.click(); // 原来的「点一下开始」用贺卡自己的引导代替
