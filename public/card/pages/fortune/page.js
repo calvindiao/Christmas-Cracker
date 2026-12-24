@@ -182,7 +182,7 @@ const S = {
   thud(v = 1) { ctx.sound.tone({ freq: 210, to: 96, dur: 0.13, vol: 0.26 * v }); ctx.sound.noise({ dur: 0.07, vol: 0.07 * v, freq: 900, to: 400, q: 0.6 }); },
   tick() { ctx.sound.tone({ freq: 520, to: 430, dur: 0.04, vol: 0.07, type: 'triangle' }); },
   open() { S.pop(1.1); ctx.sound.noise({ dur: 0.5, vol: 0.11, freq: 2400, to: 7000, q: 0.5 }); [1047, 1319, 1568, 2093].forEach((f, i) => ctx.sound.chime(f, 0.085, 0.05 + i * 0.085)); navigator.vibrate?.([12, 40, 22]); },
-  rare() { [1568, 2093, 2637, 3136, 2637, 3136, 4186].forEach((f, i) => ctx.sound.chime(f, 0.06, 0.55 + i * 0.1)); },
+  rare() { [1568, 2093, 2637, 3136, 2637, 3136, 3520].forEach((f, i) => ctx.sound.chime(f, 0.06, 0.55 + i * 0.1)); },
   paper(up) { ctx.sound.noise({ dur: 0.2, vol: 0.17, freq: up ? 1700 : 2900, to: up ? 3600 : 1500, q: 0.6, attack: 0.03 }); ctx.sound.noise({ dur: 0.05, vol: 0.1, freq: 4200, q: 0.8, at: 0.17 }); },
 };
 
@@ -319,6 +319,7 @@ async function open() {
   const src = I.sign(sign.id), wait = Promise.all([img(src), img(I.back), ...[...root.querySelectorAll('.strip .f,.whole')].map(i => i.decode().catch(() => {}))]);
   tl = timeline(); pace = rounds > 1 ? 1.15 : 1; const t0 = 0.24;
   tl.go(0, t0, (_, p) => { const q = Math.sin(p * Math.PI * 0.5); egg.sy = 1 - 0.11 * q; egg.sx = 1 + 0.08 * q; egg.x = m.cx + Math.sin(p * 40) * 3 * p; egg.r = Math.sin(p * 34) * 2 * p; egg.leak = mix(0.4, 1, p); });
+  tl.hold(t0, () => wait);                                                 // 图片还没下载完就停在这里等，不然后面的动画会一下子全放完
   await wait; if (me !== run || state !== 'opening') return;
   const rare = !!sign.rare;
   tl.at(t0, () => { $('.fx').classList.add('under'); S.open(); if (rare || party) S.rare(); egg.x = m.cx; egg.r = 0; egg.shut = false; confetti.burst(m.cx, m.cy + m.egg * 0.05, m.egg * 0.36, rare || party); burst.y = m.cy; });
@@ -359,7 +360,7 @@ const ready2 = () => { if (state !== 'result') return; $('.result').classList.ad
 
 /** 用户要求减少动态：直接淡入淡出 */
 async function calm(me) {
-  color = jar.release(sign.capsule); jar.step(0.02); jar.settle(300); for (const l of 'wg') $(`.c${l}`).style.backgroundImage = `url(${I.capsule(color)})`;
+  color = jar.release(sign.capsule); jar.finish(); jar.settle(300); for (const l of 'wg') $(`.c${l}`).style.backgroundImage = `url(${I.capsule(color)})`;
   await Promise.all([img(I.capsule(color)), img(I.sign(sign.id)), $('.whole').decode().catch(() => {})]); if (me !== run) return;
   ctx.sound.chime(1319, 0.08); state = 'opening'; tl = timeline(); pace = 1;
   Object.assign(egg, { x: m.cx, y: m.cy, s: 1, r: 0 }); Object.assign(card, { x: m.cx, y: m.cy, s: 1, r: 0, top: 0, bot: 0, flat: 1, shade: 1, crease: 0.5 }); burst.s = 1;
