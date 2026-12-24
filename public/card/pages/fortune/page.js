@@ -20,7 +20,7 @@ let box = { w: 390, h: 844 }, m = {};              // 舞台尺寸和各个关�
 let knob = 0, bag = [], sign = null, color = 'coral', usedKeys = false;
 const NOD = 7; let nod = 0, quipAt = 0, quipIndex = 0, float = 0, posterBlob = null;
 let rounds = 0, pace = 1, turnedAt = 0, knocked = 0, refused = 0, refusedAt = -9;   // 这次进来第几次扭、播放快慢、敲了几下玻璃、接满以后又转了几次
-let chances, limit = 0, drawn = false;               // 接到过哪几颗；一共最多几颗，0 是不限；这次打开贺卡已经接过了没有
+let chances, limit = 0, drawn = false, fresh = false;               // 接到过哪几颗；一共最多几颗，0 是不限；这次打开贺卡已经接过了没有；眼前这张是刚转出来的，不是回看
 const COLORS = ['white', 'coral', 'blue', 'yellow', 'pink', 'green', 'brown'], PAIR = [{ tilt: -9 }, { tilt: 8 }];      // 雪地上那两颗，各歪一点
 const tucked = PAIR.map(() => ({ o: 0, up: 0, dx: 0, spin: 0, squash: 0 }));
 const egg = {}, card = {}, burst = {};
@@ -172,13 +172,14 @@ function paint() {
 function ginger(x = 0, y = 0, turn = 0) { $('.ginger').style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) rotate(${turn.toFixed(2)}deg)`; const s = $('.shades').children[2].style; s.transform = `translateX(${x.toFixed(1)}px) scale(${(1 + y / 90).toFixed(3)})`; s.opacity = 1 + y / 60; }
 
 // ---------- 收尾的小纸条：接到好运以后，姜饼人把它抛上去，飘下来贴在玻璃罐上 ----------
-const TOSS = 0.55, LAND = 2;                         // 抛到最高处、贴到玻璃上，各在第几秒
+const HOP = 0.36, TOSS = 0.55, LAND = 2, BYE = 0.5;      // 姜饼人捏着纸条蹲下起跳用几秒；抛到最高处、贴到玻璃上各在第几秒；飘走用几秒
+const jump = t => { const p = (t + HOP) / 0.78; return p <= 0 || p >= 1 ? 0 : p < 0.22 ? -0.2 * Math.sin(p / 0.22 * Math.PI) : Math.sin((p - 0.22) / 0.78 * Math.PI); };      // 先蹲一点，再跳起来
 const note = { on: false, t: 0, end: 0, kick: -9, wave: -9, big: false, z: 0, scratch: 0 };
 const letters = globalThis.Intl?.Segmenter ? s => [...new Intl.Segmenter('zh').segment(s)].map(x => x.segment) : s => [...s];
 const HAN = /[\u2e80-\u9fff\uf900-\ufaff\uff00-\uffef]/, STOP = /^[，。！？、；：,.!?;:~…”’）)]+$/;
 /** 填字。寄卡人写的内容只当文字放进去；每个字的高低、大小、歪斜、墨色都差一点点，像手写的，一个接一个写出来 */
 function fillNote() {
-  const { to, from, note: said } = ctx.card, rows = [to ? C.note.hello(to) : '', String(said ?? '').trim() || C.note.text, from || '']; let at = 0, n = 0; const all = [];
+  const { to, from, note: said } = ctx.card, rows = [to ? C.note.hello(to) : '', String(said ?? '').trim() || C.note.text, from || '']; let at = 0.4, n = 0; const all = [];
   $('.note').setAttribute('aria-label', rows.filter(Boolean).join(' '));
   [...$('.ink').children].forEach((p, i) => {
     p.hidden = !rows[i]; p.replaceChildren(); if (!rows[i]) return; at += i ? C.note.rowPause : 0;
@@ -193,49 +194,51 @@ function fillNote() {
     }
   });
   const k = Math.min(1, C.note.longest / at); for (const [b, t] of all) b.style.animationDelay = (t * k).toFixed(2) + 's';      // 话多就写快一点
-  note.end = LAND + 0.3 + at * k + 0.2;
+  note.end = LAND + at * k + 0.3;
 }
 function layNote() {
-  const e = $('.note'); if (e.hidden) return; const w = Math.min(268, m.rig.w * 0.9, Math.max(m.rig.w * 0.74, 214)), ink = $('.ink'), said = $('.said'), fits = () => ink.scrollHeight <= ink.clientHeight + 1;
-  const size = (h, top, min) => { e.style.width = w + 'px'; e.style.height = h + 'px'; note.w = w; note.h = h; for (let v = top; v >= min; v--) { ink.style.fontSize = v + 'px'; if (fits()) return true; } };
-  const top = Math.round(C.note.size * (said.textContent.length < 16 ? 1.2 : 1) * Math.min(1, w / 236)), low = Math.min(top, C.note.min + 2);      // 话少就写大一点
+  const e = $('.note'); if (e.hidden) return; const w = Math.min(268, m.rig.w * 0.86, Math.max(m.rig.w * 0.74, 214)), ink = $('.ink'), said = $('.said'), fits = v => ink.scrollHeight <= ink.clientHeight + 1 && (said.classList.contains('run') || [...said.children].every(e => e.offsetHeight < v * 2.2));      // 按标点断行时，每一截都要一行写得下
+  const size = (h, top, min) => { e.style.width = w + 'px'; e.style.height = h + 'px'; note.w = w; note.h = h; for (let v = top; v >= min; v--) { ink.style.fontSize = v + 'px'; if (fits(v)) return true; } };
+  const top = Math.round(C.note.size * (said.textContent.length < 16 ? 1.2 : 1) * Math.min(1, w / 236)), low = Math.min(top, C.note.min + 2 - (w < 200) * 2);      // 话少就写大一点
   // 先按标点断行；放不下就连着写；再放不下，纸长一点、字小一点
-  said.classList.remove('run'); size(w * 0.8, top, low) || (said.classList.add('run'), size(w * 0.8, top, low)) || size(w * 0.92, low, C.note.min);
+  said.classList.remove('run'); size(w * 0.8, top, low) || (said.classList.add('run'), size(w * 0.8, top, low)) || [0.9, 0.98, 1.06].some(k => size(w * k, low, C.note.min));
   note.x = m.rig.x + m.rig.w / 2 - w / 2; note.y = m.rig.y + m.rig.h * 0.385 - note.h / 2; e.style.left = note.x + 'px'; e.style.top = note.y + 'px';
 }
 /** 差不多写完了才算看过 */
 const noteRead = () => note.on && note.t >= note.end - 0.9;
 /** wait 秒以后抛上来 */
 function dropNote(wait) {
-  if (note.on) return; Object.assign(note, { on: true, t: -wait, kick: -9 }); const e = $('.note'); fillNote(); e.hidden = false; e.inert = true; e.classList.remove('write'); layNote(); if (ctx.reduced) note.t = LAND; paintNote();
+  if (note.on) return; Object.assign(note, { on: true, t: -wait, kick: -9, bye: 0 }); const e = $('.note'); fillNote(); e.hidden = false; e.inert = true; e.classList.remove('write'); layNote(); if (ctx.reduced) note.t = LAND; paintNote();
 }
-function hideNote() { note.on = note.big = false; note.z = 0; $('.note').hidden = true; reading(false); }
+function hideNote() { note.on = note.big = false; note.z = note.bye = 0; $('.note').hidden = true; reading(false); }
 /** 点一下纸条，放大看；再点一下收回去 */
 function reading(on) {
   if (on && (!/idle|spent/.test(state) || note.t < LAND)) return; if (on !== note.big) S.paper(on);
-  note.big = on; root.classList.toggle('reading', on); $('.note').setAttribute('aria-expanded', on);
+  note.big = on; root.classList.toggle('reading', on); ctx.stage.classList.toggle('near', on); $('.note').setAttribute('aria-expanded', on);
 }
 function paintNote() {
-  const e = $('.note').style, t = note.t; e.visibility = t < 0 ? 'hidden' : ''; if (t < 0) return;
-  const { rig } = m, ox = note.x + note.w / 2, oy = note.y + note.h * 0.06, x0 = m.gx - rig.w * 0.06 - ox, y0 = m.ground - rig.w * 0.2 - oy, x1 = rig.w * 0.2, y1 = rig.y - note.h * 0.16 - oy;      // 从姜饼人手里出发，过了罐子顶再落下来
-  let x = 0, y = 0, s = 1, a = -2.4;
-  if (t < TOSS) { const p = t / TOSS, u = out3(p); x = mix(x0, x1, p); y = mix(y0, y1, u); s = mix(0.14, 0.82, p); a = mix(-150, 14, u); }
-  else if (t < LAND) { const p = (t - TOSS) / (LAND - TOSS), q = 1 - p; x = x1 * Math.cos(p * 8.2) * q ** 0.8; y = y1 * (1 - inOut(p) * 0.35 - p * 0.65); s = mix(0.82, 1.06, inOut(p)); a = -2.4 * p + 14 * Math.cos(p * 8.2 + 0.5) / Math.cos(0.5) * q; }
+  const e = $('.note').style, t = note.t, gw = $('.ginger').offsetWidth; e.visibility = t < -HOP ? 'hidden' : ''; if (t < -HOP) return;
+  const { rig } = m, ox = note.x + note.w / 2, oy = note.y + note.h * 0.06, x0 = m.gx - gw * 0.56 - ox, y0 = m.ground - gw * 0.66 - oy, x1 = rig.w * 0.2, y1 = rig.y + note.h * 0.1 - oy;      // 从姜饼人手里出发，过了罐子顶再落下来
+  let x = 0, y = 0, s = 1, a = -2.4, bend = 0;
+  if (t < 0) { const p = clamp(1 + t / HOP), j = jump(t); x = x0 + 4 * j; y = y0 - 24 * j; s = 0.13 * out3(clamp(p * 2.5)); a = -20 - 16 * j; }      // 先捏在手里，跟着他一起跳
+  else if (t < TOSS) { const p = t / TOSS, u = out3(p); const j = jump(0); x = mix(x0 + 4 * j, x1, p); y = mix(y0 - 24 * j, y1, u); s = mix(0.13, 0.82, p); a = mix(-20 - 16 * j, 14, u); bend = Math.sin(p * Math.PI) * 0.8; }
+  else if (t < LAND) { const p = (t - TOSS) / (LAND - TOSS), q = 1 - p; x = x1 * Math.cos(p * 8.2) * q ** 0.8; y = y1 * (1 - inOut(p) * 0.35 - p * 0.65); s = mix(0.82, 1.06, inOut(p)); a = -2.4 * p + 14 * Math.cos(p * 8.2 + 0.5) / Math.cos(0.5) * q; bend = Math.sin(p * 8.2) * q; }
   else { const k = t - LAND; s = 1 + 0.06 * Math.exp(-k * 11) * Math.cos(k * 24); }      // 贴上去的时候往玻璃上按一下
   const k = clock - note.kick, z = note.z, Z = Math.min(box.w * 0.9 / note.w, (box.h - 230) / note.h, 2.2); if (k < 1.6) a += Math.sin(k * 15) * Math.exp(-k * 3.4) * 3.4;
+  if (note.bye) { const p = (clock - note.bye) / BYE; y += p * p * box.h * 0.9; x -= p * 30; a -= p * 26; }
   s = mix(s, Z, z); x = mix(x, m.mid - ox, z); y = mix(y, box.h * 0.47 - note.h * 0.44 * Z - oy, z);
-  e.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) scale(${s.toFixed(4)}) rotate(${mix(a, -1, z).toFixed(2)}deg)`;
+  e.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) rotate(${mix(a, -1, z).toFixed(2)}deg) skewX(${(bend * 9).toFixed(2)}deg) scale(${s.toFixed(4)},${(s * (1 - Math.abs(bend) * 0.16)).toFixed(4)})`;
 }
 function stepNote(dt) {
-  if (!note.on) return; const was = note.t, t = note.t += dt, here = /idle|spent|back/.test(state);
+  if (!note.on) return; if (note.bye && clock - note.bye > BYE) return hideNote(); const was = note.t, t = note.t += dt, here = /idle|spent|back/.test(state);
   if (t >= LAND && !$('.note').classList.contains('write')) {
     $('.note').classList.add('write'); $('.note').inert = false; if (ctx.reduced) note.t = note.end;
-    if (here) { S.paper(false); S.thud(0.45); note.kick = clock; if (!ctx.reduced) jar.knock(0.5, 0.45, 0.3); const f = ctx.card.from; say(f ? T.noteFrom(f + gap(f)) : T.noteLands); quipAt = clock + note.end - note.t + 3; quipIndex = -1; }
+    if (here) { S.paper(false); S.thud(0.45); note.kick = clock; if (!ctx.reduced) jar.knock(0.5, 0.45, 0.3); const f = ctx.card.from; say(f ? T.noteFrom(f + gap(f)) : T.noteLands); quipAt = clock + note.end - note.t + 1.8; quipIndex = -1; }
   }
-  if (here && t > LAND + 0.3 && t < note.end - 0.3 && t > note.scratch) { note.scratch = t + 0.1 + Math.random() * 0.09; S.scratch(); } else if (t < LAND) note.scratch = 0;
+  if (here && t > LAND + 0.4 && t < note.end - 0.3 && t > note.scratch) { note.scratch = t + 0.1 + Math.random() * 0.09; S.scratch(); } else if (t < LAND) note.scratch = 0;
   if (here && !ctx.reduced && state !== 'spent') {      // 姜饼人蹦起来把纸条抛出去，贴好了再高兴地跳两下
-    const a = (t + 0.32) / 0.7, b = (t - LAND - 0.15) / 0.9;
-    if (a > 0 && a < 1) ginger(0, -Math.sin(a * Math.PI) * 24, -16 * Math.sin(a * Math.PI)); else if (b > 0 && b < 1) cheer(b); else if (was < TOSS || t < LAND + 1.2) ginger();
+    const j = jump(t), b = (t - LAND - 0.15) / 0.9;
+    if (j) ginger(0, -24 * j, -16 * Math.max(0, j)); else if (b > 0 && b < 1) cheer(b); else if (was < TOSS || t < LAND + 1.2) ginger();
     if (was < 0 && t >= 0) ctx.sound.noise({ dur: 0.35, vol: 0.09, freq: 900, to: 2800, q: 0.5, attack: 0.06 });
   }
   if (note.big || note.z) { const to = +note.big; note.z = ctx.reduced || Math.abs(to - note.z) < 0.003 ? to : mix(note.z, to, 1 - Math.exp(-dt * 11)); $('.note').classList.toggle('big', note.z > 0.02); if (/idle|spent/.test(state)) $('.veil').style.opacity = note.z * 0.92; }
@@ -265,27 +268,29 @@ function heading() {
   $('.grip').setAttribute('aria-label', done ? T.knobDone : T.knob); $('.rig').classList.toggle('full', done);
 }
 const amid = f => gap([...f][0]) + f + gap(f);      // 名字夹在汉字中间，英文名两边留空格
-const quips = () => { const f = ctx.card.from, n = limit ? chances.kept.length : 0; return note.on ? [f ? T.reply(amid(f)) : T.replyAny, T.lookNote, ...(n ? [n > 1 ? T.keptTwo : T.keptOne] : [])] : n ? C.quipsAgain : C.quips; };
+const quips = () => { const f = ctx.card.from, n = limit ? chances.kept.length : 0; return note.on && (over() || !limit) ? [f ? T.reply(amid(f)) : T.replyAny, ...(n ? [n > 1 ? T.keptTwo : T.keptOne] : [])] : n ? C.quipsAgain : C.quips; };
 const toNote = () => { const f = ctx.card.from; return f && width(f) <= 6 ? T.toNoteFrom(amid(f)) : T.toNote; };
 
 /** 结果页的字先填好再量尺寸，签就不会压到字。nth 是第几颗，从 0 数 */
 function words(nth) {
-  const from = ctx.card.from, kept = chances.kept, isNew = !!limit && !kept.some(e => e.id === sign.id), last = limit > 1 && nth === limit - 1, done = isNew || over(), read = noteRead();
+  const from = ctx.card.from, kept = chances.kept, isNew = !!limit && fresh, last = limit > 1 && nth === limit - 1, done = isNew || over(), read = !isNew && noteRead(), waits = !!limit && done && !read;
   $('.result').classList.toggle('rare', !!sign.rare || last); $('.head2').textContent = sign.rare ? (last ? T.openedLastRare : T.openedRare) : last ? T.openedLast : from ? T.openedFrom(from) : T.opened;
   // 接完先引着去看纸条；纸条看过了就换另一张签看，没有另一张就回机器。不限次数的（寄卡的人先看一眼）随时能接着转，也随时能看纸条
-  const swap = kept.length + isNew > 1 && T.other(nth ? 0 : 1), left = !limit ? [T.again, () => home(false)] : done && !read ? [toNote(), () => home(true)] : done && swap ? [swap, other] : [T.home, () => home(false)];
+  const swap = kept.some(e => e.id !== sign.id) && T.other(nth ? 0 : 1), left = !limit ? [T.again, () => home(false)] : done && !read ? [toNote(), () => home(true)] : done && swap ? [swap, other] : [T.home, () => home(false)];
   const link = !limit ? [toNote(), () => home(true)] : done && swap ? (read ? [T.home, () => home(false)] : [swap, other]) : null;
   $('.again').textContent = left[0]; go.left = left[1]; $('.home').hidden = !link; if (link) { $('.home').textContent = link[0]; go.link = link[1]; }
-  $('.result').classList.toggle('waits', !!limit && done && !read); $('.look-hint').hidden = m.big === 1; $('.restart').textContent = full() || (isNew && last) ? T.restartFull : T.restart;
-  const l = $('.line'); l.style.minHeight = ''; l.innerHTML = seg(sign.quip); saveBtn();
+  // 红的那颗总在右边，是下一步该点的：纸条没看就是看纸条，看过了就是保存
+  $('.row').append(waits ? $('.again') : $('.save')); $('.again').classList.toggle('soft', !waits); $('.save').classList.toggle('soft', waits); $('.result').classList.toggle('waits', waits); $('.look-hint').hidden = m.big === 1; $('.restart').textContent = full() || (isNew && last) ? T.restartFull : T.restart;
+  const l = $('.line'); l.style.minHeight = ''; l.innerHTML = seg(quip()); saveBtn();
   layout(); l.style.minHeight = l.offsetHeight + 'px';
 }
+const quip = () => sign.quip + (ctx.card.owner ? T.preview : '');      // 寄卡的人先看一眼时抽到的不算数，写明是预览
 const go = { left() {}, link() {} };                  // 结果页那两颗会变的按钮，点了做什么
 let zoomed = false;
 /** 点一下签，放大到满屏看；再点一下收回去 */
 function look(on) {
   if (on && (m.big === 1 || !$('.result').classList.contains('live'))) return;
-  zoomed = on; root.classList.toggle('looking', on); $('.slot').setAttribute('aria-expanded', on);
+  zoomed = on; root.classList.toggle('looking', on); ctx.stage.classList.toggle('near', on); $('.slot').setAttribute('aria-expanded', on);
 }
 function saveBtn(text = T.save, off = false) { const b = $('.save'); b.textContent = text; b.disabled = off; }
 const hush = () => { quipAt = clock + C.quipEvery; for (const e of $('.quip').children) { e.classList.add('off'); e.textContent = ''; } };
@@ -368,9 +373,9 @@ function bindKnob() {
 
 function turn(dir) {
   if (state !== 'idle') return;
-  if (over()) return spent(dir); if (note.on) hideNote();
+  if (over()) return spent(dir); if (note.on) ctx.reduced || note.t < 0 ? hideNote() : note.bye = clock;      // 又要转了，纸条先飘走
   state = 'turn'; const me = ++run, first = !rounds++; tl = timeline(); turnedAt = clock; pace = first ? 1 : 1.3; posterBlob = null; confetti.clear(); resetShow(); root.scrollTop = 0;
-  const nth = limit ? chances.kept.length : rounds - 1; show(draw()); words(nth);
+  const nth = limit ? chances.kept.length : rounds - 1; fresh = true; show(draw()); words(nth);
   $('.rig').classList.remove('idle', 'hey'); lock(true);
   if (ctx.reduced) return calm(me);
 
@@ -393,13 +398,13 @@ function turn(dir) {
   tl.at(t3 + 0.05, () => { egg.o = 1; });
   tl.go(t3, 0.16, p => { $('.flap').style.transform = `rotateX(${(p * 112).toFixed(1)}deg)`; }, out3);
   tl.go(t3, 0.4, (_, p) => { const k = 0.5 + 0.52 * out3(clamp(p * 1.6)) + Math.sin(p * 24) * 0.05 * p; egg.s = m.s0 * k; egg.sx = 1 - 0.1 * p; egg.sy = 1 + 0.08 * p; egg.r = -14 + Math.sin(p * 21) * 9; egg.y = m.holeY + m.s0 * m.egg * 0.05 * p; });
-  const stuck = nth % 2 === 0, wait = stuck ? 0.78 : 0;                // 头一颗会卡一下，姜饼人跑来撞一下
+  const stuck = nth % 2 === 0, wait = stuck ? 0.98 : 0;                // 头一颗会卡一下，姜饼人跑来撞一下
   if (stuck) {
-    const jam = t3 + 0.4, hit = jam + 0.62;
-    tl.at(jam, () => say(T.stuck));
-    tl.go(jam, 0.62, (_, p) => { egg.r = -14 + Math.sin(p * 40) * 5 * (1 - p); });
+    const jam = t3 + 0.4, hit = jam + 0.82;
+    tl.at(t3, () => say(T.stuck));
+    tl.go(jam, 0.82, (_, p) => { egg.r = -14 + Math.sin(p * 40) * 5 * (1 - p); });
     const far = () => -m.rig.w * 0.13;
-    tl.go(jam + 0.2, 0.42, (_, p) => { ginger(-far() * 0.35 * Math.sin(Math.min(1, p * 1.8) * Math.PI) + far() * in2(p), -Math.sin(p * Math.PI) * 26, -26 * p); });
+    tl.go(jam + 0.4, 0.42, (_, p) => { ginger(-far() * 0.35 * Math.sin(Math.min(1, p * 1.8) * Math.PI) + far() * in2(p), -Math.sin(p * Math.PI) * 26, -26 * p); });
     tl.at(hit, () => { S.thud(1.2); jar.knock(0.75, 0.62, 0.7); });
     tl.go(hit, 0.42, (_, p) => { $('.machine').style.transform = p < 1 ? `rotate(${(Math.sin(p * 26) * -1.5 * (1 - p)).toFixed(3)}deg)` : ''; });
     tl.go(hit + 0.06, 0.5, (_, p) => { ginger(far() * (1 - p), -Math.sin(p * Math.PI) * 20, -26 * (1 - p)); });
@@ -456,7 +461,8 @@ function spent(dir) {
 }
 /** 接满以后的俏皮话，按顺序说，每句停够时间；雪地上那两颗跟着跳一下，提醒还能点开 */
 function refuse() {
-  note.kick = clock; if ((note.on && !noteRead()) || clock - refusedAt < C.spentEvery) return; refusedAt = clock;      // 纸条正在写，先不插话
+  note.kick = clock; if (note.on && !noteRead()) { if (note.t < LAND) say(T.noteComing); return; }      // 纸条正在路上，或者正在写，先不说别的
+  if (clock - refusedAt < C.spentEvery) return; refusedAt = clock;
   const list = full() ? C.spent : C.spentOnce, text = list[refused++ % list.length]; say(text); $('.sr').textContent = text; nod = NOD - 0.12;
 }
 /** 点雪地上的扭蛋：跳起来，再打开一次 */
@@ -464,7 +470,7 @@ function revisit(i) {
   const e = chances.kept[i], turned = knob; if (!/idle|spent/.test(state) || !e || (note.on && note.guard && note.t < LAND)) return;      // 刚说要看纸条，纸条还没贴好，手快多点的那一下不算
   if (note.on && !noteRead()) hideNote();                                  // 没写完就走开了，回来重新抛一次
   state = 'turn'; const me = ++run; tl = timeline(); turnedAt = clock; pace = 1.4; posterBlob = null; confetti.clear(); resetShow(); root.scrollTop = 0; rounds++; const up = tucked.map(c => c.up);
-  show(C.signs.find(s => s.id === e.id)); wear(e.color); words(i); $('.rig').classList.remove('idle', 'hey'); lock(true); tuck(sign.id); tucked.forEach((c, j) => { c.up = up[j]; }); knob = 0;
+  fresh = false; show(C.signs.find(s => s.id === e.id)); wear(e.color); words(i); $('.rig').classList.remove('idle', 'hey'); lock(true); tuck(sign.id); tucked.forEach((c, j) => { c.up = up[j]; }); knob = 0;
   if (ctx.reduced) return calm(me, true); if (turned) tl.go(0, 0.3, p => { knob = turned * (1 - p); }, out3);
   const s = m.tuck / 0.89 / m.egg; S.pop(0.5); Object.assign(egg, { o: 1, x: keptAt(i).x, y: keptAt(i).y - up[i], s, r: PAIR[i].tilt, shadow: 1 });
   leap(0, () => keptAt(i).x, () => keptAt(i).y - up[i], s, () => { if (me !== run) return; state = 'egg'; open(); });
@@ -519,7 +525,7 @@ async function open() {
 }
 
 function result() {
-  state = 'result'; if (limit) { drawn ||= !chances.kept.some(e => e.id === sign.id); chances.see(sign.id); } const w = $('.whole'); w.alt = `${sign.name}：${sign.say}`; $('.show').removeAttribute('aria-hidden');
+  state = 'result'; if (limit) { drawn ||= fresh; chances.see(sign.id); } const w = $('.whole'); w.alt = `${sign.name}：${sign.say}`; $('.show').removeAttribute('aria-hidden');
   $('.sr').textContent = `${sign.name}：${sign.say}`; $('.result').inert = false; $('.result').classList.add('on');
   if (usedKeys) { live(); $('.save').focus({ preventScroll: true }); }
 }
@@ -571,7 +577,7 @@ function other() {
   state = 'back'; const me = ++run, k = ctx.reduced ? 0 : 1, side = i ? 1 : -1, off = () => (box.w / 2 + m.cardW * 0.7) * side; pace = 1; look(false); posterBlob = null;
   $('.result').classList.remove('live', 'ready'); $('.result').classList.add('swap'); $('.result').inert = true; tl = timeline(); S.paper(true); flatten();      // 按钮留在原地，只换字
   tl.go(0, 0.3, p => { card.x = m.cx - k * off() * p; card.r = k * -7 * side * p; card.o = k ? 1 : 1 - p; }, in2);
-  tl.at(0.3, () => { if (me !== run) return; show(C.signs.find(s => s.id === e.id)); wear(e.color); words(i); card.o = 0; });
+  tl.at(0.3, () => { if (me !== run) return; fresh = false; show(C.signs.find(s => s.id === e.id)); wear(e.color); words(i); card.o = 0; });
   tl.hold(0.31, () => Promise.all([img(I.sign(e.id)), $('.whole').decode().catch(() => {})]));
   tl.at(0.32, () => { S.paper(false); if (sign.rare) S.rare(); });
   tl.go(0.32, 0.5, p => { card.o = k ? 1 : p; card.x = m.cx + k * off() * (1 - p); card.r = k * 7 * side * (1 - p); }, k ? back : p => p);
@@ -583,7 +589,7 @@ function lock(on) { $('.rig').inert = $('.tuck').inert = on; }
 function idle() { state = 'idle'; tl = null; knob = 0; drag = null; pace = 1; lock(false); $('.rig').classList.add('idle'); }
 
 // ---------- 保存 ----------
-const poster = () => posterBlob ||= makePoster(C, sign, ctx.card);
+const poster = () => posterBlob ||= makePoster(C, { ...sign, quip: quip() }, ctx.card);
 const saved = () => $('.result').classList.contains('waits') ? T.savedNote : T.saved;
 let kept = () => {};                                                     // 长按保存的大图关掉以后要做的事
 async function save() {
@@ -621,10 +627,10 @@ export default {
     sheet = new Image(); sheet.src = I.balls; await sheet.decode().catch(() => {});
     jar = createJar($('.jar'), sheet, v => { if (state !== 'opening' && state !== 'result') S.clack(v); });
     confetti = createConfetti($('.fx'), await Promise.all([I.bits, I.star, I.flake, I.holly].map(img)));
-    limit = ctx.card.owner ? 0 : Math.min(C.chances, C.signs.length); chances = createChances(ctx.card.id, C.signs.map(s => s.id), COLORS);
+    limit = ctx.card.owner ? 0 : Math.min(C.chances, C.signs.length); chances = createChances(C.signs.map(s => s.id), COLORS);
     resetShow(); bindKnob(); root.querySelectorAll('.kept').forEach((k, i) => { k.onclick = () => revisit(i); });
     $('.open').onclick = open; $('.save').onclick = save; $('.again').onclick = () => { if (state === 'result') go.left(); }; $('.home').onclick = () => { if (state === 'result') go.link(); }; $('.restart').onclick = () => ctx.restart();
-    $('.note').onclick = () => reading(!note.big); $('.ginger').onclick = () => { if (state !== 'idle') return; note.wave = clock; S.tick(); say(pick(C.gingers)); };
+    $('.note').onclick = () => reading(!note.big); $('.ginger').onclick = () => { if (state !== 'idle') return; S.tick(); if (!note.on && limit && chances.kept.length) return dropNote(HOP); note.wave = clock; if (!note.on || noteRead()) say(pick(C.gingers)); };      // 上次看过纸条，这次又打开：点姜饼人，他再抛一次
     new MutationObserver(() => { if (ctx.stage.dataset.page === ctx.card.pages[0]) drawn = false; }).observe(ctx.stage, { attributes: true, attributeFilter: ['data-page'] });      // 回到第一页从头再玩，算新的一次
     $('.keep button').onclick = () => { $('.keep').hidden = true; $('.save').focus({ preventScroll: true }); kept(); kept = () => {}; };
     $('.slot').onclick = () => { if (state === 'result') { const was = zoomed; look(!zoomed); if (zoomed !== was) S.paper(zoomed); } };
@@ -636,7 +642,7 @@ export default {
     if (over()) { note.guard = false; dropNote(0.8); } else say(limit && chances.waiting ? T.turnAgain : quips()[0]); $('.sr').textContent = '';
     if (ctx.reduced) jar.settle(); cancelAnimationFrame(raf); raf = requestAnimationFrame(frame); this.preload();
   },
-  leave() { state = 'left'; run++; cancelAnimationFrame(raf); raf = 0; tl = null; drag = null; jar.stir(0); },
+  leave() { state = 'left'; run++; look(false); reading(false); cancelAnimationFrame(raf); raf = 0; tl = null; drag = null; jar.stir(0); },
   /** 上一页停留时先把签和扭蛋下载好 */
   async preload() { for (const u of [I.back, I.burst, I.note, ...COLORS.map(I.capsule), ...C.signs.map(s => I.sign(s.id))]) await img(u); },
 };

@@ -47,9 +47,9 @@
 .p-fortune .note{position:absolute;z-index:2;padding:0;border:0;background:none;text-align:left;transform-origin:50% 6%;cursor:zoom-in;-webkit-tap-highlight-color:transparent}.p-fortune .note[hidden]{display:none}
 .p-fortune .note img{position:absolute;left:0;top:0;width:100%;height:100%}.p-fortune .note .pin{left:auto;right:2.5%;top:auto;bottom:3%;width:18%;height:auto;transform:rotate(-14deg);filter:drop-shadow(1.5px 2.5px 1.5px #6b4a3866)}
 .p-fortune .note.big{z-index:4}.p-fortune.reading .note{cursor:zoom-out}.p-fortune.reading .note::after{content:"";position:absolute;inset:-300%}
-.p-fortune .ink{position:absolute;inset:17% 8% 12% 10%;display:flex;flex-direction:column;justify-content:center;gap:.28em;color:var(--ink);font:700 18px/1.5 "Card Name","Card Text","Kaiti SC","KaiTi",serif;line-break:strict;overflow-wrap:anywhere}
+.p-fortune .ink{position:absolute;inset:17% 9.5% 12% 10%;display:flex;flex-direction:column;justify-content:center;gap:.28em;color:var(--ink);font:700 18px/1.5 "Card Name","Card Text","Kaiti SC","KaiTi",serif;line-break:strict;overflow-wrap:anywhere}
 .p-fortune .ink>[hidden]{display:none}.p-fortune .ink .by{align-self:flex-end;margin-right:15%}
-.p-fortune .ink .word{display:inline-block}.p-fortune .ink .said.run .seg{display:inline}
+.p-fortune .ink .word{display:inline-block}.p-fortune .ink .said.run{text-wrap:balance}.p-fortune .ink .said.run .seg{display:inline}
 .p-fortune .ink b{position:relative;display:inline-block;font-weight:inherit;line-height:1;opacity:0}.p-fortune .note.write .ink b{animation:f-ink .17s linear both}
 @keyframes f-ink{0%{opacity:0;clip-path:inset(-10% 100% -10% -5%)}1%{opacity:var(--dark)}to{opacity:var(--dark);clip-path:inset(-10% -10% -10% -5%)}}      /* 从左往右写出来 */
 /* 扭蛋和签：都以舞台左上角为原点，用 transform 摆位置 */
@@ -106,7 +106,8 @@
 /* 放大看签时，字和按钮先退场，也不能再点 */
 .p-fortune.looking .result.on>:not(.slot){opacity:0;transition:opacity .12s 0s}.p-fortune.looking .result.on :is(.row,.foot-row) button{pointer-events:none}
 .p-fortune .back-hint{position:absolute;z-index:4;left:0;right:0;bottom:calc(var(--bottom) - 2px);margin:0;font-size:16px;text-align:center;color:var(--butter);text-shadow:0 1px 4px #0c1f49;pointer-events:none;opacity:0;transition:opacity .2s}
-.p-fortune:is(.looking,.reading) .back-hint{opacity:1;transition-delay:.25s}.p-fortune.reading .quip>span{opacity:0;transition:opacity .15s}
+.p-fortune:is(.looking,.reading) .back-hint{opacity:1;transition-delay:.25s}.p-fortune.reading :is(.quip>span,.head>*){opacity:0;transition:opacity .15s}
+.near #dots{opacity:0;pointer-events:none}      /* 放大看的时候，点哪里都是收回，不会误翻页 */
 /* 长按保存 */
 .p-fortune .keep{position:absolute;inset:0;z-index:25;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;background:#0c1f49}
 .p-fortune .keep[hidden]{display:none}
