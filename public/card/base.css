@@ -19,7 +19,7 @@
 html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:var(--night-deep)}
 body{display:grid;place-items:center;color:var(--cream);font:400 17px/1.6 var(--text);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-text-size-adjust:100%}
 /* 舞台：手机上铺满；电脑上是居中的手机画幅。里面的尺寸请用 cqw / cqh，不要用 vw / vh */
-#stage{position:relative;width:100%;height:100%;overflow:hidden;container-type:size;isolation:isolate;background:var(--night)}
+#stage{position:relative;width:100%;height:100%;overflow:hidden;overflow:clip;container-type:size;isolation:isolate;background:var(--night)}
 @media(min-width:560px) and (min-height:480px){#stage{width:auto;height:min(100% - 32px,900px);aspect-ratio:9/17.5;border-radius:34px;box-shadow:0 0 0 8px #f6eedf,0 0 0 9px #b99a6d,0 30px 80px #0008}
   body{background:radial-gradient(circle at 50% 40%,#1f4488,#0b1b40 75%)}}
 #bg,#bg i,#snow,#pages,.page{position:absolute;inset:0;width:100%;height:100%}
