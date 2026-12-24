@@ -188,7 +188,7 @@ export default {
   mount(root, c) {
     ctx = c; const z = zigzag();
     root.innerHTML = `
-      <header><h1 class="title">${C.title}</h1><p class="sub">${C.sub}</p></header>
+      <header><h1 class="title">${C.title.replace('，', '<i>，</i>')}</h1><p class="sub">${C.sub}</p></header>
       <div class="toy">
         <div class="halo"></div><div class="tag"><p></p></div>
         <div class="bag"><img class="poster" alt="" draggable="false"></div>
