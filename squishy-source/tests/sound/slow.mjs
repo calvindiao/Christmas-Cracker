@@ -1,0 +1,8 @@
+// 手机算得慢时（每步物理多花 20 毫秒），页面会不会自动降清晰度
+import { createRequire } from 'module'; import http from 'http'; import fs from 'fs'; import path from 'path';
+const { chromium } = createRequire('/opt/node-tools/node_modules/')('playwright'); const [dir] = process.argv.slice(2), mime = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.jpg': 'image/jpeg' };
+const srv = http.createServer((q, r) => { const f = path.join(dir, q.url.split('?')[0].replace(/\/$/, '/index.html')); fs.readFile(f, (e, b) => { r.writeHead(e ? 404 : 200, { 'content-type': mime[path.extname(f)] || 'application/octet-stream' }); r.end(b); }); }).listen(0);
+const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), p = await (await b.newContext({ viewport: { width: 130, height: 200 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true })).newPage();
+p.on('pageerror', e => console.log(dir, 'ERR', e.message)); await p.goto(`http://localhost:${srv.address().port}/`); await p.waitForFunction(() => window.__toy, null, { timeout: 30000 });
+const r = await p.evaluate(async () => { const T = __toy, s = T.sim, o = s.step, d0 = T.dpr; s.step = d => { const t = performance.now(); while (performance.now() - t < 20); return o.call(s, d); }; T.grab(1, 0, 0); const out = [], t = performance.now(); let fr = 0; (function f() { fr++; requestAnimationFrame(f); })(); while (performance.now() - t < 32000) { await new Promise(r => setTimeout(r, 4000)); out.push(T.dpr); } return { fr, slowFrames: '', d0, cost: +T.cost.toFixed(1), out, rest: s.step !== o }; });
+console.log(dir, JSON.stringify(r)); await b.close(); srv.close();

@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>雪人捏捏乐</title>
+<meta name="claude:search" content="一个可以互动的圣诞雪人脆皮捏捏乐：3D 雪人戴着红帽子和蓝围巾，装在透明小袋里，外面是会咔嚓裂开的蜡质脆壳，里面是软泥。用鼠标或手指按住、拖动把它捏碎，有实时的碎裂声和软泥声。Interactive 3D snowman wax-crack squishy toy, crunchy shell, ASMR.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&display=swap">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#d9d2c6;color:#3b2116;font:16px/1.4 "PingFang SC","Hiragino Sans GB","Noto Sans SC","Microsoft YaHei",sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:pointer;outline:none}
+header{position:fixed;right:20px;top:16px;text-align:right;pointer-events:none}
+h1{margin:0;font:400 30px/1.1 "ZCOOL KuaiLe","PingFang SC",sans-serif}
+#pct{margin:4px 0 0;font-variant-numeric:tabular-nums;opacity:.85}
+#hint{position:fixed;left:50%;bottom:88px;transform:translateX(-50%);margin:0;padding:8px 18px;border-radius:99px;background:rgba(255,252,246,.88);box-shadow:0 2px 10px rgba(70,45,25,.14);white-space:nowrap;pointer-events:none;transition:opacity .4s}
+nav{position:fixed;left:0;right:0;bottom:22px;display:flex;justify-content:center;gap:10px;pointer-events:none}
+button{pointer-events:auto;white-space:nowrap;min-height:48px;padding:0 20px;border:0;border-radius:99px;font:inherit;color:#3b2116;background:rgba(255,252,246,.88);box-shadow:0 2px 10px rgba(70,45,25,.14);cursor:pointer;touch-action:none}
+button.main{background:#c3202b;color:#fff}
+button{transition:transform .12s,background .3s,color .3s}button:active{transform:scale(.95)}
+button:focus-visible{outline:3px solid #3b2116;outline-offset:2px}
+#load{position:fixed;inset:0;display:grid;place-content:center;gap:12px;text-align:center;background:#d9d2c6;transition:opacity .6s}
+#load.ready{background:rgba(217,210,198,.30);align-content:end;padding-bottom:82px;cursor:pointer}#load.ready p,#load.ready #bar{display:none}#go{justify-self:center;padding:0 28px;font-size:18px;min-height:56px;background:#c3202b;color:#fff}#go[hidden]{display:none}
+body.done #all{background:rgba(255,252,246,.88);color:#3b2116}body.done #new{background:#c3202b;color:#fff}
+#load p{margin:0}#bar{width:200px;height:6px;border-radius:9px;background:#bfb5a4;overflow:hidden}#bar i{display:block;height:100%;width:0;background:#c3202b}
+@media(max-width:420px){button{padding:0 15px}h1{font-size:26px}header{right:16px}}
+@media(max-height:480px) and (min-aspect-ratio:1/1){nav{left:auto;right:16px;bottom:16px;flex-direction:column;align-items:stretch}#hint{left:16px;bottom:24px;transform:none}#load.ready{padding-bottom:20px}}
+@media(prefers-reduced-motion:reduce){#load,#hint{transition:none}button:active{transform:none}}
+</style>
+<script type="importmap">{"imports":{"three":"./lib/three.module.js"}}</script>
+</head>
+<body>
+<canvas id="c" tabindex="0" role="application" aria-label="雪人捏捏乐。按住捏碎；键盘：空格或回车整只捏，R 换一只，M 开关声音"></canvas>
+<header><h1>雪人捏捏乐</h1><p id="pct">已捏碎 0%</p></header>
+<p id="hint" role="status">先轻轻敲一敲</p>
+<nav><button id="snd" aria-pressed="true" aria-keyshortcuts="M">声音开</button><button id="all" class="main" aria-keyshortcuts="Space">整只捏</button><button id="new" aria-keyshortcuts="R">换一只</button></nav>
+<div id="load"><p>正在装袋</p><div id="bar"><i></i></div><button id="go" hidden>点一下，开始捏</button></div>
+<script type="module">
+import('./app.js').catch(e => { console.error(e); const p = document.querySelector('#load p'); if (p) p.textContent = '没有加载成功，请刷新页面，或换用最新版的 Chrome 或 Safari'; });
+</script>
+</body>
+</html>
