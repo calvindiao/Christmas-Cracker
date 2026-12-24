@@ -88,6 +88,9 @@ async function save(blob, filename) {
   setTimeout(() => URL.revokeObjectURL(a.href), 30000); return 'saved';
 }
 
+// 舞台永远不滚动：浏览器在获得焦点时会试着把画外的元素滚进来，整页就会歪掉
+stage.addEventListener('scroll', () => stage.scrollTo(0, 0));
+
 const btn = $('#sound');
 const showSound = on => { btn.setAttribute('aria-pressed', on); btn.setAttribute('aria-label', on ? '声音已开，点一下静音' : '已静音，点一下打开声音'); };
 btn.onclick = () => { sound.toggle(); if (sound.on) sound.chime(); };
