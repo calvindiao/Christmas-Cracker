@@ -1,7 +1,7 @@
 from geo import *
 V,F=mc(lambda q:outer(near(q)),.045);V=near(V)
 def edge_in(p): return smp(Fstar,p)
-_u=edge_in(V);_m=(_u<-.006)&(_u>-.075)&(np.abs(star(V))<.012) # 星星顶面靠边的点往外推，竖边才陡，尖角不会塌成一圈暗边
+_u=edge_in(V);_m=(_u<-.006)&(_u>-.075)&(np.abs(star(V))<.012) # Push points near the edge of the top of the star outwards, so its sides are steep and the tips do not collapse into a dark rim
 _g=np.stack([edge_in(V+np.array([.004,0,0]))-edge_in(V-np.array([.004,0,0])),edge_in(V+np.array([0,.004,0]))-edge_in(V-np.array([0,.004,0]))],-1);_g/=np.maximum(np.linalg.norm(_g,axis=1,keepdims=True),1e-6)
 _n=-.010-(np.clip(-_u,.010,.075)-.010)**1.7*(.065**-.7);V[_m,:2]+=(_g*(_n-_u)[:,None])[_m];print('star edge pts',_m.sum(),np.abs(_n-_u)[_m].max())
 for _ in range(8): V[_m,2]-=np.clip(outer(V[_m]),-.03,.03)*.8

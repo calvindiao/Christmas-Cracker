@@ -1,5 +1,5 @@
-// 带署名的贺卡链接 /c/<署名>：内容就是 public/index.html，只把标题换成「某某给你寄来一份圣诞惊喜」。
-// 聊天软件抓取链接时不运行网页里的脚本，所以小卡片上的名字必须在这里写好。
+// Signed card links, /c/<code>. Serves public/index.html with the title changed to name the sender.
+// Chat apps do not run page scripts when they fetch a link, so the names in the preview must be written here.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { decode, headline, BLURB } from '../public/card/sign.js';

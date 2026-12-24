@@ -1,17 +1,17 @@
-// 会弯曲的纸：用 WebGL 画一张真的能卷、能展开、有光影的邮票。
-// 坐标单位是 CSS 像素，原点在画面中心，x 向右、y 向下、z 朝向看的人。
+// Paper that bends: uses WebGL to draw a stamp that really curls, unfolds and catches the light.
+// Coordinates are CSS pixels, the origin is the centre of the picture, x points right, y down, z towards the viewer.
 
 import { VIEW, mix, smooth } from './flight.js';
 
 const BEND = `
-uniform vec2 uSize;      // 邮票宽高
+uniform vec2 uSize;      // Width and height of the stamp
 uniform mat3 uRot;
 uniform vec3 uPos;
-uniform float uCurl;     // 卷曲：左右两边各弯过多少弧度
-uniform float uDir;      // 卷曲方向
-uniform float uCup;      // 另一个方向上微微兜起
-uniform vec3 uWave;      // 风吹的波纹：幅度、密度、相位
-uniform vec4 uCorner;    // 四个角翘起多少：左上、右上、左下、右下
+uniform float uCurl;     // Curl: how many radians the left and right side bend
+uniform float uDir;      // Direction of the curl
+uniform float uCup;      // A slight cup in the other direction
+uniform vec3 uWave;      // Ripples from the wind: height, density, phase
+uniform vec4 uCorner;    // How far the four corners lift: top left, top right, bottom left, bottom right
 vec3 bend(vec2 p){
   vec2 d = vec2(cos(uDir), sin(uDir));
   float s = dot(p, d), q = dot(p, vec2(-d.y, d.x));
@@ -34,8 +34,8 @@ precision highp float;
 in vec2 aP;
 uniform vec2 uView;
 uniform float uPad;
-uniform float uShadow;   // 0 画纸，1 画影子
-uniform vec3 uCast;      // 影子往哪边落、落在多深
+uniform float uShadow;   // 0 draws the paper, 1 draws the shadow
+uniform vec3 uCast;      // Direction and depth of the shadow
 out vec2 vUV; out vec3 vN; out vec3 vP; out vec2 vS;
 ${BEND}
 void main(){
@@ -56,7 +56,7 @@ in vec2 vUV; in vec3 vN; in vec3 vP; in vec2 vS;
 uniform sampler2D uTex, uBack, uMark;
 uniform float uSide, uAlpha, uShadow, uInk, uCurl, uFringe;
 uniform vec3 uInkColor;
-uniform vec4 uMarkBox;   // 邮戳中心、宽度、角度
+uniform vec4 uMarkBox;   // Centre, width and angle of the postmark
 out vec4 o;
 void main(){
   if (uShadow > 0.5) {
@@ -82,17 +82,17 @@ void main(){
     vec3 col = texture(uBack, vec2(1.0 - vUV.x, vUV.y)).rgb;
     c = vec4(col * a, a);
   }
-  // 先画实心部分，再补半透明的毛边，免得边缘挡住后面的纸留下黑线
+  // Solid parts first, then the translucent fringe, so edges do not hide the paper behind and leave black lines
   if (uFringe > 0.5 ? (c.a >= 0.5 || c.a < 0.02) : c.a < 0.5) discard;
   vec3 N = normalize(vN) * uSide;
   vec3 L = normalize(vec3(-0.42, -0.62, 0.95));
   vec3 V = normalize(vec3(0.0, 0.0, ${VIEW}.0) - vP);
   float base = L.z;
-  float lit = dot(N, L) / base;                // 平放时正好是 1，不改画的颜色
+  float lit = dot(N, L) / base;                // Exactly 1 when flat, so the colours of the picture stay unchanged
   vec3 cool = vec3(0.49, 0.47, 0.62), warm = vec3(1.0);
   vec3 shade = mix(cool, warm, smoothstep(-0.55, 1.0, lit));
   shade += vec3(0.05, 0.045, 0.035) * smoothstep(1.0, 1.25, lit);
-  // 卷起来时，内侧凹处更暗
+  // When curled, the hollow inside is darker
   float hollow = clamp(abs(uCurl) * 0.32, 0.0, 0.5) * (1.0 - smoothstep(0.0, 0.62, length(vS)));
   shade *= 1.0 - hollow * (uSide > 0.0 ? 0.55 : 0.15);
   vec3 H = normalize(L + V);
@@ -103,8 +103,8 @@ void main(){
 
 const PVS = `#version 300 es
 precision highp float;
-in vec4 aA;  // x y 大小 角度
-in vec2 aB;  // 种类 透明
+in vec4 aA;  // x y size angle
+in vec2 aB;  // kind alpha
 uniform vec2 uView; uniform float uDpr;
 out float vR, vK, vA;
 void main(){
@@ -115,7 +115,7 @@ void main(){
 const PFS = `#version 300 es
 precision highp float;
 in float vR, vK, vA;
-uniform sampler2D uDot;   // 左半是星光，右半是雪花
+uniform sampler2D uDot;   // Left half is a sparkle, right half a snowflake
 out vec4 o;
 void main(){
   vec2 p = gl_PointCoord - 0.5;
@@ -139,7 +139,7 @@ function program(gl, vs, fs) {
   return { p, u };
 }
 
-// 旋转顺序：先绕自身平面转（spin），再翻面（yaw），再前后仰（pitch），最后左右摆（roll）
+// Order of rotation: turn in its own plane (spin), flip over (yaw), lean back and forth (pitch), then sway sideways (roll)
 export function rotation({ spin = 0, yaw = 0, pitch = 0, roll = 0 }) {
   const cs = Math.cos(spin), ss = Math.sin(spin), cy = Math.cos(yaw), sy = Math.sin(yaw);
   const cp = Math.cos(pitch), sp = Math.sin(pitch), cr = Math.cos(roll), sr = Math.sin(roll);
@@ -155,7 +155,7 @@ export function rotation({ spin = 0, yaw = 0, pitch = 0, roll = 0 }) {
 
 const canvas2d = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
 
-// 圣诞邮局的邮戳，只用透明度，颜色由每张邮票决定
+// Postmark of the Christmas post office. Only its alpha is used, the colour comes from each stamp
 function drawMark(text) {
   const c = canvas2d(640, 320), g = c.getContext('2d');
   g.strokeStyle = g.fillStyle = '#000'; g.lineCap = 'round';
@@ -179,7 +179,7 @@ function drawMark(text) {
     for (let x = 0; x <= 300; x += 6) { const y = -84 + i * 42 + Math.sin(x / 24) * 9; x ? g.lineTo(150 + x, y) : g.moveTo(150 + x, y); }
     g.stroke();
   }
-  // 印得不匀才像真的：边缘发毛，有的地方墨厚，有的地方漏印
+  // Uneven printing makes it look real: rough edges, thick ink in places, gaps in others
   const im = g.getImageData(0, 0, 640, 320), d = im.data, ink = new Uint8Array(640 * 320);
   for (let i = 0; i < ink.length; i++) ink[i] = d[i * 4 + 3];
   const hash = (x, y) => { const v = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return v - Math.floor(v); };
@@ -197,7 +197,7 @@ function drawMark(text) {
 const PAD = 1.42;
 function drawShadow(img) {
   const w = 180, h = 240, c = canvas2d(w, h), g = c.getContext('2d');
-  // 不用 ctx.filter（旧 iPhone 不支持），缩小再叠加几次就是柔和的模糊
+  // Avoids ctx.filter (missing on older iPhones). Shrinking and layering a few times gives a soft blur
   const iw = w / PAD, ih = h / PAD;
   for (let i = 0; i < 40; i++) {
     const a = i * 2.39996, r = Math.sqrt((i + 0.5) / 40) * 17;
@@ -268,7 +268,7 @@ export class PaperStage {
 
   setBack(i, img) { this.backs[i] = img; this.backTex[i] = this.texture(img); }
 
-  /** 星光和雪花拼成一张图，每格都留一圈透明边 */
+  /** Sparkles and snowflakes share one picture, with a transparent margin around each cell */
   setDots(list) {
     const c = canvas2d(256, 128), g = c.getContext('2d');
     list.forEach((im, i) => { const k = 120 / Math.max(im.width, im.height), w = im.width * k, h = im.height * k; g.drawImage(im, i * 128 + 64 - w / 2, 64 - h / 2, w, h); });
@@ -287,7 +287,7 @@ export class PaperStage {
     gl.clearColor(0, 0, 0, 0); gl.depthMask(true); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   }
 
-  // s：{ image, width, height, x, y, z, curl, dir, cup, wave, corner, alpha, shadow, ink, ... }
+  // s: { image, width, height, x, y, z, curl, dir, cup, wave, corner, alpha, shadow, ink, ... }
   draw(s) {
     const gl = this.gl, { p, u } = this.paper;
     if (!this.tex[s.image] || s.alpha <= 0.002) return;
@@ -316,7 +316,7 @@ export class PaperStage {
     gl.uniform1f(u.uInk, s.ink || 0); gl.uniform3f(u.uInkColor, ...(s.inkColor || [0, 0, 0]));
     gl.uniform4f(u.uMarkBox, ...(s.markBox || [0, 0, 1, 0]));
     gl.bindTexture(gl.TEXTURE_2D, this.tex[s.image]);
-    // y 轴朝下，所以正面在屏幕上是逆时针
+    // The y axis points down, so the front runs counter-clockwise on screen
     for (const fringe of [0, 1]) {
       gl.depthMask(!fringe); gl.uniform1f(u.uFringe, fringe);
       for (const side of [-1, 1]) {
@@ -329,7 +329,7 @@ export class PaperStage {
 
   end() {}
 
-  // list 每 6 个数一颗：x y 大小 角度 种类（0 星光，1 雪花） 透明
+  // list has 6 numbers per item: x y size angle kind (0 sparkle, 1 snowflake) alpha
   points(list, n) {
     if (!n || !this.dotTex) return;
     const gl = this.gl, { p, u } = this.dots;

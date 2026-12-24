@@ -1,4 +1,4 @@
-// renew.mjs <dir>：压皱、搅开以后「换一只」，和刚打开时比，膜要恢复平整
+// renew.mjs <dir>: after wrinkling and stirring, take a new toy and compare with a fresh start. The film must be flat again
 import { chromium } from '/opt/node-tools/node_modules/playwright/index.mjs';
 import http from 'http'; import fs from 'fs'; import path from 'path';
 const dir=process.argv[2],mt={'.js':'text/javascript','.html':'text/html'};

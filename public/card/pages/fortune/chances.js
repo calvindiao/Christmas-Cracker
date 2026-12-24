@@ -1,21 +1,21 @@
-// 记住这个浏览器里接到过哪几颗好运。整个浏览器一起算，换一条链接也不会多给；刷新、重开都还在。存不了的时候只记到关掉页面为止
+// Remembers which fortunes this browser has received. Counted for the whole browser, so another link gives no extra draws, and it survives reloads. If storage is not available, it lasts until the page closes
 /**
- * 每一条是 { id 签, color 扭蛋颜色, seen 有没有看到签 }，按接到的先后排。
- * 转了旋钮但还没看到签就关掉的那一颗，seen 是 false：下次再转还是它，不多算一次，也不能靠刷新换签。
+ * Each entry is { id of the slip, color of the capsule, seen or not }, in the order received.
+ * A capsule that was drawn but closed before the slip was seen has seen set to false. The next turn gives the same one again. It does not count twice, and reloading cannot swap it.
  */
 export function createChances(ids, colors) {
-  const key = 'christmas-card:fortune'; let list = [], stuck = false;      // stuck：存不进去了，从这时起只认内存里的
+  const key = 'christmas-card:fortune'; let list = [], stuck = false;      // stuck: saving failed, so from now on only memory counts
   const ok = e => e && ids.includes(e.id) && colors.includes(e.color);
-  /** 每次都重新读，同时开着两个标签页也不会多接 */
+  /** Read fresh every time, so two open tabs cannot give extra draws */
   const read = () => {
     if (!stuck) try { const v = JSON.parse(localStorage.getItem(key)); if (Array.isArray(v)) { const saved = v.filter(ok).map(({ id, color, seen }) => ({ id, color, seen: !!seen })); if (saved.length >= list.length) list = saved; } } catch {}
     return list;
   };
   const write = () => { try { localStorage.setItem(key, JSON.stringify(list)); } catch { stuck = true; } };
   return {
-    /** 看过的签，按先后 */
+    /** Slips already seen, in order */
     get kept() { return read().filter(e => e.seen); },
-    /** 转出来了、还没看到的那一颗 */
+    /** The one that was drawn but not seen yet */
     get waiting() { return read().find(e => !e.seen); },
     add(id, color) { read(); list = [...list, { id, color, seen: false }]; write(); },
     paint(id, color) { read(); list = list.map(e => e.id === id && !e.seen ? { ...e, color } : e); write(); },

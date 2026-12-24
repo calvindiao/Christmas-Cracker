@@ -1,4 +1,4 @@
-// reb.mjs <dir> <tag>：点一下、按住一下，松手后 .05–2 秒画面还在不在；同时量 2 秒时还留着多少
+// reb.mjs <dir> <tag>: one tap and one hold. Is the picture still the same .05 to 2 seconds after release, and how much is left after 2 seconds
 import { chromium } from '/opt/node-tools/node_modules/playwright/index.mjs';
 import http from 'http'; import fs from 'fs'; import path from 'path'; import { execFileSync } from 'child_process';
 const [,,dir,tag]=process.argv; const mt={'.js':'text/javascript','.html':'text/html','.json':'application/json','.jpg':'image/jpeg'};
@@ -16,5 +16,5 @@ from PIL import Image
 for n in('tap','hold'):
     I=[np.asarray(Image.open('shots/${tag}-%s%d.jpg'%(n,i)).convert('RGB')).astype(float) for i in range(5)]
     d=[np.abs(I[i]-I[0]).mean() for i in range(1,5)]; r=np.abs(I[4]-I[2]).mean()
-    print(n,'按下/.1/.33/2 秒 与没按时的差',[round(x,2) for x in d],'2 秒还留着 %.0f%%'%(100*d[3]/d[1]),'松手后又动了 %.2f'%r)
+    print(n,'difference from unpressed at press/.1/.33/2 s',[round(x,2) for x in d],'left after 2 s %.0f%%'%(100*d[3]/d[1]),'moved after release %.2f'%r)
 `]).toString());

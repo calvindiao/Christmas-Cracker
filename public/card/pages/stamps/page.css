@@ -13,11 +13,11 @@
 .p-stamps .swap{animation:p-stamps-in .5s var(--ease) both}
 @keyframes p-stamps-in{from{opacity:0;transform:translateY(8px)}}
 
-/* 邮票的位置：真正的邮票画在画布上，这里只负责占位和点击 */
+/* Position of the stamps: the real stamps are drawn on the canvas, this only holds the space and takes taps */
 .p-stamps .spot{flex:1;min-height:0;width:100%;margin:0;padding:0;border:0;background:none;cursor:pointer;touch-action:none;border-radius:24px}
 .p-stamps .spot:focus-visible{outline-offset:-6px}
 
-/* 小装饰：左上角的松枝，空白处慢慢晃的雪花 */
+/* Small decorations: pine branch in the top left corner, snowflakes swaying slowly in the empty space */
 .p-stamps .deco{position:absolute;inset:0;overflow:hidden;pointer-events:none}
 .p-stamps .deco img{position:absolute;display:block}
 .p-stamps .sprig{left:-16px;top:-12px;width:min(46cqw,200px);transform-origin:0 0;animation:p-stamps-sway 7s ease-in-out infinite alternate}
@@ -27,7 +27,7 @@
 @keyframes p-stamps-sway{from{transform:rotate(-1.2deg)}to{transform:rotate(2.2deg)}}
 @keyframes p-stamps-bob{from{transform:translateY(-5px) rotate(-10deg)}to{transform:translateY(7px) rotate(14deg)}}
 
-/* 下面那张纸条 */
+/* The slip of paper below */
 .p-stamps .foot{position:relative;z-index:2;width:100%;display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;align-items:end}
 .p-stamps .foot>*{grid-area:1/1}
 @media(max-width:340px){.p-stamps .acts{gap:8px}.p-stamps .acts .btn.btn{padding-inline:11px}}

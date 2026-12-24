@@ -1,5 +1,5 @@
-"""按贺卡里实际用到的字裁剪字体。改了文案以后在仓库根目录跑一次：python3 tools/fonts.py
-需要 pip install fonttools brotli。英文标题 Mountains of Christmas 是 Apache 2.0，其余都是 OFL 许可；正文用简体版霞鹜文楷（繁体版的逗号句号会落在字框正中）。"""
+"""Trims the fonts to the characters the card really uses. Run it once in the repository root after changing text: python3 tools/fonts.py
+Needs pip install fonttools brotli. The English title font Mountains of Christmas is Apache 2.0, all others are OFL. Body text uses the simplified version of LXGW WenKai (in the traditional version, commas and full stops sit in the middle of their box)."""
 import pathlib, subprocess, urllib.request
 ROOT = pathlib.Path(__file__).resolve().parent.parent / 'public'
 CACHE = pathlib.Path.home() / '.cache/card-fonts'; CACHE.mkdir(parents=True, exist_ok=True)
@@ -20,7 +20,7 @@ for name, path in FONTS.items():
     subprocess.run(['pyftsubset', str(ttf), f'--text-file={txt}', '--flavor=woff2', '--layout-features=*', f'--output-file={out}'], check=True)
     print(out.name, out.stat().st_size // 1024, 'KB')
 
-# 署名是寄的人自己填的，什么字都可能有：常用简体、繁体字切成小份，名字里用到哪份才下载哪份
+# Senders type names themselves, so any character may appear: common simplified and traditional characters are cut into small parts, and only the parts a name uses are downloaded
 def table(enc, hi, lo): return {bytes([a, b]).decode(enc, 'ignore') for a in hi for b in lo} - {''}
 names = table('gb2312', range(0xB0, 0xF8), range(0xA1, 0xFF)) | table('big5', range(0xA4, 0xC7), [*range(0x40, 0x7F), *range(0xA1, 0xFF)]) | set('喆堃玥珺昇祎赟翀旻昊珮瑄沄芃翊瀞珈玹彧犇淼垚')
 names = sorted(c for c in names if len(c) == 1 and '\u4e00' <= c <= '\u9fff')

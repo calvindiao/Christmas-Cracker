@@ -1,5 +1,5 @@
-"""厚袋子的静止形状 -> film1/film2。产品图那种：整张平整偏厚，几处从缝线内凹处放射进来的长折（锥形折，平的小面 + 直的折线），中间只有很缓的起伏。
-用法 bake_film2.py <布料模拟 npz 前缀> <输出目录>；布料模拟只取它的大起伏。"""
+"""Resting shape of the thicker bag -> film1/film2. Like the product picture: the whole sheet is flat and fairly thick, with a few long folds spreading from the inner curves of the stitching (cone-shaped, small flat faces + straight creases) and only gentle waves between them.
+Usage: bake_film2.py <prefix of the cloth simulation npz> <output folder>. Only the large waves of the simulation are used."""
 import numpy as np,sys
 from PIL import Image
 from scipy import ndimage as ndi
@@ -12,12 +12,12 @@ o1=np.asarray(Image.open('web0/film1.jpg'));o2=np.asarray(Image.open('web0/film2
 G=lambda h,s:ndi.gaussian_filter(h,(s/py,s/px)); 
 def big(h,s): q=ndi.gaussian_filter(h[::4,::4],(s/py/4,s/px/4));return ndi.zoom(q,4,order=1,grid_mode=True,mode='nearest')
 f=LinearNDInterpolator(np.c_[C['vx'],C['vy']],Z[keep]);h=f(GX[::2,::2],GY[::2,::2]);h=np.where(np.isnan(h),-.42,h).astype(np.float32);h=ndi.zoom(h,2,order=1,grid_mode=True,mode='nearest')
-inside=np.clip((ins-.44)/.10,0,1); lo=big(h,.42);d=(big(h,.10)-lo)*inside*.55 # 只留大起伏
+inside=np.clip((ins-.44)/.10,0,1); lo=big(h,.42);d=(big(h,.10)-lo)*inside*.55 # Keep only the large waves
 con=max(measure.find_contours(ins[::2,::2],.45),key=len)*2;P=np.c_[-3.15+con[:,1]*px,4.25-con[:,0]*py]
 if np.sum(P[:-1,0]*P[1:,1]-P[1:,0]*P[:-1,1])<0:P=P[::-1]
 s=np.r_[0,np.cumsum(np.hypot(*np.diff(P,axis=0).T))];n=len(P);step=s[-1]/n;k=int(.35/step)
-T=np.roll(P,-k,0)-np.roll(P,k,0);T/=np.linalg.norm(T,axis=1,keepdims=True);Nn=np.c_[-T[:,1],T[:,0]] # 朝里
-Ta,Tb=np.roll(T,k,0),np.roll(T,-k,0);cur=Ta[:,0]*Tb[:,1]-Ta[:,1]*Tb[:,0];cur=ndi.gaussian_filter1d(cur,k*.6,mode='wrap') # <0 是内凹
+T=np.roll(P,-k,0)-np.roll(P,k,0);T/=np.linalg.norm(T,axis=1,keepdims=True);Nn=np.c_[-T[:,1],T[:,0]] # Inwards
+Ta,Tb=np.roll(T,k,0),np.roll(T,-k,0);cur=Ta[:,0]*Tb[:,1]-Ta[:,1]*Tb[:,0];cur=ndi.gaussian_filter1d(cur,k*.6,mode='wrap') # <0 is an inner curve
 cand=np.argsort(cur);ap=[]
 for c in cand:
     if len(ap)>=6 or cur[c]>-.02:break
@@ -26,7 +26,7 @@ nc=len(ap)
 for u in r.permutation(n):
     if len(ap)>=nc+7:break
     if all(min(abs(s[u]-s[a]),s[-1]-abs(s[u]-s[a]))>1.15 for a in ap):ap.append(u)
-print('折的起点',[(round(float(P[a][0]),2),round(float(P[a][1]),2)) for a in ap],'其中内凹',nc)
+print('fold starts',[(round(float(P[a][0]),2),round(float(P[a][1]),2)) for a in ap],'on inner curves',nc)
 F=np.zeros_like(h)
 for j,a in enumerate(ap):
     strong=j<nc; X,Y=GX-P[a][0]-Nn[a][0]*.02,GY-P[a][1]-Nn[a][1]*.02; rho=np.hypot(X,Y); th=np.arctan2(X*Nn[a][1]-Y*Nn[a][0],X*Nn[a][0]+Y*Nn[a][1])
@@ -34,16 +34,16 @@ for j,a in enumerate(ap):
     L=(r.uniform(1.0,1.5) if strong else r.uniform(.5,.95)); Lr=L*np.interp(th,kn,np.r_[.6,r.uniform(.6,1.5,m),.6]); amp=.115 if strong else .075
     F+=amp*rho*np.interp(th,kn,v)*np.exp(-(rho/Lr)**1.6)
 F=G(F,.013)
-# 几条横过身体的长折：一头在缝线，弯着往里走，越走越宽越平
+# A few long folds across the body: one end at the stitching, curving inwards, wider and flatter the further they go
 def ray(p,dirv,ln,bend,a,w0,w1):
     global F
     t=np.array(dirv,float);t/=np.linalg.norm(t);X,Y=GX-p[0],GY-p[1];u=X*t[0]+Y*t[1];o=-X*t[1]+Y*t[0]-bend*u*u;e=np.clip(u/ln,0,1);w=w0+(w1-w0)*e;q=o/w
     F+=a*np.where(q>0,np.exp(-q),np.exp(q*2.6))*np.clip(u*6,0,1)*(1-e)**1.2*(u>0)
 for j,a in enumerate(ap[:nc]+ap[nc:nc+4]):
     dv=Nn[a]+T[a]*r.uniform(-.7,.7);ray(P[a],dv,r.uniform(1.7,2.7),r.uniform(-.12,.12),r.uniform(.030,.055),.035,.30)
-low=sum(big(r.normal(0,1,(Hh,W)).astype(np.float32),q)*q*b for q,b in((.55,6.),(.30,2.2))) # 很缓的起伏
+low=sum(big(r.normal(0,1,(Hh,W)).astype(np.float32),q)*q*b for q,b in((.55,6.),(.30,2.2))) # Very gentle waves
 low=low/low.std()*.022
-# 缝线一针一针的小鼓包
+# Small bumps of the thread, stitch by stitch
 near=np.abs(ins-.45)<.45;dd,i=cKDTree(P).query(np.c_[GX[near],GY[near]]);S=np.zeros_like(h);S[near]=s[i];Dd=np.full_like(h,9.);Dd[near]=dd*np.sign(ins[near]-.45)
 kk=round(s[-1]/.20);am=np.interp(S/s[-1]*kk,np.arange(kk+1),r.uniform(.3,1,kk+1));puck=.0075*np.cos(S/s[-1]*kk*2*np.pi)*am*np.exp(-np.abs(Dd-.03)/.085)
 d=d+puck+(F+low)*np.clip((ins-.45)/.03,0,1)

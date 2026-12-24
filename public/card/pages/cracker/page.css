@@ -1,6 +1,6 @@
-/* 第 1 页：拉炮 */
+/* Page 1: the cracker */
 .p-cracker{padding:0;touch-action:none}
-/* 拆开以后天黑下来、灯亮起来。翻页时整页会上下移一点，这一层反着移，始终和外壳的背景对齐 */
+/* After the snap it gets dark and the lights come on. The page moves up or down a little while turning, and this layer moves the other way to stay aligned with the background of the shell */
 .p-cracker .veil{position:absolute;inset:0;opacity:0;background:var(--ck-night) center/cover no-repeat;transform:translateY(-18px);transition:opacity .6s ease .16s,transform .7s var(--ease)}
 .p-cracker.on .veil{transform:none}
 .p-cracker.gone .veil{transform:translateY(14px)}
@@ -8,7 +8,7 @@
 .p-cracker .scene{position:absolute;inset:0;display:flex;flex-direction:column;padding:var(--top) 0 var(--bottom)}
 .p-cracker header{position:relative;z-index:2;pointer-events:none;flex:none;padding:0 20px;margin-top:max(-6px,1.2cqh)}
 
-/* 标题 */
+/* Title */
 .p-cracker .title{position:relative;width:min(80cqw,37cqh,370px);aspect-ratio:1200/627;margin:0 auto;transform:rotate(-2deg);filter:drop-shadow(0 2px 1px #0c1f49a6) drop-shadow(0 4px 9px #0c1f4999)}
 .p-cracker .title .ink{display:block;width:100%;height:100%;margin:0}
 .p-cracker .title .spark{position:absolute;right:-1%;top:-4%;width:13%;height:auto;margin:0}
@@ -16,7 +16,7 @@
 
 .p-cracker .sub::before{content:"";position:absolute;z-index:-1;left:50%;top:50%;width:min(92%,360px);height:4.2em;transform:translate(-50%,-50%);background:radial-gradient(closest-side,#0d2a66b8,#0d2a6670 50%,#0d2a6600)}
 
-/* 拉炮 */
+/* Cracker */
 .p-cracker .body{position:relative;flex:1;min-height:0}
 .p-cracker .play{position:absolute;inset:0;display:flex;flex-direction:column}
 .p-cracker .zone{position:relative;flex:1;min-height:0;display:grid;place-items:center;padding-top:min(26px,3.4cqh);touch-action:none;cursor:grab}
@@ -35,7 +35,7 @@
 .p-cracker .seam{opacity:0;overflow:visible;pointer-events:none}
 .p-cracker .seam polyline{fill:none;stroke:#fff0bd;stroke-linejoin:round;stroke-linecap:round}
 
-/* 拉炮上方两支蜡笔箭头，轻轻往两边引 */
+/* Two crayon arrows above the cracker, gently pointing to both sides */
 .p-cracker .arrows{position:absolute;z-index:1;left:50%;top:50%;width:0;height:0;margin-top:calc(min(82cqw,430px)*-.195);pointer-events:none}
 .p-cracker .arrows span{position:absolute;bottom:0;width:min(23cqw,112px)}
 .p-cracker .arrows .l{right:min(2.4cqw,12px)}.p-cracker .arrows .r{left:min(2.4cqw,12px)}
@@ -43,7 +43,7 @@
 .p-cracker .arrows .l img{--m:-1}
 @keyframes ck-out{0%,100%{opacity:.6;transform:scaleX(var(--m,1)) translateX(-5px)}50%{opacity:.95;transform:scaleX(var(--m,1)) translateX(6px)}}
 
-/* 说明 */
+/* Introduction */
 .p-cracker .info{flex:none;display:flex;flex-direction:column;align-items:center;gap:min(16px,1.9cqh);transition:opacity .22s ease}
 .p-cracker .note{position:relative;margin:0;width:min(88%,352px);padding:min(24px,3.1cqh) 18px min(25px,3.2cqh);background:var(--ck-label) center/100% 100% no-repeat;color:var(--ink);font-size:clamp(15px,4.15cqw,17px);line-height:1.62;text-align:center;filter:drop-shadow(0 5px 8px #2a1a4a40)}
 .p-cracker .note span{display:block;white-space:nowrap}
@@ -55,14 +55,14 @@
 .p-cracker.popped .info,.p-cracker.popped .sub,.p-cracker.popped .glow,.p-cracker.popped .arrows{opacity:0!important}
 .p-cracker.popped .hint,.p-cracker.popped .zone{pointer-events:none}
 
-/* 啪 */
+/* The snap */
 .p-cracker .star{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none}
 .p-cracker .flash,.p-cracker .rays,.p-cracker .halo{position:absolute;opacity:0;will-change:transform,opacity}
 .p-cracker .flash,.p-cracker .rays{width:104cqw;max-width:560px;aspect-ratio:1;left:max(-52cqw,-280px);top:max(-52cqw,-280px);transform-origin:50% 50%}
 .p-cracker .halo{width:96cqw;height:96cqw;max-width:500px;max-height:500px;left:max(-48cqw,-250px);top:max(-48cqw,-250px);background:radial-gradient(closest-side,#fffcf0,#fff3dae6 24%,#ffe3b899 46%,#ffd2a03d 72%,#ffc99000)}
 .p-cracker .confetti{position:absolute;z-index:0;inset:0;width:100%;height:100%;pointer-events:none}
 
-/* 拆封以后 */
+/* After opening */
 .p-cracker .reveal{position:absolute;inset:-44px 0 0;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(7px,3cqh - 12px,14px);padding:min(24px,2cqh) 20px 0;visibility:hidden}
 .p-cracker.revealed .reveal{visibility:visible}
 .p-cracker .reveal>*{opacity:0;transform:translateY(16px)}
@@ -94,7 +94,7 @@
 .p-cracker .slip{display:block;border:0;background:none;font-family:inherit;cursor:pointer;touch-action:manipulation;position:relative;width:100%;padding:min(17px,2.2cqh) 20px min(19px,2.5cqh);color:var(--ink);text-align:center;will-change:transform}
 .p-cracker .slip::before{content:"";position:absolute;z-index:-1;inset:0;background:var(--ck-slip) center/100% 100% no-repeat;filter:drop-shadow(0 6px 9px #0c1f4973)}
 .p-cracker .slip>span{display:block}
-.p-cracker .slip .q{display:flex;flex-wrap:wrap;justify-content:center;align-content:center;min-height:min(2.9em,6.6cqh)}  /* 一行两行的笑话占一样高，换一则时上面不跳 */
+.p-cracker .slip .q{display:flex;flex-wrap:wrap;justify-content:center;align-content:center;min-height:min(2.9em,6.6cqh)}  /* Jokes of one or two lines take the same height, so nothing above jumps when the joke changes */
 .p-cracker .slip .q span{display:inline-block}
 .p-cracker .slip .more{margin-top:min(14px,1.5cqh);font-size:14px;line-height:1.4;color:#7d4632;opacity:0}
 .p-cracker .slip.again .more{opacity:1;transition:opacity .3s ease}
@@ -106,7 +106,7 @@
 
 .p-cracker.punch .slip .a{opacity:1;transform:none;transition:opacity .35s ease,transform .5s var(--spring)}
 
-/* 矮屏（小手机，或浏览器上下工具栏都在的时候）：收紧一点，箭头和拉炮不碰到上下的字 */
+/* Short screens (small phones, or with both browser toolbars showing): a little tighter, so arrows and cracker do not touch the text above and below */
 @container (max-height:670px){
   .p-cracker .scene{padding-top:calc(var(--bar) + 34px)}
   .p-cracker .title{width:min(72cqw,33cqh)}

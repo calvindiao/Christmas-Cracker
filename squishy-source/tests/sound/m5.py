@@ -1,4 +1,4 @@
-# 第四轮评审的几条：m5.py even|hold|bed|one|low <wav…>
+# Points from the review of the fourth round: m5.py even|hold|bed|one|low <wav…>
 import sys,json,glob,numpy as np; sys.path.insert(0,'/home/user/scripts'); from clicks import *; from m2 import bursts
 mode=sys.argv[1]; gs=sys.argv[2:]
 bp=lambda x,a,b:S.sosfilt(S.butter(4,[a,b],'band',fs=sr,output='sos'),x)
@@ -21,9 +21,9 @@ for g in gs:
             G=json.load(open('/home/user/scripts/g_hold.json'))['ev']; tr=json.load(open(f.replace('.wav','.json')))['trace']
             for d,u in ((0,1),(2,3)):
                 a,b=G[d]['t']+1,G[u]['t']; s=np.abs(x[int(a*sr):int(b*sr)]); pk,_=S.find_peaks(s,height=.12,distance=int(.004*sr)); br=sum(q[1] for q in tr if a<=q[0]<b)
-                big=[(round(a+p/sr,2),round(float(s[p]),2),sum(q[1] for q in tr if abs(q[0]-a-p/sr)<.06)) for p in pk if s[p]>.25]; P.append([s.max(),len(pk),len(big),br]); print('  ',f,'第%d次'%(d//2+1),'最响 %.2f 颗(>.12) %d 断 %d'%(s.max(),len(pk),br),'响的(时刻,峰,附近断裂)',big[:8])
+                big=[(round(a+p/sr,2),round(float(s[p]),2),sum(q[1] for q in tr if abs(q[0]-a-p/sr)<.06)) for p in pk if s[p]>.25]; P.append([s.max(),len(pk),len(big),br]); print('  ',f,'no. %d'%(d//2+1),'loudest %.2f cracks(>.12) %d breaks %d'%(s.max(),len(pk),br),'loud ones (time, peak, breaks nearby)',big[:8])
         if mode=='bed':
-            y=bp(x,1500,9000)[int(4*sr):int(12.2*sr)]; F=np.fft.rfft(y,2*len(y)); a=np.fft.irfft(np.abs(F)**2); n=len(y); lg=np.arange(int(.8*sr),int(4.8*sr)); c=np.abs(a[lg]/a[0]*n/(n-lg)); k=c.argmax(); print('  ',f,'1.5–9 kHz 最大自相关 %.2f 在 %.3f 秒'%(c[k],lg[k]/sr))
+            y=bp(x,1500,9000)[int(4*sr):int(12.2*sr)]; F=np.fft.rfft(y,2*len(y)); a=np.fft.irfft(np.abs(F)**2); n=len(y); lg=np.arange(int(.8*sr),int(4.8*sr)); c=np.abs(a[lg]/a[0]*n/(n-lg)); k=c.argmax(); print('  ',f,'1.5–9 kHz highest autocorrelation %.2f at %.3f s'%(c[k],lg[k]/sr))
         if mode=='one':
             h,on=onsets(x)
             for a,b in on:
@@ -37,10 +37,10 @@ for g in gs:
             for lo,hi in ((180,225),(225,280),(280,355),(355,450),(450,560),(560,710),(710,900)): q.append(10*np.log10((bp(x,lo,hi)[m]**2).mean()))
             A.append(np.array(q)-10*np.log10((bp(x,1000,8000)[m]**2).mean()))
     A=np.array(A); P=np.array(P); n=g.split('/')[-1][:14]
-    if mode=='even': print(n,'25 毫秒起伏：颗数 %.2f 音量 %.2f 颗粒能量 %.2f | 阵内 %.0f 颗/秒'%tuple(A.mean(0)),'| 间隙 %.1f dB %.0f 颗/秒 p90 %.1f dB (%d 段)'%(*P.mean(0),len(P)) if len(P) else '')
-    if mode=='one': print(n,'单颗 质心 %.0f Hz -10dB %.2f 毫秒 (%d 颗)'%(np.median(A[:,0]),np.median(A[:,1]),len(A)))
-    if mode=='hold': print(n,'最响 %.2f 平均响颗 %.1f'%(P[:,0].max(),P[:,2].mean()))
+    if mode=='even': print(n,'25 ms fluctuation: cracks %.2f level %.2f grain energy %.2f | in bursts %.0f cracks/s'%tuple(A.mean(0)),'| gaps %.1f dB %.0f cracks/s p90 %.1f dB (%d parts)'%(*P.mean(0),len(P)) if len(P) else '')
+    if mode=='one': print(n,'single crack centre %.0f Hz -10dB %.2f ms (%d cracks)'%(np.median(A[:,0]),np.median(A[:,1]),len(A)))
+    if mode=='hold': print(n,'loudest %.2f mean loud cracks %.1f'%(P[:,0].max(),P[:,2].mean()))
     if mode=='low':
         v=A.mean(0)
         if g==gs[0]: ref=v; print('Hz        200   250   315   400   500   630   800'); print(n,' '.join('%+5.1f'%q for q in v))
-        else: print(n,' '.join('%+5.1f'%q for q in v-ref),'(差)')
+        else: print(n,' '.join('%+5.1f'%q for q in v-ref),'(difference)')

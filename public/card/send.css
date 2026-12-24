@@ -1,4 +1,4 @@
-/* 写署名的页面 send.html */
+/* The sender page send.html */
 #send{position:absolute;inset:0;overflow:auto;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;align-items:center;gap:clamp(8px,1.7cqh,16px);padding:calc(env(safe-area-inset-top,0px) + clamp(44px,9cqh,84px)) 22px calc(env(safe-area-inset-bottom,0px) + 22px)}
 #send>*{flex:none}
 #send .sprig{position:absolute;left:0;top:0;width:min(33%,150px);pointer-events:none}

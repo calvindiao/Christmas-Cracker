@@ -16,7 +16,7 @@ def onsets(x,thr=8):
 if __name__=='__main__':
     for fn in sys.argv[1:]:
         x=load(fn); h,on=onsets(x); t,l=on[:,0],on[:,1]; print(fn,'n',len(on),'rate/s in window',round(len(on)/((abs(x)>1e-4).sum()/sr),1))
-        # 单颗：峰频、谱质心、-10/-20 dB 衰减时间
+        # Single cracks: peak frequency, spectral centre, decay to -10/-20 dB
         pf,cen,d10,d20,sp=[],[],[],[],[]
         for a,b in zip(t,l):
             i=int(a*sr); s=h[max(0,i-30):i+260]; 

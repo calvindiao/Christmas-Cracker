@@ -1,5 +1,5 @@
-// 保存或分享一张图片，贺卡和写署名的页面共用
-/** 保存图片。返回 'saved' | 'declined' | 'manual'；manual 表示请用户长按图片保存 */
+// Saves or shares a picture. Used by the card and the sender page
+/** Saves a picture. Returns 'saved' | 'declined' | 'manual'. manual means the user should long-press the picture */
 export async function save(blob, filename) {
   const inClaude = !!window.claude?.use;
   if (inClaude) {

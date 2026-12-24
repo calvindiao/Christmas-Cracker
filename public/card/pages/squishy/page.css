@@ -1,13 +1,13 @@
-/* 第三页：捏捏乐。纸、手套、印章、纸屑的图由 tools/squishy_art.py 画 */
+/* Page 3: the squishy toy. Pictures of the paper, mitten, stamp and scraps are drawn by tools/squishy_art.py */
 .p-squishy{display:flex;flex-direction:column;align-items:center}
 .p-squishy header,.p-squishy .toy,.p-squishy .slip{align-self:stretch}
 .p-squishy .title{font-size:clamp(30px,9.6cqw,42px);text-shadow:0 2px 4px #0c1f49a6,0 0 16px #0c1f49d9,0 0 30px #0c1f4980}
-.p-squishy .title i{font-style:normal;margin:0 -.1em 0 -.26em}   /* 标题字体的逗号两边太空，让它贴着前一个字 */
+.p-squishy .title i{font-style:normal;margin:0 -.1em 0 -.26em}   /* The comma of the title font has too much space on both sides, so pull it towards the character before it */
 .p-squishy .sub{margin-top:.25em}
 .p-squishy p{margin:0}
 .p-squishy header{position:relative;z-index:1;pointer-events:none}
 
-/* 玩具：四周留空。3D 画布比构图大一圈（config.pad），袋子被拖着跑也切不到，往下还能躲到纸条后面 */
+/* The toy, with space all around. The 3D canvas is larger than the framing (config.pad), so the bag is never cut off while dragged, and it can slip behind the note at the bottom */
 .p-squishy .toy{position:relative;flex:1;min-height:0;margin:clamp(8px,1.6cqh,16px) 0 clamp(10px,2cqh,20px)}
 .p-squishy .halo{position:absolute;inset:-4% -12% -8%;background:radial-gradient(closest-side,#f3d9a040,#8fb4ee2e 48%,#0c1f4900);pointer-events:none}
 .p-squishy .bag{position:absolute;inset:0;transform-origin:50% 4%;cursor:pointer}
@@ -19,36 +19,36 @@
 .p-squishy .tag{position:absolute;left:0;top:0;pointer-events:none}
 .p-squishy .tag p{position:absolute;left:0;top:0;white-space:nowrap;font-size:16px;line-height:1.3;transform:rotate(-5deg);text-shadow:0 1px 3px #0c1f49,0 0 9px #0c1f49,0 0 14px #0c1f49}
 .p-squishy .tag.right p{left:auto;right:0;text-align:right}.p-squishy .tag.tag.right b{font-size:18px}
-.p-squishy .tag p{transition:opacity .4s ease}.p-squishy.billed .tag p{opacity:0}   /* 小票出来时小字让开 */
+.p-squishy .tag p{transition:opacity .4s ease}.p-squishy.billed .tag p{opacity:0}   /* Small text makes room when the receipt comes out */
 .p-squishy .tag b{display:block;font:400 21px/1.25 var(--title);color:var(--cream)}
 
-/* 留白处的蜡笔小装饰，捏碎时跟着晃 */
-.p-squishy .lights{position:absolute;left:-14px;top:calc(var(--bar) - 32px);width:min(310px,78cqw);height:auto;transform-origin:20% 0;rotate:-6deg;pointer-events:none}   /* 斜着挂：两头都伸到画面外，不会断在半空 */
+/* Crayon decorations in the empty space, swaying when something breaks */
+.p-squishy .lights{position:absolute;left:-14px;top:calc(var(--bar) - 32px);width:min(310px,78cqw);height:auto;transform-origin:20% 0;rotate:-6deg;pointer-events:none}   /* Hangs at an angle: both ends reach out of the picture, so it never stops in mid-air */
 .p-squishy .flake{position:absolute;width:clamp(30px,10cqw,42px);height:auto;pointer-events:none;opacity:.9}
 .p-squishy .flake.a{left:-6px;top:58%}
 .p-squishy .flake.b{right:-4px;top:64%;width:clamp(26px,8.4cqw,36px)}
 .p-squishy .cane{position:absolute;right:-2px;top:-40px;width:46px;height:auto;transform-origin:50% 100%;pointer-events:none;rotate:14deg;filter:drop-shadow(-2px 3px 2px #4a2c2259);transition:translate .35s var(--ease),rotate .35s var(--ease)}
-.p-squishy.billed .tail{translate:0 24px}.p-squishy.billed .cane{translate:26px 12px;rotate:38deg}   /* 小票出来时尖角收回去、拐杖糖往边上靠，给它让地方 */
+.p-squishy.billed .tail{translate:0 24px}.p-squishy.billed .cane{translate:26px 12px;rotate:38deg}   /* When the receipt comes out, the pointed corner retracts and the candy cane leans aside to make room */
 
-/* 小手套 */
+/* The mitten */
 .p-squishy .air{position:absolute;inset:0;pointer-events:none}
 .p-squishy .mitt{position:absolute;left:0;top:0;width:0;height:0;opacity:0}
 .p-squishy .mitt img{position:absolute;width:var(--m,112px);left:calc(var(--m,112px)*-.30);top:calc(var(--m,112px)*-.06);max-width:none;transform-origin:30% 6%}
 .p-squishy .mitt i{position:absolute;left:-30px;top:-30px;width:60px;height:60px;border:3px solid var(--cream);border-radius:50% 46% 53% 48%/48% 52% 47% 51%;opacity:0}
 
-/* 圆贴纸：用力一捏 / 换只新的 */
+/* Round sticker: squeeze hard / new toy */
 .p-squishy .whole{position:absolute;z-index:1;right:-8px;top:2px;width:62px;height:62px;padding:0 0 2px;border:0;border-radius:50% 47% 52% 48%/48% 51% 47% 52%;background:var(--paper) url(../../../squishy/card/slip.webp) center/520px auto;color:var(--red-deep);font:700 16px/1.15 var(--text);cursor:pointer;touch-action:none;transform:rotate(6deg);transition:transform .14s var(--ease);box-shadow:inset 0 0 0 2px #4a2c2226,inset 0 -4px 0 #b99a6d59,0 5px 14px #0c1f4959}
 .p-squishy .whole span{display:block}
-.p-squishy .whole::before{content:'';position:absolute;inset:5px 5px 7px;border:1.6px dashed #c23a3099;border-radius:inherit;pointer-events:none}   /* 和袋子一样的红缝线 */
+.p-squishy .whole::before{content:'';position:absolute;inset:5px 5px 7px;border:1.6px dashed #c23a3099;border-radius:inherit;pointer-events:none}   /* The same red stitching as on the bag */
 .p-squishy .whole.hot::before{border-color:#fff6e699}.p-squishy .whole[disabled]::before{border-color:#8b6a6066}
 .p-squishy .whole:active,.p-squishy .whole.on{transform:rotate(6deg) scale(.9)}
 .p-squishy .whole.hot{background:var(--red);color:var(--cream);box-shadow:inset 0 0 0 2px #fff6e640,inset 0 -4px 0 #6d1a1666,0 5px 14px #0c1f4959}
 .p-squishy .whole[disabled]{background:#d3cabb;color:#8b6a60;cursor:default}
 
-/* 会说话的纸条，下沿那道红线是进度：像缝袋子的线一样一针针缝过去 */
+/* The talking note. The red line at its lower edge is the progress, sewn stitch by stitch like the bag */
 .p-squishy .slip{position:relative;z-index:2;margin:0 -8px;padding:clamp(24px,3.3cqh,30px) 24px clamp(10px,1.5cqh,14px);color:var(--ink);text-align:center}
 .p-squishy .paper{position:absolute;inset:-3px 0 -6px;width:100%;height:calc(100% + 9px)}
-.p-squishy .tail{position:absolute;left:calc(49.4% - 18px);top:-1px;width:40px;height:30px;transition:translate .3s var(--ease)}   /* 指着玩具说话的小尖角，垫在纸条后面 */
+.p-squishy .tail{position:absolute;left:calc(49.4% - 18px);top:-1px;width:40px;height:30px;transition:translate .3s var(--ease)}   /* The small corner pointing at the toy while it speaks, tucked behind the note */
 .p-squishy .words{position:relative;min-height:47px}
 .p-squishy .say{font:700 clamp(16px,4.5cqw,19px)/1.4 var(--text);text-wrap:balance}
 .p-squishy .tip{font-size:16px;line-height:1.4;color:#5f3628}
@@ -62,12 +62,12 @@
 .p-squishy .snap .run,.p-squishy .snap .run svg{transition:none!important}
 .p-squishy .seam span{min-width:42px;font:700 15px/1 var(--text);font-variant-numeric:tabular-nums;color:var(--red-deep);text-align:right}
 
-/* 去下一页：随时能点。还没捏透时压低存在感 */
+/* To the next page: always available, but kept modest until the toy is finished */
 .p-squishy .next{position:relative;z-index:2;margin-top:clamp(12px,1.9cqh,18px);white-space:nowrap}
 .p-squishy .next svg{width:1.5em;height:.86em;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .p-squishy .next.quiet{padding:8px 22px 10px;background:var(--paper);color:var(--ink);font:400 16px/1.4 var(--text);box-shadow:inset 0 0 0 2px #4a2c2226,inset 0 -4px 0 #b99a6d59,0 6px 16px #0c1f494d}
 
-/* 小票：从纸条后面一截一截打出来 */
+/* The receipt, printed bit by bit from behind the note */
 .p-squishy .printer{position:absolute;inset:-60px -20px -60px;overflow:hidden;pointer-events:none}
 .p-squishy .receipt{position:absolute;right:max(10px,4cqw);bottom:22px;width:min(186px,48cqw);padding:14px 16px 24px;border:0;background:url(../../../squishy/card/receipt.webp) center/100% 100%;color:var(--ink);font:400 14px/1.36 var(--text);text-align:left;cursor:pointer;visibility:hidden}
 .p-squishy .receipt.on{visibility:visible;pointer-events:auto}
@@ -79,10 +79,10 @@
 .p-squishy .bit{position:absolute;left:0;top:0;opacity:0}
 .p-squishy .bit i{display:block;width:26px;height:26px;margin:-13px;background:url(../../../squishy/card/bits.webp) 0 0/calc(8*26px) 26px}
 
-/* 矮屏（带地址栏的手机）：副标题让给玩具 */
+/* Short screens (phones with an address bar): the subtitle gives way to the toy */
 @container (max-height:780px){.p-squishy header{margin-top:-14px}.p-squishy .sub{display:none}}
 @container (max-height:700px){.p-squishy .receipt{width:min(186px,51cqw);padding:12px 17px 24px;line-height:1.24}.p-squishy .receipt h2{font-size:19px;margin:0}.p-squishy .receipt dl{padding:3px 0}.p-squishy .stamp{top:59px;width:56px}.p-squishy header{margin-top:-24px}.p-squishy .title{font-size:clamp(28px,8.8cqw,38px)}.p-squishy .slip{padding-top:22px}}
-@container (max-height:600px){.p-squishy .receipt small,.p-squishy .receipt dl+dl :nth-child(n+3){display:none}.p-squishy .receipt{bottom:24px;padding-bottom:16px}}   /* 最矮的屏：小票只留要紧的几行，不碰到圆贴纸 */
+@container (max-height:600px){.p-squishy .receipt small,.p-squishy .receipt dl+dl :nth-child(n+3){display:none}.p-squishy .receipt{bottom:24px;padding-bottom:16px}}   /* Shortest screens: the receipt keeps only the important lines and stays clear of the round sticker */
 @container (max-width:374px){.p-squishy .tag b{font-size:17px}.p-squishy .whole{width:54px;height:54px;font-size:15px}.p-squishy .cane{width:38px;top:-32px}}
-@container (max-width:374px) and (max-height:700px){.p-squishy header{padding-right:46px;margin-top:-18px}.p-squishy .whole{top:46px}}   /* 标题给右上角的声音按钮让开 */
+@container (max-width:374px) and (max-height:700px){.p-squishy header{padding-right:46px;margin-top:-18px}.p-squishy .whole{top:46px}}   /* The title makes room for the sound button in the top right corner */
 @media(prefers-reduced-motion:reduce){.p-squishy *{transition-duration:.01s!important}}

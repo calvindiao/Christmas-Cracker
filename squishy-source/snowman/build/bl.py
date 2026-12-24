@@ -1,4 +1,4 @@
-"""Blender：烘 AO、存 .blend（身体、碎壳、软芯、袋子膜、挂件）、出一张静帧。python bl.py [render]"""
+"""Blender: bakes AO, saves the .blend (body, pieces, soft core, bag film, charms) and renders one still. python bl.py [render]"""
 import bpy,numpy as np,pickle,sys,os
 from mathutils import Vector
 from geo import UX0,UY0,USC
@@ -32,7 +32,7 @@ for o in b.objects:
 Bg=pickle.load(open('bag/bag_arrays.pkl','rb'))['arrays'];fp=Bg['fp'].reshape(-1,3)/7000
 from scipy import ndimage as ndi
 if not any('film' in o.name.lower() for o in sc.objects):
-    # 网页里膜是实时算的；这里存一张松松罩住身体的静态膜
+    # The web page computes the film live. This stores a static film resting loosely on the body
     top=np.where(D['top']<-5,-.55,D['top']);T=ndi.gaussian_filter(ndi.maximum_filter(top,7),2.5);z=ndi.map_coordinates(T,[(fp[:,1]+4.4)/.05,(fp[:,0]+3)/.05],order=1,mode='nearest')+.06
     from PIL import Image;I=np.asarray(Image.open('bag/film2.jpg'))[...,2]/255.;ins=ndi.map_coordinates(I,[(4.25-fp[:,1])/8.45*1400,(fp[:,0]+3.15)/6.2*1024],order=1,mode='nearest');k=np.clip((ins-.45)/.4,0,1);z=-.42+(np.maximum(z,-.2)+.42)*k**.6
     film=obj('pvc_film',np.c_[fp[:,:2],z],Bg['fi'].reshape(-1,3),mat('pvc',(1,1,1),.06,0,1));film.data.materials[0].node_tree.nodes['Principled BSDF'].inputs['IOR'].default_value=1.12

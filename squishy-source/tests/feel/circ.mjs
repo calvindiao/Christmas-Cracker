@@ -1,5 +1,5 @@
 import { createRequire } from 'module'; const { chromium } = createRequire('/opt/node22/lib/node_modules/')('playwright'); import http from 'http'; import fs from 'fs'; import path from 'path';
-// circ.mjs <web> <out> <秒,秒,..> [cx cy r 角速度] [w h]
+// circ.mjs <web> <out> <sec,sec,..> [cx cy r angular speed] [w h]
 const [dir, outp, secs, cx = 0, cy = 2.3, r = .8, om = 8, w = 520, h = 620] = process.argv.slice(2), mt = { js: 'text/javascript', html: 'text/html', json: 'application/json', jpg: 'image/jpeg' };
 const srv = http.createServer((q, r) => { const f = path.join(dir, decodeURIComponent(q.url.split('?')[0]).replace(/^\/$/, '/index.html')); fs.readFile(f, (e, b) => { if (e) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': mt[f.split('.').pop()] || 'text/plain' }); r.end(b); }); }).listen(0);
 const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });

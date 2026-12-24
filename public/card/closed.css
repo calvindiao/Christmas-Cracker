@@ -1,4 +1,4 @@
-/* 拉炮已经被别人拉响过时看到的一页 */
+/* The page shown when someone else has already pulled this cracker */
 .page.closed{display:flex;flex-direction:column;align-items:center;gap:clamp(8px,1.8cqh,18px);background:url(../assets/cracker-night.webp) center/cover;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 20px);overflow:hidden auto}
 .closed>*{flex:none;margin:0}
 .closed .sub{margin-top:-.3em}

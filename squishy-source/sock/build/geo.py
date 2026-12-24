@@ -1,4 +1,4 @@
-"""圣诞袜捏捏乐：SDF 身体。1 单位 = 参考图 112 px，原点在参考图 (432,670)；袋子同一坐标，见 bag/。"""
+"""Christmas stocking: SDF body. 1 unit = 112 px of the reference picture, origin at (432,670). The bag uses the same coordinates, see bag/."""
 import numpy as np, pickle, time
 from scipy import ndimage as ndi
 from scipy.spatial import cKDTree
@@ -7,8 +7,8 @@ from PIL import Image
 from matplotlib.path import Path
 rng=np.random.default_rng(7); T0=time.time()
 def log(*a): print(f'{time.time()-T0:5.1f}s',*a,flush=True)
-K=lambda x,y:((200+x/4-432)/112,(670-470-y/4)/112) # 参考图袜子那一块放大 4 倍后的像素 -> 单位
-# ---------- 噪声
+K=lambda x,y:((200+x/4-432)/112,(670-470-y/4)/112) # Pixels of the stocking area of the reference picture enlarged 4 times -> units
+# ---------- Noise
 _perm=rng.random((64,64,64)).astype(np.float32)
 def noise(p,f):
     q=(np.asarray(p,np.float32)*f+100)%64
@@ -20,7 +20,7 @@ def fbm(p,f,o=3):
 def smin(a,b,k): h=np.maximum(k-np.abs(a-b),0)/k; return np.minimum(a,b)-h*h*k*.25
 def smax(a,b,k): return -smin(-a,-b,k)
 def ss(a,b,x): t=np.clip((x-a)/(b-a),0,1);return t*t*(3-2*t)
-# ---------- 轮廓 -> 二维距离场
+# ---------- Outline -> 2D distance field
 G0,GS,GN=np.array([-2.5,-2.7]),.01,(500,480)
 _gx,_gy=np.meshgrid(G0[0]+np.arange(GN[1])*GS,G0[1]+np.arange(GN[0])*GS)
 def spline(pts,n=10,cyc=True):
@@ -43,22 +43,22 @@ TRUNK=[(1104,1372),(1200,1366),(1312,1372),(1322,1440),(1328,1488),(1300,1506),(
 SN1=[(990,950),(1060,958),(1112,942),(1200,938),(1270,920),(1322,906),(1376,913),(1397,945),(1382,975),(1314,989),(1286,1016),(1240,1023),(1190,1003),(1120,1010),(1080,1035),(1030,1040),(984,1018),(964,984)]
 SN2=[(935,1147),(980,1148),(1020,1161),(1120,1158),(1220,1146),(1290,1128),(1360,1120),(1410,1107),(1450,1122),(1457,1156),(1430,1186),(1360,1195),(1310,1212),(1240,1216),(1174,1240),(1134,1280),(1097,1291),(1064,1270),(1038,1240),(980,1233),(920,1229),(893,1200),(904,1165)]
 def starp(c,R,r,rot): return [(c[0]+q*np.sin(rot+i*np.pi/5),c[1]-q*np.cos(rot+i*np.pi/5)) for i in range(10) for q in[(R,r)[i%2]]]
-_tg=lambda P,k=.955,c=(1190,1130):[(c[0]+(x-c[0])*k,c[1]+(y-c[1])*k) for x,y in P] # 树整组缩一点：凸起的东西离镜头近，会显大
+_tg=lambda P,k=.955,c=(1190,1130):[(c[0]+(x-c[0])*k,c[1]+(y-c[1])*k) for x,y in P] # Shrink the whole tree a little: raised parts are nearer the camera and look larger
 TREE,TRUNK,SN1,SN2=[_tg(q) for q in(TREE,TRUNK,SN1,SN2)]
 STAR_C=_tg([(1166,692)])[0]
 def poly(pts): return np.array([K(*q) for q in pts])
 Fs,Fc,Ft,Fk,F1,F2=[field(spline(x)) for x in(SOCK,CUFF,TREE,TRUNK,SN1,SN2)]
 Fstar=field(poly(starp(STAR_C,82,43,-.09)))
-_c=spline(CUT,10,False);Fcut=field(_c,False);_cx=np.interp(_gy.ravel(),_c[::-1,1],_c[::-1,0]).reshape(GN);Fcut=np.where(_gx>_cx,Fcut,-Fcut).astype(np.float32) # >0 在红色一侧
+_c=spline(CUT,10,False);Fcut=field(_c,False);_cx=np.interp(_gy.ravel(),_c[::-1,1],_c[::-1,0]).reshape(GN);Fcut=np.where(_gx>_cx,Fcut,-Fcut).astype(np.float32) # >0 on the red side
 Fstar=ndi.gaussian_filter(Fstar,2.2)
-# 鼓起来的高度用抹过的距离场，不然中轴线上会有一道棱
+# Use a smoothed distance field for the bulge, otherwise a ridge appears along the middle axis
 Ds,Dc,Dt=[ndi.gaussian_filter(ss(0,w,-F),b/GS) for F,w,b in((Fs,1.5,.16),(Fc,.5,.10),(Ft,.35,.05))]
-# ---------- 身体
+# ---------- Body
 R=.50
 def body(p):
     d=smp(Fs,p)-.0;dome=.20*smp(Ds,p);q0=d+R;q1=np.abs(p[:,2])-dome*(p[:,2]>0)-.05*dome-.07*(p[:,2]>0)-.04
     return np.minimum(np.maximum(q0,q1),0)+np.hypot(np.maximum(q0,0),np.maximum(q1,0))-R+.022*fbm(p,1.3,2)+.006*noise(p,4.2)
-def plate(d2,b,h,r): # 贴在身体表面、边缘圆的一片
+def plate(d2,b,h,r): # A plate with round edges lying on the surface of the body
     q0=d2+r;q1=b-(h-r);return np.minimum(np.maximum(q0,q1),0)+np.hypot(np.maximum(q0,0),np.maximum(q1,0))-r
 def toe(p,b=None):
     b=body(p) if b is None else b;return smax(b-.055-.012*noise(p,2.1),smp(Fcut,p)+.02*noise(p,3.),.13)
@@ -71,7 +71,7 @@ def tree(p,b=None): d=smp(Ft,p);b=body(p) if b is None else b;return fr(p,plate(
 def trunk(p,b=None): b=body(p) if b is None else b;return fr(p,plate(smp(Fk,p),b,.095,.05))
 dim=[K(*q) for q in _tg([(1318,945),(1388,1142)])]
 _sc=np.array(K(*STAR_C)[:2])
-def near(q): # 网格坐标 → 空间：星星附近的格子加密两倍多，尖角才捏得出来
+def near(q): # Grid coordinates → space: cells near the star are more than twice as dense, so its tips can be formed
     p=np.array(q,copy=True);d=q[...,:2]-_sc;p[...,:2]=_sc+d*(1-.63*np.exp(-(d**2).sum(-1,keepdims=True)/.48**2));return p
 def snow(p,b=None):
     b=body(p) if b is None else b;d=np.minimum(smp(F1,p),smp(F2,p));dm=sum(.030*np.exp(-((p[:,0]-c[0])**2+(p[:,1]-c[1])**2)/.0038) for c in dim)
@@ -97,7 +97,7 @@ def mc(f,h,iso=0):
     fn=np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]]);g=grad(f,V[F].mean(1))
     if (fn*g).sum()<0: F=F[:,::-1]
     return V,F
-# ---------- 贴图排布：正面 1600×1600 在左上，背面 420×420 在右边，共 2048²
+# ---------- Texture layout: front 1600×1600 at the upper left, back 420×420 on the right, 2048² in total
 X0,Y0,WU=-2.1,-2.3,4.2;SF=1600/WU;SB=420/WU
 def uvmap(p,back):
     u=np.where(back,1616+(p[:,0]-X0)*SB,(p[:,0]-X0)*SF+4);v=np.where(back,8+(p[:,1]-Y0)*SB,(p[:,1]-Y0)*SF+440)

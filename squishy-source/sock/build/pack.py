@@ -37,7 +37,7 @@ sc=np.zeros((len(N),3));sc[ids]=al[np.clip(((1-uc[:,1])*512).astype(int),0,511),
 add('cp',np.c_[np.round(D['CV']*PS),D['cs']],'int16');add('cn',np.c_[np.round(D['CN']*127),D['cr']],'int8');add('ci',D['CF'],'uint16' if len(D['CV'])<65536 else 'uint32')
 add('cin',D['cin'].astype(np.uint8),'uint8')
 for n_,a_ in BG['arrays'].items(): add(n_,a_,a_.dtype)
-from scipy import ndimage as _nd;top=np.clip(D['top'],-2,2);_m=(top>-1).astype(float);_w=_nd.gaussian_filter(_m,1.1);_t=_nd.gaussian_filter(np.where(_m>0,_nd.maximum_filter(np.where(_m>0,top,-1),3),0),1.1)/np.maximum(_w,1e-3);top=np.where(_m>0,np.maximum(_t,top-.02),top);  # 膜贴着装饰走时抹平，不出锯齿反光
+from scipy import ndimage as _nd;top=np.clip(D['top'],-2,2);_m=(top>-1).astype(float);_w=_nd.gaussian_filter(_m,1.1);_t=_nd.gaussian_filter(np.where(_m>0,_nd.maximum_filter(np.where(_m>0,top,-1),3),0),1.1)/np.maximum(_w,1e-3);top=np.where(_m>0,np.maximum(_t,top-.02),top);  # Smooths the film where it follows decorations, so reflections have no jagged edges
 add('top',top*8000,'int16')
 J=dict(ps=PS,h=D['h'],l0=D['l0'].tolist(),dim=D['dim'].tolist(),top=[*D['top'].shape,-3.0,-4.4,.05],bag_=BG['bag_'],hw=BG['hw'],arrays=meta)
 b=base64.b64encode(b''.join(buf)).decode();J['b64']=b;open('out/model.json','w').write(json.dumps(J));print('MB',len(b)/1e6)

@@ -1,4 +1,4 @@
-// 第 2 页：点一下，随机一张邮票像落叶一样飘到中间，再慢慢展开
+// Page 2: one tap, and a random stamp floats to the middle like a leaf and slowly unfolds
 import C from './config.js';
 import { PaperStage, rotation } from './paper.js';
 import { VIEW, SCATTER, hover, rest, fall, leave, scatter, smooth } from './flight.js';
@@ -9,9 +9,9 @@ let mode, cards, now, count, lastImage = null, events, dots, tilt, drag, skipCli
 
 const loadImage = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
 
-/* ---------- 画面 ---------- */
+/* ---------- Picture ---------- */
 
-/** 没有 WebGL 时的替身：同样的飞行路线，只是纸不会弯 */
+/** Stand-in without WebGL: the same flight, only the paper does not bend */
 class FlatStage {
   constructor(host) { this.host = host; this.els = []; this.used = 0; }
   setImage() {}
@@ -36,13 +36,13 @@ function measure() {
   const w = root.clientWidth, h = root.clientHeight, top = el.spot.offsetTop, sh0 = el.spot.offsetHeight;
   const sh = Math.max(150, Math.min(sh0 - Math.max(20, h * 0.06 - 14), w * 0.62 / 0.75));
   g = { w, h, sw: sh * 0.75, sh, cx: 0, cy: top + sh0 / 2 - h / 2 };
-  g.top = top - h / 2; g.bottom = top + sh0 - h / 2;   // 星光和雪花只在这中间飘，不压住字
+  g.top = top - h / 2; g.bottom = top + sh0 - h / 2;   // Sparkles and snowflakes float only in this area and never cover text
   stage.resize(w, h, Math.min(window.devicePixelRatio || 1, 2));
   root.style.setProperty('--y', `${top + sh0 / 2 - w * 0.6}px`);
   wake();
 }
 
-/* ---------- 星光和雪花 ---------- */
+/* ---------- Sparkles and snowflakes ---------- */
 
 const MAX = 60, buf = new Float32Array(MAX * 6);
 function spark(x, y, o = {}) {
@@ -63,7 +63,7 @@ function moveDots(dt) {
   dots.length = n;
 }
 
-/* ---------- 声音 ---------- */
+/* ---------- Sound ---------- */
 
 const S = {
   gust() { ctx.sound.noise({ dur: 1.1, vol: 0.13, freq: 380, to: 1300, q: 0.7, attack: 0.35 }); },
@@ -76,7 +76,7 @@ const S = {
   mark() { ctx.sound.tone({ freq: 170, to: 62, dur: 0.14, vol: 0.32 }); ctx.sound.noise({ dur: 0.05, vol: 0.13, freq: 700, to: 300 }); },
 };
 
-/* ---------- 流程 ---------- */
+/* ---------- Flow ---------- */
 
 function say(text) {
   if (el.sub.textContent === text) return;
@@ -97,7 +97,7 @@ function reset() {
 
 function choose() {
   if (Number.isInteger(C.force)) return C.force;
-  if (!bag.length) {   // 几张都轮过一遍才会重复，也不会连着两次一样
+  if (!bag.length) {   // A stamp repeats only after all have had a turn, and never twice in a row
     bag = C.stamps.map((_, i) => i);
     for (let i = bag.length - 1; i; i--) { const j = pick(i + 1); [bag[i], bag[j]] = [bag[j], bag[i]]; }
     if (bag.at(-1) === lastImage) bag.unshift(bag.pop());
@@ -107,10 +107,10 @@ function choose() {
 
 const late = () => ctx.toast('邮票还在路上，请检查网络后再点一下');
 
-/** slot：开场点中的是哪一张，按钮和键盘默认中间那张 */
+/** slot: which stamp was tapped in the opening. Button and keyboard use the middle one */
 function draw(slot = 1) {
   if (!active) return;
-  if (!stage) {   // 图片还没下载完就点了：先记着，好了马上送下来
+  if (!stage) {   // Tapped before the pictures have loaded: remember it and send one down as soon as they are ready
     prepare().then(() => { if (active && mode === 'idle') { measure(); render(0); draw(slot); } }).catch(late); return;
   }
   if (mode === 'flying') return;
@@ -124,7 +124,7 @@ function draw(slot = 1) {
   let start = 0;
   if (first) {
     el.start.classList.add('off'); el.start.inert = true; el.result.classList.add('on');
-    // 随机的是图案，不是位置：点中哪张就飞哪张，图案在这一刻换过去
+    // The picture is random, not the position: the tapped stamp is the one that flies, and its picture is swapped at this moment
     const mine = cards.find(c => c.slot === slot), other = cards.find(c => c.image === image);
     [mine.image, other.image] = [other.image, mine.image];
     for (const c of cards) {
@@ -168,24 +168,24 @@ function arrive(image) {
   el.spot.setAttribute('aria-label', s.alt);
 }
 
-/** 点一下停稳的邮票：它晃一晃，抖下几颗星光 */
+/** Tap the settled stamp: it wobbles and sheds a few sparkles */
 function poke() {
   const c = cards.at(-1); c.pokeAt = c.t; S.flap(0.8);
   for (let i = 0; i < 5; i++) { const a = R() * 6.283; spark(g.cx + Math.cos(a) * g.sw * 0.5, g.cy + Math.sin(a) * g.sh * 0.48, { vx: Math.cos(a) * 60, vy: Math.sin(a) * 60, speed: 10, life: 1.2, size: 26 }); }
   wake();
 }
 
-/* ---------- 每一帧 ---------- */
+/* ---------- Every frame ---------- */
 
 function pose(c) {
   const still = ctx.reduced;
-  if (c.phase === 'hover') {   // 手指按住的那张先翘起来一点
+  if (c.phase === 'hover') {   // The stamp under the finger lifts a little first
     const p = hover(g, now, c.slot, still); p.z += 130 * c.up; p.y -= 8 * c.up; p.roll += 0.09 * c.up * (c.slot - 1 || 1); p.pitch -= 0.12 * c.up; return p;
   }
   if (c.phase === 'scatter') return scatter(g, c.t, c.from, c.side);
   if (c.phase === 'leave') return leave(g, c.t, c.from, c.side, T.leave);
   const p = still ? rest(g, 0, c.side, true) : fall(g, c.t, c.side, T.fall, T.unfold, c.from);
-  if (c.inkAt !== undefined) {   // 盖邮戳的那一下，纸被按下去再弹回来
+  if (c.inkAt !== undefined) {   // The postmark presses the paper down and it springs back
     const q = c.t - c.inkAt, d = Math.exp(-7 * q) * Math.cos(16 * q);
     if (!still) { p.z -= 150 * d * smooth(q / 0.03); p.y += 9 * d; p.roll += 0.03 * d * c.side; p.pitch -= 0.1 * d; p.yaw += 0.07 * d; }
     p.ink = 0.96 * smooth(q / 0.05);
@@ -197,7 +197,7 @@ function pose(c) {
 
 function render(dt) {
   stage.begin();
-  moveDots(dt); stage.points(buf, dots.length);   // 星屑画在邮票后面，不挡脸
+  moveDots(dt); stage.points(buf, dots.length);   // Sparkles are drawn behind the stamp and never cover the face
   for (const c of cards) {
     const p = c.pose = c.t < 0 ? null : pose(c); if (!p) continue;
     const s = C.stamps[c.image];
@@ -210,7 +210,7 @@ function render(dt) {
 function frame(ts) {
   raf = 0; if (!active) return;
   const real = Math.min(0.05, Math.max(0, (ts - last) / 1000 || 0.016));
-  // 停稳以后每秒 30 帧就够，省电
+  // 30 frames per second are enough once it has settled, which saves power
   const calm = mode === 'rest' && !dots.length && !drag && Math.abs(tilt.x) + Math.abs(tilt.y) < 0.002 && cards.at(-1).t > Math.max(T.mark, cards.at(-1).pokeAt || 0) + 1.2;
   if (calm && ts - last < 30) { raf = requestAnimationFrame(frame); return; }
   last = ts;
@@ -225,9 +225,9 @@ function frame(ts) {
 }
 const wake = () => { if (active && stage && g && !raf) raf = requestAnimationFrame(frame); };
 
-/* ---------- 手指 ---------- */
+/* ---------- Fingers ---------- */
 
-/** 开场点中了哪一张：先看最上面的中间那张，再看左右。图片还没好时算中间那张 */
+/** Which stamp was tapped in the opening: the middle one on top first, then left and right. The middle one counts while pictures are loading */
 function slotAt(e) {
   if (!stage || !g || !cards[0].pose) return 1;
   const r = root.getBoundingClientRect(), k = r.width / g.w || 1, x = (e.clientX - r.left) / k - g.w / 2, y = (e.clientY - r.top) / k - g.h / 2;
@@ -254,7 +254,7 @@ function pointer() {
     if (skipClick) { skipClick = false; return; }
     if (mode === 'rest') poke(); else if (mode === 'idle') draw(e.detail ? press?.slot ?? slotAt(e) : 1);
   });
-  // 记下手指按在哪、按了多久前：开场点空白处也算，但划过去不算；按住一张卡拖开再松手，飞的还是那一张
+  // Remember where and how long ago the finger went down. In the opening, tapping empty space counts too, but a swipe does not. Press a stamp, drag away and let go, and that stamp is still the one that flies
   root.addEventListener('pointerdown', e => {
     tapAt = performance.now(); press = { x: e.clientX, y: e.clientY, down: true };
     if (mode === 'idle') press.slot = slotAt(e);
@@ -263,7 +263,7 @@ function pointer() {
   root.addEventListener('click', e => { if (mode === 'idle' && !e.target.closest('button') && press && Math.hypot(e.clientX - press.x, e.clientY - press.y) < C.dragThreshold) draw(); });
 }
 
-/* ---------- 页面接口 ---------- */
+/* ---------- Page interface ---------- */
 
 function prepare() {
   return ready ||= Promise.all([...C.stamps.map(s => s.image), ...C.backs, C.star, C.flake].map(loadImage)).then(async list => {
@@ -294,24 +294,24 @@ export default {
       </div>`;
     const q = s => root.querySelector(s);
     el = { spot: q('.spot'), sub: q('.sub'), start: q('.start'), line: q('.aloft .line'), result: q('.result'), name: q('.name'), value: q('.value'), text: q('.text') };
-    // 先放最长的一句，让位置从一开始就定好，后面不会跳
+    // Starts with the longest line, so the position is fixed from the beginning and nothing jumps later
     const long = C.stamps.reduce((a, b) => (b.text.join('').length > a.text.join('').length ? b : a));
     el.name.textContent = long.name; el.value.textContent = `面值 ${long.value}`; el.text.innerHTML = phrases(long.text);
     q('.start .btn').onclick = q('.again').onclick = () => draw();
     q('.next').onclick = () => ctx.next();
     pointer(); reset();
-    // 回到第 1 页就算重新开始；从后面翻回来，收到的那张还在
+    // Returning to page 1 starts over. Coming back from a later page keeps the stamp that was received
     new MutationObserver(() => { if (ctx.stage.dataset.page === 'cracker') kept = false; }).observe(ctx.stage, { attributes: true, attributeFilter: ['data-page'] });
     new ResizeObserver(measure).observe(el.spot);
   },
   enter() {
     active = true; clearTimeout(nap); if (!kept || mode !== 'rest') reset();
-    // 不等图片：外壳在这里返回之前不接受点击
+    // Does not wait for pictures, because the shell accepts no taps until this returns
     prepare().then(() => { if (active) { measure(); last = 0; wake(); } }).catch(late);
   },
   leave() {
     active = false; cancelAnimationFrame(raf); raf = 0; events = []; dots = []; drag = null;
-    // 转场结束后缩小画布，把显存让给捏捏乐
+    // Shrinks the canvas after the transition to leave graphics memory for the squishy toy
     nap = setTimeout(() => stage?.resize(g.w, g.h, 0), 1200);
   },
   preload() { return prepare(); },

@@ -1,4 +1,4 @@
-"""厚一点的透明袋：在 Blender 里做布料模拟。四周缝住、里面有富余的膜和一点空气，靠自身的硬度起大而直的褶。"""
+"""A thicker clear bag: cloth simulation in Blender. Sewn shut all around, with spare film and a little air inside. Its own stiffness makes large straight folds."""
 import bpy,numpy as np,time,sys
 from PIL import Image
 from scipy import ndimage as ndi

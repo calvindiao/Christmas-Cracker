@@ -15,7 +15,7 @@ def feat(fn):
     B=np.concatenate([x[a:b] for a,b in seg]); hB=np.concatenate([h[a:b] for a,b in seg]); f,P=S.welch(B,sr,nperseg=1024); sp=np.array([10*np.log10(P[(f>=k*.84)&(f<k*1.19)].mean()+1e-15) for k in C]); sp-=sp[5:9].mean()
     _,o=onsets(B); lev=o[:,1]; loud=o[lev>np.median(20*np.log10(abs(hB)+1e-6))+12]
     med=[20*np.log10(np.median(abs(h[a:b]))+1e-6) for a,b in seg]; rm=[20*np.log10(h[a:b].std()) for a,b in seg]
-    # 20ms 起伏
+    # 20ms fluctuation
     fl=np.concatenate([L[a//n+2:b//n-2]-np.convolve(L,np.ones(9)/9,'same')[a//n+2:b//n-2] for a,b in seg])
     print('%-14s bursts %d len %s | rms %.1f bed %.1f crest %.1f kurt %.1f | loud/s %.0f all/s %.0f lvl %s | flutter %.1f dB | clip%% %.3f'%(fn.split('/')[-1],len(seg),q([(b-a)/sr for a,b in seg]),np.mean(rm),np.mean(med),20*np.log10(abs(hB).max()/hB.std()),((hB/hB.std())**4).mean(),len(loud)/len(B)*sr,len(o)/len(B)*sr,q(lev),fl.std(),(abs(x)>.97).mean()*100))
     print('   spec',' '.join('%d:%+.0f'%(c,v) for c,v in zip(C,sp))); return sp

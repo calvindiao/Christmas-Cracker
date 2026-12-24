@@ -1,4 +1,4 @@
-// 乱搅时有没有洞：离缝线 .35 以内的格子里最薄的地方、低于门槛的格子数
+// Holes after wild stirring: the thinnest cell more than .35 inside the stitching, and the number of cells below the threshold
 import fs from 'fs'; import { pathToFileURL } from 'url'; const D = '/tmp/r3/web', J = JSON.parse(fs.readFileSync(D + '/model.json')), u = Buffer.from(J.b64, 'base64'), ab = u.buffer.slice(u.byteOffset, u.byteOffset + u.length); const T = { int16: Int16Array, int8: Int8Array, uint8: Uint8Array, uint16: Uint16Array, uint32: Uint32Array, float32: Float32Array }, M = { h: J.h, l0: J.l0, dim: J.dim, top_: J.top, bag_: J.bag_, ps: J.ps }; for (const k in J.arrays) M[k] = new T[J.arrays[k].t](ab, J.arrays[k].o, J.arrays[k].n);
 const { createSim } = await import(pathToFileURL(process.argv[2]).href); 
 for (const seed of [5, 8, 3, 21]) { let sd = seed; Math.random = () => { sd = (sd * 1664525 + 1013904223) >>> 0; return sd / 4294967296; }; const S = createSim(M), { HX, HY } = S.sheet; let hf = 0, worst = 0, mn = 9, n = 0, fl = 1;

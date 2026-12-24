@@ -1,11 +1,11 @@
 #!/bin/sh
-# 挑出发布贺卡需要的文件，放进 $1。普通网站不需要这一步，直接用整个 public/。
-# claude.ai 上不带 .bin（gzip 文件过不了对外分享检查），页面会自动改用 model.json。
+# Picks the files needed to publish the card and puts them into $1. An ordinary website does not need this step and can use the whole of public/.
+# Leaves .bin files out for claude.ai (gzip files do not pass its check for outside sharing). The page then uses model.json by itself.
 set -e
 mkdir -p "$1/squishy"; out=$(cd "$1" && pwd)
 cd "$(dirname "$0")/../public"
 cp -r index.html card assets "$out/"
-rm -rf "$out/card/fonts/names" "$out/card/fonts/names.css" "$out/card/lib" "$out/card/send.js" "$out/card/send.css"   # 写署名的页面只在正式网站上用
+rm -rf "$out/card/fonts/names" "$out/card/fonts/names.css" "$out/card/lib" "$out/card/send.js" "$out/card/send.css"   # The sender page is only used on the real website
 cp -r squishy/card "$out/squishy/"
 for t in gingerbread sock snowman; do
   mkdir -p "$out/squishy/$t"
