@@ -109,9 +109,9 @@ export function createJar(canvas, sheet, onHit) {
     stir(v, dir = 1) { stir = v; stirDir = dir; if (v > 0.01) still = 0; },
     /** 敲一下玻璃，x、y 是 0 到 1 */
     knock(x, y, k = 1) { const X = x * UNIT.w, Y = y * UNIT.h; still = 0; for (const b of balls) { const d = Math.hypot(b.x - X, b.y - Y), f = Math.max(0.25, 1 - d / 620); b.vy -= 900 * f * k; b.vx += (b.x - X) / (d || 1) * 520 * f * k; } },
-    /** 挑一颗球掉出去，返回它的颜色 */
-    release(color) {
-      const low = balls.filter(b => (color ? b.color === color : b.color !== 'white')).sort((p, q) => q.y - p.y);
+    /** 挑一颗球掉出去，返回它的颜色。avoid 是不要的颜色 */
+    release(color, avoid) {
+      const low = balls.filter(b => (color ? b.color === color : b.color !== 'white' && b.color !== avoid)).sort((p, q) => q.y - p.y);
       const b = low[color ? 0 : Math.random() * Math.min(5, low.length) | 0] || balls[0];
       b.out = true; out = { b, x: b.x, y: b.y, t: 0 }; still = 0; return b.color;
     },

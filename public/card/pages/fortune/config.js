@@ -4,10 +4,11 @@ const deco = f => new URL('../../../assets/deco/' + f, import.meta.url).href;   
 const url = f => new URL(A + f, import.meta.url).href;
 
 export const CONFIG = {
+  chances: 2,              // 每位收卡人能接几颗，用完就只能回看；0 是不限（寄卡的人自己预览时也不限）。雪地上最多摆两颗
   force: '',               // 固定抽到某一张，测试用，例如 'koi'；留空就是随机
   autoOpenAfter: 4.5,      // 扭蛋跳到眼前后，几秒没点就自己打开；0 表示一定要点
   autoOpenAgain: 2.2,       // 第二次起等得短一点
-  againAutoTurn: true,     // 点「再接一颗」后旋钮自动转；false 表示让用户自己再转一次
+  againAutoTurn: false,    // 点「再接一颗」后旋钮自动转；false 表示让用户自己再转一次
   dragToTurn: 120,         // 拖着旋钮转多少度就算扭成功
   cardWidth: 0.73,         // 展开后的签占画幅宽度多少；点一下能放大看
   quipEvery: 5.2,          // 机器下面那句话几秒换一句
@@ -15,30 +16,40 @@ export const CONFIG = {
   text: {
     title: '接一颗好运',
     sub: '不用投币，许个愿，转一下旋钮',
+    subStart: '有两颗留给你，许个愿，转一下旋钮',              // 限两颗的时候用这句
+    subOne: '还有一颗，也是留给你的',
     knob: '转动旋钮，接一颗装着好运的扭蛋',                        // 读屏用
     hint: '往下看，转一转中间那个旋钮',                        // 点到机器别的地方
     knob2: '都敲醒啦，快拧下面那个旋钮',                       // 一直敲玻璃
     more: '再多转一点点，它快出来了',                          // 旋钮没转够就松手
+    turnAgain: '再转一下，刚才那颗还在等你',                   // 上次转了没看到签就关掉了
     turning: '别急，好运正在排队下来',
     dropping: '有一颗自己举手了',
     egg: '就是它，点一下打开',
     opened: '圣诞快乐 好运归你',                               // 标题字体的逗号会落在字框正中，所以不用标点
     openedFrom: name => `${name} 祝你圣诞快乐`,                // 总配置里填了署名就用这一句
     openedRare: '接到隐藏款了',
-    openedAll: '八张好运集齐了',
-    quipAll: '一张都没落下，明年什么好事都有你的份',
+    openedLast: '好事成双 都归你',
+    openedLastRare: '好事成双 还有隐藏款',
     save: '保存这张签',
     again: '再接一颗',
+    againLast: '接第二颗',
+    other: i => ['看第一张', '看第二张'][i],
+    home: '回扭蛋机',
     restart: '从头再玩',
+    restartFull: '从头再看',                                   // 两颗都接到了，再来也不会多一颗
     saved: '收好了，新一年的好运归你',
     savedBtn: '已收好',
     saveAgain: '再存一次',
     look: '点一下签，放大看',
+    lookShort: '点签可放大',
     unlook: '再点一下收回',
     stuck: '哎呀卡住了，姜饼人来帮忙',
-    count: n => `已接到 ${n} 张好运`,
-    countLeft: n => `还差 ${n} 张就集齐了`,
-    countAll: '全都是你的了',
+    tucked: '第一颗先替你放在雪地上',
+    kept: name => `打开${name}再看看`,                         // 读屏用
+    titleFull: '好事成双',
+    subFull: '两颗好运都在雪地上，点开还能再看',
+    knobFull: '旋钮，你的两颗好运已经在雪地上了',              // 读屏用
     declined: '没关系，想存的时候再点一次',
     manual: '长按图片，存进相册或发给朋友',
     manualClose: '存好了',
@@ -51,6 +62,19 @@ export const CONFIG = {
     '转旋钮的时候笑一下，签会更甜',
     '手气这种事，转了才知道',
   ],
+  // 接过一颗以后轮流出现的话
+  quipsOne: ['上一颗在雪地上，点开还能再看', '第二颗要许个更大的愿', '转旋钮的时候笑一下，签会更甜'],
+  // 两颗都接到以后轮流出现的话
+  quipsFull: ['两颗够用一整年啦', '它们挤在一起，就不怕冷了', '把签存进相册，明年翻出来看准不准'],
+  // 两颗都接到以后还去转旋钮、敲玻璃，就按顺序说一句。不说「次数用完」，也不让人以为还会再有
+  spent: [
+    '剩下的扭蛋商量了一下，决定在里面过年',
+    '旋钮转晕了，要睡到明年圣诞',
+    '口袋太满好运会掉出来，两颗刚刚好',
+    '姜饼人摇摇头，说好运已经在你这儿了',
+    '圣诞老人说，剩下的留给下一位',
+  ],
+  spentEvery: 2.2,         // 上面的话每句至少停几秒，再怎么敲也不换
   // 敲玻璃时随机说一句
   knocks: ['别敲啦，里面的好运要晕了', '它们在里面换了个座位', '听见了听见了，正在挑最好的一颗'],
 
@@ -79,7 +103,7 @@ export const CONFIG = {
   img: {
     machine: url('machine.webp'), glass: url('glass.webp'), knob: url('knob.webp'), flap: url('flap.webp'), turn: url('turn.webp'),
     balls: url('balls.webp'), snowFar: url('snow-far.webp'), snowNear: url('snow-near.webp'), snowWide: url('snow-wide.webp'), foot: url('foot.webp'), cast: url('cast.webp'), bits: url('bits.webp'),
-    sprig: deco('sprig.webp'), ginger: deco('gingerbread.webp'), star: deco('star.webp'), flake: deco('snowflake2.webp'), holly: deco('holly.webp'), burst: url('burst.webp'), leak: url('leak.webp'), ground: url('ground.webp'),
+    sprig: deco('sprig.webp'), ginger: deco('gingerbread.webp'), star: deco('star.webp'), flake: deco('snowflake2.webp'), holly: deco('holly.webp'), burst: url('burst.webp'), leak: url('leak.webp'), ground: url('ground.webp'), nest: url('nest.webp'),
     back: url('sign-back.webp'), crease: url('sign-crease.webp'), signShadow: url('sign-shadow.webp'),
     capsule: c => url(`capsule-${c}.webp`), sign: id => url(`sign-${id}.webp`),
   },
