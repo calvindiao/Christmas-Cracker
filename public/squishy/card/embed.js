@@ -1,0 +1,97 @@
+// 贺卡第三页用的内嵌外壳：引擎（app.js、sim.js、film.js、audio.js）一个字不改，只在外面接线。
+//   画布变透明，桌面只留下影子；原来的标题和按钮不显示；模型用压小的 model.bin；和贺卡用 postMessage 通信。
+// 贺卡 → 这里：init{files,sound,up} sound{on} squeeze{down} renew pause bye
+// 这里 → 贺卡：hello ready state{…} press{x,y,k} crack{x,y,n} mute error
+import { VIEW as ALL } from './view.js';
+const up = parent === window ? null : parent, post = (type, more) => up?.postMessage({ squishy: 1, type, ...more }, '*');
+const toy = document.documentElement.dataset.toy, VIEW = ALL[toy];
+
+
+let files = {}, soundOn = true, head = 0, T = null, tails = [], shared = null, started = null;
+const init = new Promise(ok => { started = ok; });
+const on = {
+  init(m) { files = m.files || {}; soundOn = m.sound !== false; head = m.up || 0; started(); },
+  sound(m) { soundOn = m.on; if (T) T.audio.on = m.on; },
+  squeeze(m) { document.getElementById('all').dispatchEvent(new PointerEvent(m.down ? 'pointerdown' : 'pointerup', { pointerId: 99, pointerType: 'touch', button: 0 })); if (m.down) count++; },
+  renew() { T?.renew(); reset(); },
+  pause() { T?.stop(); if (T) T.audio.on = false; },
+  bye() { T?.stop(); for (const n of tails) n.disconnect(); if (T && !shared) T.audio.ctx?.close(); T?.gl.dispose(); T?.gl.forceContextLoss(); T = null; },
+};
+addEventListener('message', e => { if (e.source === up && e.data?.squishy) on[e.data.cmd]?.(e.data); });
+addEventListener('pagehide', () => { for (const n of tails) n.disconnect(); });
+addEventListener('keydown', e => { if (e.key === 'm' || e.key === 'M') { e.stopImmediatePropagation(); post('mute'); } }, true); // 声音开关只有贺卡右上角那一个
+
+// ---------------------------------------------------------------- 载入
+/** model.bin → 引擎认得的 model.json。编码方法见 tools/squishy_pack.py */
+async function unpack(blob) {
+  const b = new Uint8Array(await new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+  const n = new DataView(b.buffer).getUint32(0, true), J = JSON.parse(new TextDecoder().decode(b.subarray(4, 4 + n))), raw = new ArrayBuffer(J.size); let at = 4 + n;
+  const W = { int16: Uint16Array, uint16: Uint16Array, int8: Uint8Array, uint8: Uint8Array, uint32: Uint32Array, float32: Uint32Array };
+  for (const k in J.arrays) {
+    const a = J.arrays[k], out = new W[a.t](raw, a.o, a.n), size = out.BYTES_PER_ELEMENT, N = a.n, S = a.s, flip = S > 1 && N % S === 0, rows = flip ? N / S : N, step = flip ? S : 1;
+    for (let c = 0, i = at; c < step; c++) for (let r = 0, o = c; r < rows; r++, o += step, i++) { let v = b[i]; for (let q = 1; q < size; q++) v |= b[i + N * q] << (8 * q); out[o] = v; }
+    if (S) for (let i = S; i < N; i++) out[i] += out[i - S];
+    at += N * size;
+  }
+  const u = new Uint8Array(raw), old = window.atob;
+  window.atob = () => { window.atob = old; return { length: u.length, charCodeAt: i => u[i] }; }; // 引擎会把 base64 解回字节；这里直接把字节给它，省掉一来一回
+  return new Response(JSON.stringify({ ...J, b64: '-' }));
+}
+const web = window.fetch.bind(window);
+window.fetch = async (u, o) => {
+  const name = String(u).split('/').pop();
+  if (name === 'model.json' && window.DecompressionStream) { const f = files['model.bin'] || await web('model.bin').then(r => r.ok ? r.blob() : null).catch(() => null); if (f) return unpack(f); }
+  return files[name] ? new Response(files[name]) : web(u, o);
+};
+
+// ---------------------------------------------------------------- 声音：能用贺卡已经解锁的那一个就用它，手机上第一下就有声
+function borrow() {
+  try { shared = parent !== window && parent.__card?.ctx.sound.ac || null; } catch { shared = null; } // 发布后可能不同源，那就用自己的
+  if (!shared) return;
+  const own = window.AudioContext;
+  window.AudioContext = function () {
+    window.AudioContext = own; const make = shared.createWaveShaper;
+    shared.createWaveShaper = function () { delete shared.createWaveShaper; const n = make.call(shared); tails.push(n); return n; }; // 最后一级，离开时从这里断开
+    return shared;
+  };
+}
+
+// ---------------------------------------------------------------- 状态
+let count = 0, secs = 0, fill0 = null, seen = new Set(), sent = '', sentAt = 0, last = 0, broke = 0, crackAt = 0;
+function reset() { count = secs = broke = 0; seen.clear(); sent = ''; }
+function pieces() { const P = T.sim.pose; let n = 0; for (let p = 1; p < P.top; p++) if (P.on[p]) n++; return n; }
+function watch(t) {
+  if (!T) return; requestAnimationFrame(watch); const dt = Math.min(.1, (t - last) / 1000 || 0); last = t;
+  for (const [id, s] of T.ptr) if (!seen.has(s)) { seen.add(s); if (s.k === 'press') count++; if (s.k !== 'wait') post('press', { x: s.x, y: s.y, k: s.k }); else seen.delete(s); }
+  const held = T.sim.fingers.size > 0, b = T.sim.progress * 1e4; if (held) secs += dt;
+  if (b > broke + 6 && t - crackAt > 260) { let f = null; for (const q of T.ptr.values()) if (q.k === 'press') f = q; post('crack', { x: f ? f.x : innerWidth / 2, y: f ? f.y : innerHeight / 2, n: b - broke }); broke = b; crackAt = t; } else if (b < broke) broke = b;
+  if (t - sentAt < 100) return; sentAt = t; fill0 ??= T.sim.fill();
+  const done = document.body.classList.contains('done'), p = done ? 1 : Math.min(.99, T.sim.progress / .38 * .9 + Math.max(0, Math.min(1, (T.sim.fill() - fill0) / (.9 - fill0))) * .09), m = { p: Math.round(p * 100) / 100, done, held, count, secs: Math.round(secs), pieces: pieces() }, key = JSON.stringify(m);
+  if (key !== sent) { sent = key; post('state', m); }
+}
+
+// ---------------------------------------------------------------- 接线
+function dress() {
+  const { THREE, gl, cam, toy: bag } = T, scene = bag.parent, tan = Math.tan(cam.fov * Math.PI / 360);
+  // 透明画布：没有背景色，桌面换成只画影子的一层，落在贺卡的星空上
+  scene.background = null; gl.setClearColor(0, 0);
+  const table = scene.children.find(m => m.isMesh && m.geometry.parameters?.width === 60), img = new Image(), tS = new THREE.Texture(img); tS.colorSpace = THREE.SRGBColorSpace;
+  img.onload = () => { tS.needsUpdate = true; T?.dead(); T?.draw(); }; Promise.resolve(files['shade.jpg'] || web('shade.jpg').then(r => r.blob())).then(b => { img.src = URL.createObjectURL(b); });
+  table.renderOrder = -1; table.receiveShadow = false;
+  table.material = new THREE.ShaderMaterial({ uniforms: { t: { value: tS }, o: { value: bag.position } }, transparent: true, depthWrite: false, premultipliedAlpha: true,
+    vertexShader: 'varying vec2 v; void main(){ v=position.xy; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+    fragmentShader: 'varying vec2 v; uniform sampler2D t; uniform vec3 o; void main(){ vec2 u=(v-o.xy+vec2(6.,7.5))/vec2(12.,14.); vec2 e=smoothstep(vec2(0.),vec2(.12),u)*smoothstep(vec2(0.),vec2(.12),1.-u); float a=smoothstep(.05,1.,1.-dot(texture2D(t,clamp(u,0.,1.)).rgb,vec3(.3333))/.2140)*1.15*e.x*e.y; /* 引擎里 .2140 是没有影子的地方 */ gl_FragColor=vec4(vec3(.018,.045,.13)*a,min(a,.85)); }' });
+  // 构图由贺卡定：原来给标题和按钮留的边不要了。上面多出来的 head 像素是给星扣晃动的余地，不算进构图
+  const px = () => Math.min(innerWidth / VIEW.w, (innerHeight - head) / VIEW.h); // 一个玩具单位占多少像素
+  Object.defineProperties(cam.userData, { d: { get: () => innerHeight / px() / (2 * tan), set() { } }, x: { get: () => VIEW.x, set() { } }, y: { get: () => VIEW.y + head / 2 / px(), set() { } } });
+  dispatchEvent(new Event('resize'));
+}
+
+try {
+  if (up) { post('hello'); await Promise.race([init, new Promise(r => setTimeout(r, 4000))]); }
+  borrow();
+  await import(new URL(`../${toy}/app.js`, import.meta.url).href);
+  T = window.__toy; T.audio.on = soundOn; dress();
+  const load = document.getElementById('load'); if (load?.classList.contains('ready')) load.click(); // 原来的「点一下开始」用贺卡自己的引导代替
+  T.draw(); requestAnimationFrame(() => requestAnimationFrame(t => { post('ready'); watch(t); }));
+} catch (e) { console.error(e); post('error', { text: String(e?.message || e) }); }

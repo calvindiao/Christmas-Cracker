@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-toy="gingerbread">
+<head>
+<meta charset="utf-8">
+<title>姜饼人捏捏乐</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<!-- 贺卡第三页里的内嵌版，单独玩请开 index.html -->
+<style>
+:root{color-scheme:only light}
+html,body{margin:0;height:100%;overflow:hidden;background:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:pointer;outline:none}
+#parts,#load{display:none!important}
+</style>
+<script type="importmap">{"imports":{"three":"../gingerbread/lib/three.module.js"}}</script>
+</head>
+<body>
+<canvas id="c" tabindex="0" role="application" aria-label="姜饼人捏捏乐。按住捏碎；键盘：空格或回车整只捏，R 换一只"></canvas>
+<div id="parts"><p id="pct"></p><p id="hint"></p><button id="snd"></button><button id="all"></button><button id="new"></button></div>
+<div id="load"><p></p><div id="bar"><i></i></div><button id="go" hidden></button></div>
+<script type="module" src="../card/embed.js"></script>
+</body>
+</html>
