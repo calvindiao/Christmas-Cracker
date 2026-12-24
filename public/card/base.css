@@ -1,0 +1,54 @@
+/* 全贺卡共用：颜色、字体、按钮、舞台。各页自己的样式写在 pages/<页>/page.css，选择器都以 .p-<页> 开头。 */
+@font-face{font-family:"Card Title";src:url(./fonts/title.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Card Text";src:url(./fonts/text.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Card Text";src:url(./fonts/text-bold.woff2) format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:"Card Latin";src:url(./fonts/latin.woff2) format("woff2");font-display:swap}
+:root{
+  color-scheme:only light;
+  --night:#16356f; --night-deep:#0c1f49;            /* 夜空蓝：底色 */
+  --cream:#fff6e6; --paper:#f6eedf; --ink:#4a2c22;   /* 奶油字 / 纸 / 纸上的深棕字 */
+  --red:#c23a30; --red-deep:#8f2620;                 /* 暖红：主按钮、强调 */
+  --pine:#2f5d46; --butter:#f3d9a0; --gold:#e3b04b; --berry:#ec96ae;
+  --title:"Card Latin","Card Title","Songti SC","Noto Serif SC",serif;
+  --text:"Card Text","Kaiti SC","KaiTi","PingFang SC",serif;
+  --top:calc(env(safe-area-inset-top,0px) + 64px);        /* 顶部留给音效按钮 */
+  --bottom:calc(env(safe-area-inset-bottom,0px) + 52px);  /* 底部留给页码点 */
+  --ease:cubic-bezier(.22,.8,.3,1); --spring:cubic-bezier(.3,1.5,.5,1);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:var(--night-deep)}
+body{display:grid;place-items:center;color:var(--cream);font:400 17px/1.6 var(--text);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-text-size-adjust:100%}
+/* 舞台：手机上铺满；电脑上是居中的手机画幅。里面的尺寸请用 cqw / cqh，不要用 vw / vh */
+#stage{position:relative;width:100%;height:100%;overflow:hidden;container-type:size;isolation:isolate;background:var(--night)}
+@media(min-width:560px) and (min-height:480px){#stage{width:auto;height:min(100% - 32px,900px);aspect-ratio:9/17.5;border-radius:34px;box-shadow:0 0 0 8px #f6eedf,0 0 0 9px #b99a6d,0 30px 80px #0008}
+  body{background:radial-gradient(circle at 50% 40%,#1f4488,#0b1b40 75%)}}
+#bg,#bg i,#snow,#pages,.page{position:absolute;inset:0;width:100%;height:100%}
+#bg i{background:center/cover no-repeat;opacity:0;transition:opacity 1s ease}
+#bg i.on{opacity:1}
+#bg .bg1{background-image:radial-gradient(ellipse at 50% 48%,#0000 50%,#3a170a33 100%),linear-gradient(#0f2f6b8c,#0f2f6b33 26%,#0000 40%),url(../assets/bg-page1.jpg)}
+#bg .bg2{background-image:linear-gradient(#0c1f498c,#0c1f4940 30%,#0c1f4940 60%,#0c1f4973),url(../assets/bg-page2.jpg)}
+#snow{pointer-events:none}
+.page{padding:var(--top) 20px var(--bottom);opacity:0;visibility:hidden;transform:translateY(18px);transition:opacity .55s ease,transform .7s var(--ease),visibility 0s .7s}
+.page.on{opacity:1;visibility:visible;transform:none;transition-delay:0s}
+.page.gone{transform:translateY(-14px)}
+/* 通用文字 */
+.title{margin:0;font:400 clamp(30px,10cqw,44px)/1.15 var(--title);text-align:center;text-wrap:balance;text-shadow:0 2px 14px #0c1f4980,0 1px 2px #0c1f4966}
+.sub{margin:.5em 0 0;font-size:clamp(16px,4.4cqw,19px);text-align:center;text-wrap:balance;text-shadow:0 1px 8px #0c1f49b3}
+.note{font-size:15px;line-height:1.6}
+/* 通用按钮：手绘感的纸片按钮。主按钮 .btn，次按钮 .btn.soft */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.4em;min-height:50px;padding:8px 26px 10px;border:0;border-radius:26px 22px 28px 20px/22px 28px 20px 26px;background:var(--red);color:var(--cream);font:700 18px/1.3 var(--text);cursor:pointer;touch-action:manipulation;box-shadow:inset 0 0 0 2px #fff6e640,inset 0 -4px 0 #6d1a1666,0 6px 16px #0c1f4966;transition:transform .16s var(--ease),filter .2s}
+.btn.soft{background:var(--paper);color:var(--ink);box-shadow:inset 0 0 0 2px #4a2c2226,inset 0 -4px 0 #b99a6d59,0 6px 16px #0c1f494d}
+.btn:hover{filter:brightness(1.05)}.btn:active{transform:translateY(2px) scale(.97)}.btn[hidden]{display:none}
+:focus-visible{outline:3px solid var(--butter);outline-offset:3px}
+/* 外壳控件 */
+#sound{position:absolute;z-index:20;top:calc(env(safe-area-inset-top,0px) + 12px);right:14px;width:46px;height:46px;padding:10px;border:0;border-radius:50% 46% 52% 48%;background:var(--paper);color:var(--red);cursor:pointer;box-shadow:inset 0 0 0 2px #4a2c2226,0 4px 12px #0c1f4959;transition:transform .16s}
+#sound:active{transform:scale(.92)}
+#sound svg{display:block;width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.900;stroke-linecap:round;stroke-linejoin:round}
+#sound .bell{fill:currentColor}#sound .mute{display:none;stroke:var(--ink);stroke-width:2.400}
+#sound[aria-pressed=false]{color:#a08c7c}#sound[aria-pressed=false] .mute{display:block}
+#dots{position:absolute;z-index:20;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 4px);transform:translateX(-50%);display:flex}
+#dots button{width:32px;height:44px;padding:0;border:0;background:none;cursor:pointer}
+#dots button::before{content:"";display:block;width:9px;height:9px;margin:auto;border-radius:50%;background:var(--cream);opacity:.45;box-shadow:0 1px 4px #0c1f4980;transition:transform .3s,opacity .3s,background .3s}
+#dots button[aria-current]::before{transform:scale(1.35);opacity:1;background:var(--butter)}
+#dots button:disabled{cursor:default}#dots button:disabled::before{opacity:.22}
+@media(prefers-reduced-motion:reduce){.page,#bg i{transition-duration:.01s;transform:none}#snow{display:none}}
