@@ -1,0 +1,94 @@
+# Development guide
+
+How to change the card without breaking the parts that are shared. For the overall picture, read [Architecture](architecture.md) first.
+
+## Start
+
+```sh
+python3 -m http.server 8000 -d public
+```
+
+Open `http://localhost:8000/#2` to go straight to page 2. `#1` to `#4` all work.
+
+The card has no build step and makes no requests to other sites. Keep both true.
+
+## Where things are
+
+| Page | Code | Artwork |
+|---|---|---|
+| 1. Cracker | `public/card/pages/cracker/` | `public/assets/cracker-*` |
+| 2. Stamps | `public/card/pages/stamps/` | `public/assets/stamps/` |
+| 3. Squishy | `public/card/pages/squishy/` | `public/squishy/` |
+| 4. Fortune | `public/card/pages/fortune/` | `public/assets/fortune/` |
+
+Every page folder has a `page.js`, a `page.css` and a `config.js`. Text, picture paths and timings live in `config.js`, so most changes never touch `page.js`.
+
+## Page interface
+
+```js
+export default {
+  mount(root, ctx) {},  // Called once. Put the content into root. May be async.
+  enter() {},           // Called every time the page is shown. Reset, then start.
+  leave() {},           // Stop animation frames, timers and iframes.
+  preload() {},         // Called while the previous page is on screen.
+};
+```
+
+`ctx` gives a page what it needs from the shell:
+
+| Member | Use |
+|---|---|
+| `next()` `prev()` `goTo(i)` `restart()` | Turn pages. The shell does the transition |
+| `sound` | `tone()`, `noise()`, `chime()` for simple sounds. For your own, use `ac` (null until the browser allows sound) and connect to `out`. `duck(true)` quietens the music |
+| `save(blob, name)` | Save or share a picture. Returns `'saved'`, `'declined'` or `'manual'`. On `'manual'`, show the picture and ask for a long press |
+| `preload(urls)` `toast(text)` | Fetch pictures early, show a short message |
+| `opened()` | Page 1 calls this when the cracker snaps, which claims a one-person link |
+| `reduced` | True when the visitor asked for reduced motion |
+| `card` | `from`, `to`, `note`, `id`, and `owner` when the sender is previewing |
+
+The shell draws the sound button, page dots, background and snow. Pages must not draw their own, and must not create a second `AudioContext`. Each page provides its own button to the next page.
+
+## Look and wording
+
+- Warm, slightly worn picture-book painting. Use only the colour variables in `base.css`.
+- New artwork needs the same grain and brush feel as the rest. Avoid flat vector shapes, especially plain four-pointed stars. Shared decorations are in `public/assets/deco/`.
+- Leave room at the top for the phone's status bar, and keep space between the main object and the text around it.
+- Do not give away the next page. A button says "see the next surprise", not what the surprise is.
+- Stamps and toys arrive at random. Do not say how many there are.
+- No written sound effects and no emoji. Real sounds are welcome.
+- Body text is at least 15px.
+- Everything must fit without overlap at 360×640, 390×844, 430×932 and 1280×800.
+
+## Technical rules
+
+- Animate only `transform` and `opacity`. Do not put `filter`, blur or blend modes on something that moves.
+- Size things with `cqw`, `cqh` or `%`, not `vw` or `vh`, because on a computer the card is a phone-shaped frame.
+- Pictures are WebP at twice their display size, ideally under 250 KB. Originals stay in `public/images/`.
+- Touch targets are at least 44px. Everything works with a keyboard, and `prefers-reduced-motion` gets a simpler version.
+- Fast repeated taps, leaving in the middle of an animation and coming back must all work.
+- Random results do not repeat back to back. To test one result, set `force` in the page's `config.js` (`forceJoke` for the cracker jokes).
+- `localStorage` can throw in private windows. Always guard it.
+
+## After you change something
+
+| You changed | Run | Needs |
+|---|---|---|
+| Any text in the card | `python3 tools/fonts.py` | `pip install fonttools brotli` |
+| Background 1 or the cracker picture | `node tools/share.cjs`, with the site served on port 8123 | Playwright |
+| The handwritten title in `tools/title.svg` | `node tools/title.cjs` | Playwright |
+| Shell, bag or stitch meshes in a toy's `model.json` | `node tools/squishy_thin.mjs /tmp/mo`, then `python3 tools/squishy_pack.py` | `npm i meshoptimizer --prefix /tmp/mo`, NumPy |
+| How a toy is framed in `public/squishy/card/view.js` | `node tools/squishy_poster.cjs`, with the site served on port 8000 | Playwright, Pillow |
+| Mitten, receipt or other paper art on page 3 | `python3 tools/squishy_art.py` | NumPy, SciPy, Pillow, and the fonts from `tools/fonts.py` |
+| Any file in `public/squishy/` | Raise `version` in `public/card/pages/squishy/config.js` | |
+
+The card ships fonts that contain only the characters it uses. A new character shows up in a fallback font until `tools/fonts.py` has run.
+
+`tools/dist.sh <folder>` copies just the files the card needs, for hosting it somewhere other than Vercel. The sender page is left out.
+
+## Checking a change
+
+1. Open the page at the four sizes above.
+2. Capture the animation at several moments, not only the start and the end.
+3. Tap quickly, go back, return, mute, and turn on reduced motion.
+4. Check that the browser console is empty.
+5. Ask someone who has not seen the card to open it. If they need an explanation, the page is not done.

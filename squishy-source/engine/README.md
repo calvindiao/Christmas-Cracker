@@ -1,23 +1,40 @@
-# 引擎配置（雪人线程做，2026-12-23）
-姜饼人 07:15Z 版的 app.js、film.js 里写死的东西都抽到一个 `toy.js` 里。sim.js、audio.js、lib/ 没动，直接用姜饼人的。
-- `web/app.js`、`web/film.js`：改好的引擎，拿去和姜饼人的 sim.js、audio.js、lib/ 放一起。旁边放自己的 `toy.js`。
-- `web/index.tmpl.html`：把 `{{NAME}}`（如 雪人）和 `{{META}}`（一句说明）换掉，存成 index.html。
-- `toy.gingerbread.js`：姜饼人的配置，每一项的意思写在注释里。
-- `toy.square-bag.js`：四瓣方袋的模板。piv、扣眼、点击范围、构图、起伏缩放、cream/cream_star 材质已经填好（还没在网页里看过，可能要微调），颜色要自己改。
-- `make_engine.py <姜饼人 web 目录> <输出目录>`：主线程以后改了引擎，重跑一次就能得到新的可配置版。
-## 掉色怎么配
-泥里能带三种颜色：a（先化成 aMid 再到 a）、b、白。`shed` 是一小段 GLSL：给一片壳的颜色，返回（算不算 a，算不算白），两样都不算的就是 b。袜子：a 红、b 绿，白是袜口和雪花。绿的要写清楚判断，别让棕树干和黄星算进绿里。
-`W(r,g,b)`：所有暗部、断口、泥缝的暖色染色都过这个函数。原样返回就是姜饼人那种偏棕的暖色；泥偏白、偏冷时在这里减掉黄味，不然暗部发脏。
-## 查过的
-姜饼人配置和线上 web/ 同种子对比：静止、按住、拖，逐像素相同。揉 5 秒后同一份代码两次跑也会有两种结果（和计时有关），两边各跑两次，对得上的那一对也是逐像素相同。
+# Configurable engine
 
-## 2026-12-23 后来加的选项（不写就和姜饼人一样）
-做白壳、浅泥的雪人时加的，都写在 `toy.js` 的 TOY 里，例子看 `/mnt/project-files/snowman/web/toy.js`。
-- `tear` 没破的壳拉多长才算裂。浅色壳上有灰斑、小洞就调大；碎壳拉成布条就调小。雪人用 1.75。
-- `shadowBias` 白壳上出现布纹一样的格子时调大。`wobble` 缝线粗细起伏，嫌线毛就调小。
-- `edge`：断口、坑、碎片影子。`shellPit`、`shell.pitGlow` 管坑里碎壳多亮，`near` 管影子离碎片多远，`press` 管坑多深。
-- `wet`、`dry`、`glare`、`blur`、`smear` 泥的湿亮、膜的反光、花纹的糊和拖。
-- `pig.bMid` 第二种颜色先化成什么，避免蓝加黄变灰绿。`pig.rate`、`pig.sharp`、`pig.fade` 化得多快、边多清楚、最后多淡。
-- `bellPan` 铃铛声音偏左还是偏右，`swing` 晃多大，`rest`、`hangShadow` 挂件的静止角度和影子。
-- 白色、奶油色塑料件的黑边来自掠射角反光，雪人用 `soft()` 去掉。
-- 修了一处按钮问题：页面很卡时一次点按会被算两次。姜饼人线上那份还没改。
+The gingerbread man was built first, with its colours and positions written into `app.js` and `film.js`. This version moves all of that into one file per toy, `toy.js`. The stocking and the snowman use it.
+
+| File | Role |
+|---|---|
+| `app.js`, `film.js` | The configurable engine |
+| `sim.js`, `audio.js`, `lib/` | Physics, sound and Three.js, the same for every toy |
+| `index.tmpl.html` | Page template. Replace `{{NAME}}` and `{{META}}`, then save as `index.html` |
+| `toy.gingerbread.js` | The gingerbread man as a configuration, with every setting explained |
+| `toy.square-bag.js` | Template for the four-lobed bag. Positions, framing and charms are filled in, colours are up to you |
+| `make_engine.py` | Rebuilds `app.js` and `film.js` from a gingerbread `web` folder. It stops with an error if a line it expects has changed |
+
+With the gingerbread configuration, the engine was compared with the original using the same random seed. Resting, holding and dragging matched pixel for pixel.
+
+## How colour gets into the clay
+
+The clay can carry three colours: `a`, `b` and white. Colour `a` first turns into `aMid` and then into `a`.
+
+`shed` is a short piece of GLSL. It receives the colour of a shell piece and returns two numbers: how much it counts as `a`, and how much as white. Whatever is left counts as `b`. For the stocking, `a` is red and `b` is green, and the white cuff and snowflakes only lighten the clay.
+
+`W(r, g, b)` tints every dark area, broken edge and gap. Returned unchanged, it gives the warm brown of the gingerbread man. For white or cool clay, take some yellow out here or the shadows look dirty.
+
+## Optional settings
+
+Leave these out and the toy behaves like the gingerbread man. `public/squishy/snowman/toy.js` is a good example of them in use.
+
+| Setting | Use |
+|---|---|
+| `tear` | How far the shell stretches before it counts as torn. Raise it if a pale shell shows grey spots |
+| `shadowBias` | Raise it if a white shell shows a woven pattern |
+| `wobble` | Uneven stitch thickness. Lower it if the thread looks hairy |
+| `edge` | Broken edges, pits and the shadows of pieces |
+| `wet`, `dry`, `glare`, `blur`, `smear` | Shine of the clay and the bag, and how soft reflections are |
+| `pig.bMid` | A step in between for colour `b`, so blue over yellow does not turn green-grey |
+| `pig.rate`, `pig.sharp`, `pig.fade` | How fast colour comes off, how clear its edges are, how faint it ends up |
+| `bellPan`, `swing` | Which side the bell is heard from, how far the charm swings |
+| `rest`, `hangShadow` | Extra resting folds in the bag, shadows on the charms |
+
+White and cream plastic can show a dark rim at shallow angles. The `soft()` helper in the snowman's `toy.js` removes it.

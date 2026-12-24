@@ -1,6 +1,17 @@
 {
   "name": "christmas-cracker",
+  "description": "An interactive Christmas card for the browser, with a cracker, stamps, squishy toys and a fortune machine.",
+  "homepage": "https://gift.techliker.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/calvindiao/Christmas-Cracker.git"
+  },
   "private": true,
   "type": "module",
-  "dependencies": { "@vercel/blob": "^3.0.1" }
+  "scripts": {
+    "start": "python3 -m http.server 8000 -d public"
+  },
+  "dependencies": {
+    "@vercel/blob": "^3.0.1"
+  }
 }
