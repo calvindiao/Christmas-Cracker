@@ -36,18 +36,20 @@ export const CONFIG = {
     againLast: '接第二颗',
     other: i => ['看第一张', '看第二张'][i],
     home: '回扭蛋机',
+    toNote: '还有一张纸条',                                   // 两颗都看过了，引着去看收尾的小纸条
     restart: '从头再玩',
     restartFull: '从头再看',                                   // 两颗都接到了，再来也不会多一颗
     saved: '收好了，新一年的好运归你',
     savedBtn: '已收好',
     saveAgain: '再存一次',
     look: '点一下签，放大看',
-    lookShort: '点签可放大',
     unlook: '再点一下收回',
     stuck: '哎呀卡住了，姜饼人来帮忙',
     tucked: '第一颗先替你放在雪地上',
     kept: name => `打开${name}再看看`,                         // 读屏用
     titleFull: '好事成双',
+    noteFrom: name => `${name}托姜饼人带来一张纸条`,
+    noteLands: '姜饼人带来一张纸条，是写给你的',
     subFull: '两颗好运都在雪地上，点开还能再看',
     knobFull: '旋钮，你的两颗好运已经在雪地上了',              // 读屏用
     declined: '没关系，想存的时候再点一次',
@@ -62,6 +64,13 @@ export const CONFIG = {
     '转旋钮的时候笑一下，签会更甜',
     '手气这种事，转了才知道',
   ],
+  // 两颗都接到以后贴在玻璃罐上的小纸条，整张贺卡的收尾。寄卡人写了话就用寄卡人的（ctx.card.note），没写用这里的
+  note: {
+    hello: name => `${name}，`,
+    text: '你能翻到这里，真好。愿你新的一年，天天都有一点小开心。',
+    size: 19, min: 13,       // 字号，写不下就缩小，最小到 min
+    perChar: 0.055,          // 一个字一个字写出来，每个字几秒
+  },
   // 接过一颗以后轮流出现的话
   quipsOne: ['上一颗在雪地上，点开还能再看', '第二颗要许个更大的愿', '转旋钮的时候笑一下，签会更甜'],
   // 两颗都接到以后轮流出现的话
@@ -81,7 +90,7 @@ export const CONFIG = {
   // 8 张签：图、读屏文字、签下面的一句话。capsule 指定扭蛋颜色，不写就随机
   signs: [
     { id: 'best-luck', name: '上上签', say: '备忘录里攒了很久的计划，今年一个个爽快打钩！想到就放手去干，顺风顺水带火花，件件都有响亮回音！', quip: '备忘录先放着，明年它自己会打钩' },
-    { id: 'breakthrough', name: '破局签', say: '卡住的难题，在散步吹风、或吃顿热饭的功夫突然就通了。新念头冒出来别犹豫，大胆去试，准有惊喜！', quip: '卡住的事先放着，去吃顿热的再说' },
+    { id: 'breakthrough', name: '破局签', say: '卡住的难题，在散步吹风、或吃顿热饭的功夫突然就通了。新念头冒出来别犹豫，大胆去试，准有惊喜！', quip: '钥匙说不定就在兜里，再找找看' },
     { id: 'easter-egg', name: '彩蛋签', say: '恭喜扭到隐藏惊喜！快把这张签截图发我，咖啡、奶茶或者一顿热乎夜宵，随时找我请客兑现！', quip: '这张最值钱，先存好，凭签兑现', rare: true, capsule: 'white' },
     { id: 'freedom', name: '自在签', say: '想热闹就约上好友笑到深夜，想独处就窝进沙发追剧听歌。把不喜欢的日程通通划掉，怎么开心怎么来，新的一年，你说了算！', quip: '新年第一条规矩：你开心最大' },
     { id: 'health', name: '健康签', say: '干饭香喷喷，沾枕头就能一觉睡到自然醒！每天掀开被子都神清气爽有劲儿，一年到头少折腾，体检报告一路全绿！', quip: '今晚早点睡，这张签从枕头开始生效' },
@@ -103,7 +112,7 @@ export const CONFIG = {
   img: {
     machine: url('machine.webp'), glass: url('glass.webp'), knob: url('knob.webp'), flap: url('flap.webp'), turn: url('turn.webp'),
     balls: url('balls.webp'), snowFar: url('snow-far.webp'), snowNear: url('snow-near.webp'), snowWide: url('snow-wide.webp'), foot: url('foot.webp'), cast: url('cast.webp'), bits: url('bits.webp'),
-    sprig: deco('sprig.webp'), ginger: deco('gingerbread.webp'), star: deco('star.webp'), flake: deco('snowflake2.webp'), holly: deco('holly.webp'), burst: url('burst.webp'), leak: url('leak.webp'), ground: url('ground.webp'), nest: url('nest.webp'),
+    sprig: deco('sprig.webp'), ginger: deco('gingerbread.webp'), star: deco('star.webp'), flake: deco('snowflake2.webp'), holly: deco('holly.webp'), burst: url('burst.webp'), leak: url('leak.webp'), ground: url('ground.webp'), snowFront: url('snow-front.webp'), shade: url('shade.webp'), note: url('note.webp'),
     back: url('sign-back.webp'), crease: url('sign-crease.webp'), signShadow: url('sign-shadow.webp'),
     capsule: c => url(`capsule-${c}.webp`), sign: id => url(`sign-${id}.webp`),
   },
