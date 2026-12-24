@@ -275,7 +275,7 @@ export default {
               </button>
             </div>
             <div class="info">
-              <p class="note">${ctx.card.from ? '<span class="sign"></span>' : ''}${T.note.map(s => `<span>${s}</span>`).join('')}${img(A.holly, 'holly')}</p>
+              <p class="note">${T.note.map(s => `<span>${s}</span>`).join('')}${img(A.holly, 'holly')}</p>
               <button class="hint" type="button"><span class="t"></span></button>
             </div>
           </div>
@@ -288,7 +288,6 @@ export default {
         </div>
         <canvas class="confetti" aria-hidden="true"></canvas>
       </div>`;
-    if (ctx.card.from) root.querySelector('.note .sign').textContent = T.sign(ctx.card.from, ctx.card.to);
     const $ = s => root.querySelector(s), halves = root.querySelectorAll('.half');
     el = { scene: $('.scene'), play: $('.play'), zone: $('.zone'), cracker: $('.cracker'), pull: $('.pull'), full: $('.full'), left: halves[0], right: halves[1], seam: $('.seam'), arrows: $('.arrows'),
       arrL: $('.arrows .l'), arrR: $('.arrows .r'), lit: [...root.querySelectorAll('.lit')], crest: $('.crest'), line: $('.line'),

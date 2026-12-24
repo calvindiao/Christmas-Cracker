@@ -11,11 +11,12 @@ export const CONFIG = {
 
   base: '../../../squishy/',                   // Folder of the squishy toys (relative to this file)
   force: '',                                   // For testing: always brings out this toy (gingerbread / sock / snowman). Empty means random, never the same on two visits in a row
-  version: '37',                               // Change this whenever a file in public/squishy/ changes. Browsers keep those files for a day, and a new value makes phones that opened the card before fetch them right away
+  version: '43',                               // Change this whenever a file in public/squishy/ changes. Browsers keep those files for a day, and a new value makes phones that opened the card before fetch them right away
   files: ['model.bin', 'albedo.jpg', 'normal.jpg', 'rough.jpg', 'film1.jpg', 'film2.jpg', 'shade.jpg'],
 
   pad: { up: 46, down: 64, side: 20 },         // How many pixels the 3D canvas extends on each side, so the star clip and the lace are not cut off while the bag is dragged around
   settle: 750,                                 // Start 3D only after the page turn has finished (milliseconds), so the turn stays smooth
+  seal: 1000,                                  // How long the bag is being sealed when the toy was already built in the background (milliseconds)
   timeout: 45000,                              // Offer a retry if it is not ready after this long
   hintAfter: 900,                              // Wait before the first demonstration
   idle: 4800,                                  // How long after the last touch the mitten demonstrates again

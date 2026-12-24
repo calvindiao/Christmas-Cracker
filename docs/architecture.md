@@ -36,7 +36,7 @@ Each page is a folder in `public/card/pages/`: `cracker`, `stamps`, `squishy` an
 
 1. **Cracker.** A spring in `page.js` drives the tension. Past the threshold, the picture is swapped for two halves that fly on computed paths, and `pop.js` generates the snap.
 2. **Stamps.** `paper.js` draws a sheet that really bends, using WebGL 2. `flight.js` is a set of pure functions from time to pose, so any frame can be checked on its own. Without WebGL the same flight runs with a flat picture.
-3. **Squishy.** The toy runs in an iframe from `public/squishy/` and talks to the page with `postMessage`. The messages are listed at the top of `public/squishy/card/embed.js`.
+3. **Squishy.** The toy runs in an iframe from `public/squishy/` and talks to the page with `postMessage`. The messages are listed at the top of `public/squishy/card/embed.js`. The toy is built in the background while the stamp page is at rest, so the wait here is about one second.
 4. **Fortune.** `jar.js` is a small 2D physics simulation for the balls. `chances.js` remembers what this browser has drawn, and `poster.js` paints the picture that gets saved.
 
 ## Signed links

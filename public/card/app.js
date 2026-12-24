@@ -36,6 +36,8 @@ const ctx = {
   /** Preload images quietly, ignore failures */
   preload: urls => Promise.all(urls.map(u => new Promise(ok => { const i = new Image(); i.onload = i.onerror = ok; i.src = u; }))),
   save,
+  /** The page has come to rest and heavy work no longer disturbs it: the next page may prepare in the background */
+  idle: () => { const i = cur; load(i + 1).then(() => { if (cur === i) pages[i + 1]?.mod.warm?.(); }).catch(() => {}); },
   /** The cracker was pulled: from now on a one-person link belongs to this person */
   opened: () => { if (guarded) mayOpen(signed.id, true).then(ok => ok || close()); },
 };
@@ -71,7 +73,7 @@ async function go(i, fromHistory = false) {
     drawDots();
     await b.mod.enter?.();
     // Preload the next page in the background
-    if (i + 1 < N) setTimeout(() => load(i + 1).then(() => pages[i + 1].mod.preload?.()).catch(() => {}), 600);
+    if (i + 1 < N) setTimeout(() => load(i + 1).then(() => pages[i + 1].mod.preload?.()).then(() => { if (!i && cur === i) return load(2).then(() => pages[2].mod.preload?.()); }).catch(() => {}), 600);   // Page 3 is by far the largest download, so it already starts on page 1
   } catch (e) {
     console.error(e); toast('这一页没有加载出来，请检查网络后再试一次');
   } finally {

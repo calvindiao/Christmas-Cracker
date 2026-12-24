@@ -44,6 +44,7 @@ function timeline() {
 const html = () => `
   <img class="sprig" src="${I.sprig}" alt="">
   <header class="head"><h1 class="title">${T.title}</h1><p class="sub">${seg(T.sub)}</p></header>
+  <i class="haze" aria-hidden="true"></i>
   <img class="snow far" src="${I.snowFar}" alt="">
   <div class="rig idle">
     <img class="foot" src="${I.foot}" alt="">
@@ -245,7 +246,13 @@ function stepNote(dt) {
 }
 const cheer = p => ginger(0, -Math.abs(Math.sin(p * TAU)) * 12 * (1 - p * 0.5), Math.sin(p * TAU * 2) * 9 * (1 - p));
 
-const scene = (rig, veil) => { for (const k of ['.rig', '.snow.far', '.snow.near', '.snow.cast', '.tuck', '.snow.front', '.shades', '.note']) $(k).style.opacity = rig; $('.veil').style.opacity = veil; };
+let aside = false;                                                        // The machine has made way for the slip
+const scene = (rig, veil) => { for (const k of ['.rig', '.snow.far', '.snow.near', '.snow.cast', '.tuck', '.snow.front', '.shades', '.note']) $(k).style.opacity = rig; $('.veil').style.opacity = veil; aside = rig < 0.5; };
+/** Whatever paper is in front gets the attention: the starry sky goes out of focus behind the slip and the note, and so does the machine behind the note. If a turn is left, the machine comes back into focus once the note could be read */
+function focus() {
+  const noted = note.on && !note.bye && note.t >= LAND && /idle|spent/.test(state) && (note.big || over() || note.t < note.end + 3);
+  root.classList.toggle('noted', noted); root.classList.toggle('hazy', noted || aside);
+}
 function resetShow() {
   Object.assign(egg, { x: m.holeX || 0, y: m.holeY || 0, s: 0.1, sx: 1, sy: 1, r: 0, o: 0, lx: 0, ly: 0, lr: 0, lo: 1, drop: 0, dr: 0, bo: 1, leak: 0, shadow: 0, shut: true, was: null });
   Object.assign(card, { x: m.cx || 0, y: m.cy || 0, s: 1, r: 0, o: 0, top: 180, bot: 180, flat: 0, shade: 0, calm: 0, crease: 0.8, zoom: 0 }); look(false); if (note.on) { reading(false); note.z = 0; $('.note').classList.remove('big'); }
@@ -614,7 +621,7 @@ function frame(ts) {
     nod += dt; tucked.forEach((c, i) => { const p = ((nod - i * 0.16) % NOD) / 0.46; c.up = nod > NOD && p > 0 && p < 1 ? Math.sin(p * Math.PI) * m.tuck * 0.2 : 0; c.squash = nod > NOD && p > 1 && p < 1.5 ? Math.sin((p - 1) * TAU) * 0.09 : 0; });
   } else if (state === 'turn') for (const c of tucked) { c.up *= Math.exp(-dt * 16); c.squash *= Math.exp(-dt * 16); }      // Something else was tapped in mid-hop: put it back down
   card.zoom = ctx.reduced ? +zoomed : card.zoom + (zoomed - card.zoom) * (1 - Math.exp(-dt * 11));
-  confetti.step(dt); jar.draw(); stepNote(dt); paint();
+  confetti.step(dt); jar.draw(); stepNote(dt); focus(); paint();
   if (state === 'idle' && !tl) {
     const w = (clock - note.wave) / 0.9; if (w > 0 && w < 1.1 && !ctx.reduced) w < 1 ? cheer(w) : ginger();
     if (clock > quipAt && (!note.on || noteRead())) { const q = quips(); quipIndex = (quipIndex + 1) % q.length; say(q[quipIndex]); }

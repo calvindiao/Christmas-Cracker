@@ -1,23 +1,25 @@
 // Embedded shell for page 3 of the card. The engine (app.js, sim.js, film.js, audio.js) is shared with the standalone page. This file only connects it from outside and switches it to the light renderer (lite.js).
 //   The canvas becomes transparent and only the shadow of the table remains. The original title and buttons are hidden, the smaller model.bin is used, and it talks to the card through postMessage.
-// Card → here: init{files,sound,pad} sound{on} squeeze{down} renew{round} pause bye
+// Card → here: init{files,sound,pad,asleep} go sound{on} squeeze{down} renew{round} pause bye
 // Here → card: hello ready state{round,p,done,held,count,taps,secs,pieces} press{k} crack{n} mute again error
 import { VIEW as ALL } from './view.js';
 const up = parent === window ? null : parent, post = (type, more) => up?.postMessage({ squishy: 1, type, ...more }, '*');
+// asleep: loaded in the background while the previous page is still on screen. Everything is built and one picture is drawn, but nothing moves or sounds until the card sends go
 const toy = document.documentElement.dataset.toy, VIEW = ALL[toy];
-// Progress inside the card: half is how much broke (ENOUGH times the FULL of the engine counts as complete), half is how long it was really kneaded. Steady kneading reaches 100% in 17 to 22 seconds, and nobody gets stuck at the end. Only the way progress is counted differs, the physics is untouched
-const FULL = .38, ENOUGH = .75, PER_SEC = .03;
+// Progress inside the card: half is how much broke (ENOUGH times the FULL of the engine counts as complete), half is how long it was really kneaded. Steady kneading reaches 100% in 10 to 13 seconds of pressing, so 10 to 15 with the pauses, and nobody gets stuck at the end. Only the way progress is counted differs, the physics is untouched
+const FULL = .38, ENOUGH = .42, PER_SEC = .07;
 
 // While the round sticker is held, squeezes follow one after another. A single squeeze that stops would look broken
 const REGRIP = 850; let grip = 0, auto = false;
 function whole(down) { document.getElementById('all').dispatchEvent(new PointerEvent(down ? 'pointerdown' : 'pointerup', { pointerId: 99, pointerType: 'touch', button: 0 })); if (down) count++; }
 function regrip() { if (over) return; whole(false); grip = setTimeout(() => { whole(true); grip = setTimeout(regrip, REGRIP); }, 110); }
 
-let files = {}, soundOn = true, pad = { up: 0, down: 0, side: 0 }, T = null, tails = [], shared = null, started = null;
+let files = {}, soundOn = true, pad = { up: 0, down: 0, side: 0 }, T = null, tails = [], shared = null, started = null, asleep = false, built = false, watching = false;
 const init = new Promise(ok => { started = ok; });
 const on = {
-  init(m) { files = m.files || {}; soundOn = m.sound !== false; pad = { ...pad, ...m.pad }; started(); },
-  sound(m) { soundOn = m.on; if (T) T.audio.on = m.on; },
+  init(m) { files = m.files || {}; soundOn = m.sound !== false; pad = { ...pad, ...m.pad }; asleep = !!m.asleep; started(); },
+  go() { asleep = false; if (T) { T.audio.on = soundOn; T.start(); } wake(); },
+  sound(m) { soundOn = m.on; if (T) T.audio.on = m.on && !asleep; },
   squeeze(m) { clearTimeout(grip); auto = m.down; whole(m.down); if (m.down) grip = setTimeout(regrip, REGRIP); },
   renew(m) { clearTimeout(grip); auto = false; T?.renew(); reset(); swapping = true; round = m.round; },
   pause() { clearTimeout(grip); T?.stop(); if (T) T.audio.on = false; },
@@ -66,6 +68,7 @@ function borrow() {
 let round = 0, count = 0, taps = 0, secs = 0, busy = 0, over = false, swapping = false, seen = new Set(), sent = '', sentAt = 0, last = 0, broke = 0, crackAt = 0, movedAt = -1e4; const was = new Map();
 function reset() { taps = count = secs = busy = broke = 0; over = false; seen.clear(); was.clear(); sent = ''; }
 function pieces() { const P = T.sim.pose; let n = 0; for (let p = 1; p < P.top; p++) if (P.on[p]) n++; return n; }
+function wake() { if (built && !asleep && !watching) { watching = true; requestAnimationFrame(watch); } }
 function watch(t) {
   if (!T) return; requestAnimationFrame(watch); const dt = Math.min(.1, (t - last) / 1000 || 0); last = t;
   if (swapping) { if (document.body.classList.contains('done') || T.sim.progress > .001) return; swapping = false; } // The old toy has not slid away yet, its progress must not count for the new one
@@ -104,7 +107,7 @@ try {
   borrow();
   window.__lite = !/[?&]full\b/.test(location.search); // Add ?full to the address to see the full renderer, for comparison only
   await import(new URL(`../${toy}/app.js`, import.meta.url).href);
-  T = window.__toy; T.audio.on = soundOn; dress();
+  T = window.__toy; T.audio.on = soundOn && !asleep; if (asleep) T.stop(); dress();
   const load = document.getElementById('load'); if (load?.classList.contains('ready')) load.click(); // The card has its own introduction instead of the original tap to start
-  T.draw(); requestAnimationFrame(() => requestAnimationFrame(t => { post('ready'); watch(t); }));
+  T.draw(); requestAnimationFrame(() => requestAnimationFrame(() => { built = true; post('ready'); wake(); }));
 } catch (e) { console.error(e); post('error', { text: String(e?.message || e) }); }

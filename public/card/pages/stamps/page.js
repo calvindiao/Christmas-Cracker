@@ -5,7 +5,7 @@ import { VIEW, SCATTER, hover, rest, fall, leave, scatter, smooth } from './flig
 
 const T = C.time, R = Math.random, pick = n => Math.floor(R() * n);
 let root, ctx, el, stage, g, raf = 0, last = 0, active = false, ready = null;
-let mode, cards, now, count, lastImage = null, events, dots, tilt, drag, skipClick, press = null, tapAt = 0, nap = 0, bag = [], kept = false;
+let mode, cards, now, count, lastImage = null, events, dots, tilt, drag, skipClick, tapAt = 0, nap = 0, bag = [], kept = false, calmT = 0;
 
 const loadImage = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
 
@@ -87,11 +87,11 @@ function reset() {
   mode = 'idle'; now = 0; count = 0; events = []; dots = []; drag = null; skipClick = false;
   tilt = { x: 0, y: 0, tx: 0, ty: 0 };
   const order = [0, 1, 2]; for (let i = 2; i; i--) { const j = pick(i + 1); [order[i], order[j]] = [order[j], order[i]]; }
-  cards = [0, 2, 1].map(i => ({ image: order[i], slot: i, back: i, phase: 'hover', t: 0, up: 0 }));
+  cards = [0, 2, 1].map(i => ({ image: order[i], slot: i, back: i, phase: 'hover', t: 0 }));
   root.classList.remove('landed', 'lift', 'flying');
   el.start.classList.remove('off'); el.start.inert = false;
   el.result.className = 'result'; el.result.inert = true;
-  el.spot.setAttribute('aria-label', C.drawLabel);
+  el.spot.inert = true;   // Which stamp comes is up to the wind, so the stamps cannot be tapped before one has landed
   el.sub.textContent = C.intro;
 }
 
@@ -107,11 +107,10 @@ function choose() {
 
 const late = () => ctx.toast('邮票还在路上，请检查网络后再点一下');
 
-/** slot: which stamp was tapped in the opening. Button and keyboard use the middle one */
-function draw(slot = 1) {
+function draw() {
   if (!active) return;
   if (!stage) {   // Tapped before the pictures have loaded: remember it and send one down as soon as they are ready
-    prepare().then(() => { if (active && mode === 'idle') { measure(); render(0); draw(slot); } }).catch(late); return;
+    prepare().then(() => { if (active && mode === 'idle') { measure(); render(0); draw(); } }).catch(late); return;
   }
   if (mode === 'flying') return;
   const first = mode === 'idle', image = choose();
@@ -120,15 +119,15 @@ function draw(slot = 1) {
   tilt.tx = tilt.ty = 0;
   S.gust();
   el.line.textContent = C.flying[(count - 1) % C.flying.length]; root.classList.add('lift', 'flying');
-  const side = first ? (slot ? 1 : -1) : count % 2 ? 1 : -1;
+  const side = count % 2 ? 1 : -1;
   let start = 0;
   if (first) {
     el.start.classList.add('off'); el.start.inert = true; el.result.classList.add('on');
-    // The picture is random, not the position: the tapped stamp is the one that flies, and its picture is swapped at this moment
-    const mine = cards.find(c => c.slot === slot), other = cards.find(c => c.image === image);
+    // The picture is random, not the position: the middle one flies, and its picture is swapped at this moment
+    const mine = cards.find(c => c.slot === 1), other = cards.find(c => c.image === image);
     [mine.image, other.image] = [other.image, mine.image];
     for (const c of cards) {
-      c.from = { ...c.pose }; c.t = 0; c.phase = c === mine ? 'fall' : 'scatter'; c.side = c === mine ? side : c.slot === 1 ? -side : c.slot - 1;
+      c.from = { ...c.pose }; c.t = 0; c.phase = c === mine ? 'fall' : 'scatter'; c.side = c === mine ? side : c.slot - 1;
     }
     cards.sort((a, b) => (a === mine) - (b === mine));
   } else {
@@ -151,7 +150,7 @@ function draw(slot = 1) {
   on(T.mark, () => { card.inkAt = card.t; S.mark(); });
   const open = () => {
     if (!ctx.reduced && performance.now() - tapAt < T.quiet * 1000) { events.push([card.t + 0.1, open]); return; }
-    mode = 'rest'; kept = true; el.result.classList.add('done'); el.result.inert = false;
+    mode = 'rest'; kept = true; el.result.classList.add('done'); el.result.inert = false; calmDown();
   };
   on(T.mark + 0.15, open);
   events.sort((a, b) => a[0] - b[0]);
@@ -159,12 +158,15 @@ function draw(slot = 1) {
   wake();
 }
 
+/** The stamp has settled and the buttons are in: a good moment for the next page to prepare */
+function calmDown() { clearTimeout(calmT); calmT = setTimeout(() => { if (active && mode === 'rest') ctx.idle(); }, 700); }
+
 const phrases = list => list.map(t => `<span>${t}</span>`).join('');
 
 function arrive(image) {
   const s = C.stamps[image];
   el.name.textContent = s.name; el.value.textContent = `面值 ${s.value}`; el.text.innerHTML = phrases(s.text);
-  el.result.classList.add('show');
+  el.result.classList.add('show'); el.spot.inert = false;
   el.spot.setAttribute('aria-label', s.alt);
 }
 
@@ -179,9 +181,7 @@ function poke() {
 
 function pose(c) {
   const still = ctx.reduced;
-  if (c.phase === 'hover') {   // The stamp under the finger lifts a little first
-    const p = hover(g, now, c.slot, still); p.z += 130 * c.up; p.y -= 8 * c.up; p.roll += 0.09 * c.up * (c.slot - 1 || 1); p.pitch -= 0.12 * c.up; return p;
-  }
+  if (c.phase === 'hover') return hover(g, now, c.slot, still);
   if (c.phase === 'scatter') return scatter(g, c.t, c.from, c.side);
   if (c.phase === 'leave') return leave(g, c.t, c.from, c.side, T.leave);
   const p = still ? rest(g, 0, c.side, true) : fall(g, c.t, c.side, T.fall, T.unfold, c.from);
@@ -217,7 +217,6 @@ function frame(ts) {
   now += real;
   for (const c of cards) c.t += real;
   cards = cards.filter(c => !(c.phase === 'scatter' && c.t > SCATTER) && !(c.phase === 'leave' && c.t > T.leave));
-  if (mode === 'idle') for (const c of cards) c.up += ((press?.down && press.slot === c.slot ? 1 : 0) - c.up) * (1 - Math.exp(-16 * real));
   const f = 1 - Math.exp(-9 * real); tilt.x += (tilt.tx - tilt.x) * f; tilt.y += (tilt.ty - tilt.y) * f;
   if (events.length) { const t = cards.at(-1).t; while (events.length && events[0][0] <= t) events.shift()[1](); }
   render(real);
@@ -226,15 +225,6 @@ function frame(ts) {
 const wake = () => { if (active && stage && g && !raf) raf = requestAnimationFrame(frame); };
 
 /* ---------- Fingers ---------- */
-
-/** Which stamp was tapped in the opening: the middle one on top first, then left and right. The middle one counts while pictures are loading */
-function slotAt(e) {
-  if (!stage || !g || !cards[0].pose) return 1;
-  const r = root.getBoundingClientRect(), k = r.width / g.w || 1, x = (e.clientX - r.left) / k - g.w / 2, y = (e.clientY - r.top) / k - g.h / 2;
-  const p = cards.find(c => c.slot === 1).pose, f = VIEW / (VIEW - p.z);
-  if (Math.abs(x - p.x * f) < g.sw * f / 2 && Math.abs(y - p.y * f) < g.sh * f / 2) return 1;
-  return Math.abs(x) < g.w * 0.06 ? 1 : x < 0 ? 0 : 2;
-}
 
 function pointer() {
   const s = el.spot, lean = e => {
@@ -252,15 +242,9 @@ function pointer() {
   s.addEventListener('click', e => {
     e.stopPropagation();
     if (skipClick) { skipClick = false; return; }
-    if (mode === 'rest') poke(); else if (mode === 'idle') draw(e.detail ? press?.slot ?? slotAt(e) : 1);
+    if (mode === 'rest') poke();
   });
-  // Remember where and how long ago the finger went down. In the opening, tapping empty space counts too, but a swipe does not. Press a stamp, drag away and let go, and that stamp is still the one that flies
-  root.addEventListener('pointerdown', e => {
-    tapAt = performance.now(); press = { x: e.clientX, y: e.clientY, down: true };
-    if (mode === 'idle') press.slot = slotAt(e);
-  }, true);
-  for (const n of ['pointerup', 'pointercancel', 'pointerleave']) root.addEventListener(n, () => { if (press) press.down = false; }, true);
-  root.addEventListener('click', e => { if (mode === 'idle' && !e.target.closest('button') && press && Math.hypot(e.clientX - press.x, e.clientY - press.y) < C.dragThreshold) draw(); });
+  root.addEventListener('pointerdown', () => { tapAt = performance.now(); }, true);   // Late buttons wait until the finger has rested
 }
 
 /* ---------- Page interface ---------- */
@@ -290,7 +274,7 @@ export default {
           <div class="acts"><button class="btn soft again" type="button">${C.againLabel}</button><button class="btn next" type="button">${C.nextLabel}<svg viewBox="0 0 28 16" aria-hidden="true"><path d="M2 8.6c7-.9 14-1 22.5-.5M18.5 2.5c1.8 2.3 3.8 4.2 6.5 5.6-2.7 1.3-4.8 3-6.7 5.5"/></svg></button></div>
         </div>
         <div class="aloft" aria-hidden="true"><p class="line"></p></div>
-        <div class="start"><p class="note">${C.pickHint}</p><button class="btn" type="button">${C.drawLabel}</button></div>
+        <div class="start"><button class="btn" type="button">${C.drawLabel}</button></div>
       </div>`;
     const q = s => root.querySelector(s);
     el = { spot: q('.spot'), sub: q('.sub'), start: q('.start'), line: q('.aloft .line'), result: q('.result'), name: q('.name'), value: q('.value'), text: q('.text') };
@@ -307,7 +291,7 @@ export default {
   enter() {
     active = true; clearTimeout(nap); if (!kept || mode !== 'rest') reset();
     // Does not wait for pictures, because the shell accepts no taps until this returns
-    prepare().then(() => { if (active) { measure(); last = 0; wake(); } }).catch(late);
+    prepare().then(() => { if (active) { measure(); last = 0; wake(); if (mode === 'rest') calmDown(); } }).catch(late);
   },
   leave() {
     active = false; cancelAnimationFrame(raf); raf = 0; events = []; dots = []; drag = null;
