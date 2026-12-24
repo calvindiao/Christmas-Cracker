@@ -1,0 +1,20 @@
+// 保存下来的竖版签卡：星空底 + 星芒 + 签 + 一句话
+const load = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
+const W = 1080, H = 1920;
+
+export async function makePoster(C, sign, names) {
+  const P = C.poster, css = getComputedStyle(document.documentElement), title = css.getPropertyValue('--title') || 'serif', text = css.getPropertyValue('--text') || 'serif';
+  const to = names.to ? P.to(names.to) : '', from = names.from ? P.from(names.from) : '';
+  const [bg, burst, card, shadow] = await Promise.all([load(P.background), load(C.img.burst), load(C.img.sign(sign.id)), load(C.img.signShadow),
+    document.fonts?.load(`90px ${title}`, P.title).catch(() => {}), document.fonts?.load(`40px ${text}`, sign.quip + P.foot + to + from).catch(() => {})]);
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d'); c.imageSmoothingQuality = 'high';
+  c.drawImage(bg, 0, 0, W, H);
+  const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#0c1f49b3'); g.addColorStop(0.25, '#0c1f4959'); g.addColorStop(0.75, '#0c1f4966'); g.addColorStop(1, '#0c1f49cc'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+  c.globalAlpha = 0.6; c.drawImage(burst, W / 2 - 760, 960 - 760, 1520, 1520); c.globalAlpha = 1;
+  const cw = 860, ch = cw * 1026 / 740, x = (W - cw) / 2, y = 960 - ch / 2 + 10;
+  c.drawImage(shadow, x - cw * 0.081, y - ch * 0.036, cw * 1.162, cw * 1.162 * shadow.height / shadow.width); c.drawImage(card, x, y, cw, ch);
+  const line = (s, py, font, color = '#fff6e6') => { c.font = font; c.fillStyle = color; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.shadowColor = '#0c1f49'; c.shadowBlur = 18; let f = parseInt(font); while (c.measureText(s).width > W - 120 && f > 24) { f -= 2; c.font = font.replace(/\d+px/, f + 'px'); } c.fillText(s, W / 2, py); };
+  line(P.title, 210, `92px ${title}`); if (to) line(to, 292, `44px ${text}`, '#f3d9a0');
+  line(sign.quip, 1690, `44px ${text}`); line([P.foot, from].filter(Boolean).join('　'), 1778, `34px ${text}`, '#f3d9a0');
+  return new Promise((ok, no) => cv.toBlob(b => b ? ok(b) : no(new Error('toBlob')), 'image/png'));
+}
