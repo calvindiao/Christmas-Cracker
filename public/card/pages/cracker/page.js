@@ -87,6 +87,7 @@ function up(e) {
   if (pts.size) { carry = Math.abs(pull) * (dir || 1); base = span(); return; }
   held = false; target = 0;
   if (e.type === 'pointerup' && !moved) return charge();
+  later(() => { if (!pts.size) moved = false; }, 60);     // 只挡掉拖拽后紧跟着的那次点击，之后键盘和读屏照常能用
   if (Math.abs(pull) > G.threshold * .3) almost();
   wake(); nudge(4200);
 }
@@ -266,7 +267,7 @@ export default {
 
   reset() {
     timers.forEach(clearTimeout); timers = []; anims.forEach(a => a.cancel()); anims = [];
-    cancelAnimationFrame(raf); raf = 0; x = v = target = dir = tilt = 0; held = false; hits = []; latePop = 0; pts.clear(); confetti?.stop();
+    cancelAnimationFrame(raf); raf = 0; x = v = target = dir = tilt = 0; held = moved = false; hits = []; latePop = 0; pts.clear(); confetti?.stop();
     root.classList.remove('popped', 'revealed'); el.reveal.inert = true; el.play.inert = false;
     el.next.disabled = el.hint.disabled = false; el.hint.classList.remove('nag'); el.hintText.textContent = T.hint;
     el.pull.style.transform = ''; el.full.style.opacity = ''; el.left.style.opacity = el.right.style.opacity = ''; el.seam.style.opacity = 0; el.arrows.style.opacity = '';
