@@ -14,7 +14,7 @@ function ensure() {
     master = ac.createGain(); master.gain.value = on ? 1 : 0;
     master.connect(lim).connect(ac.destination);
   }
-  if (ac.state !== 'running') ac.resume().catch(() => {});
+  if (ac.state !== 'running' && !document.hidden) ac.resume().catch(() => {});
   return ac;
 }
 // 手机浏览器只在手指抬起或点击时才允许出声
