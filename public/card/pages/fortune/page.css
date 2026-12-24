@@ -1,7 +1,7 @@
 /* 第 4 页：扭蛋幸运签 */
 .p-fortune{--mh:min(128cqw,100cqh - var(--top) - var(--bottom) - 180px);--mw:calc(var(--mh)*.7089);display:flex;flex-direction:column;align-items:center;overflow:hidden;overflow:clip}
 .p-fortune img{display:block;-webkit-user-drag:none;pointer-events:none}
-.p-fortune .head{position:relative;z-index:1;padding-bottom:14px}
+.p-fortune .head{position:relative;z-index:2;padding-bottom:14px}
 .p-fortune .sub{margin-top:.3em}
 .p-fortune .seg{display:inline-block}
 /* 装饰：左上角的松枝，机器旁边的姜饼人 */
@@ -37,7 +37,7 @@
 .p-fortune .tuck{position:absolute;inset:0;z-index:1;pointer-events:none}
 .p-fortune .kept{position:absolute;padding:0;border:0;background:none;cursor:pointer;pointer-events:auto;-webkit-tap-highlight-color:transparent}
 .p-fortune .kept[hidden]{display:none}
-.p-fortune .kept>*{position:absolute}.p-fortune .kept .gr{left:4%;top:80%;width:92%;height:28%}
+.p-fortune .kept>*{position:absolute}.p-fortune .kept .gr{left:2%;top:78%;width:104%;height:28%}.p-fortune .kept .nest{left:-9%;top:73%;width:118%;height:35.4%}
 .p-fortune .kept span{inset:0;transform-origin:50% 94%}.p-fortune .kept i{position:absolute;inset:0;background-size:500% 100%;background-position:75% 0}.p-fortune .kept .g{background-position:100% 0}
 .p-fortune.tucked .quip{padding-top:20px}
 .p-fortune .kept:focus-visible{outline-offset:2px;border-radius:50%}
@@ -87,6 +87,7 @@
 .p-fortune .result.on>*{opacity:1;transform:none}
 .p-fortune .result.on .line{transition-delay:.12s}.p-fortune .result.on .row{transition-delay:.24s}.p-fortune .result.on .foot-row{transition-delay:.36s}
 .p-fortune .result:not(.on)>*{transition:opacity .14s}
+.p-fortune .result.swap.on>:is(.title,.line){opacity:0;transition:opacity .14s 0s}
 .p-fortune .result.live button:not(.restart),.p-fortune .result.ready button{pointer-events:auto}
 /* 放大看签时，字和按钮先退场，也不能再点 */
 .p-fortune.looking .result.on>:not(.slot){opacity:0;transition:opacity .12s 0s}.p-fortune.looking .result.on :is(.row,.foot-row) button{pointer-events:none}
@@ -98,8 +99,8 @@
 .p-fortune .keep img{max-width:86%;max-height:calc(100% - 130px);border-radius:14px;pointer-events:auto;-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto;box-shadow:0 10px 40px #0008}
 .p-fortune .keep p{margin:0}
 /* 矮屏：普通签省掉标题，隐藏款留一行小标题 */
-@container (max-height:700px){.p-fortune{--mh:min(128cqw,100cqh - var(--top) - var(--bottom) - 158px)}
-  .p-fortune .quip{height:66px;padding-top:12px}.p-fortune.tucked .quip{padding-top:20px}.p-fortune .quip>span{font-size:16px;line-height:1.4}
+@container (max-height:700px){.p-fortune{--mh:min(128cqw,100cqh - var(--top) - var(--bottom) - 164px)}
+  .p-fortune .quip{height:72px;padding-top:14px}.p-fortune.tucked .quip{padding-top:26px}.p-fortune .quip>span{font-size:16px;line-height:1.4}
   .p-fortune .result .title{display:none}.p-fortune .result.rare .title{display:block;font-size:22px}.p-fortune .result .slot{margin:18px 0 22px}.p-fortune .result .line{font-size:16px;margin-bottom:12px}.p-fortune .foot-row{margin-top:4px}}
 @container (max-width:345px){.p-fortune .result .row{gap:8px}.p-fortune .result .row .btn{padding-inline:15px;font-size:17px}}
 /* 手机横过来：机器和签在一边，字和按钮在另一边 */

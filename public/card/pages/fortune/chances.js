@@ -4,14 +4,14 @@
  * 转了旋钮但还没看到签就关掉的那一颗，seen 是 false：下次再转还是它，不多算一次，也不能靠刷新换签。
  */
 export function createChances(who, ids, colors) {
-  const key = 'christmas-card:fortune:' + (who || 'card'); let list = [];
+  const key = 'christmas-card:fortune:' + (who || 'card'); let list = [], stuck = false;      // stuck：存不进去了，从这时起只认内存里的
   const ok = e => e && ids.includes(e.id) && colors.includes(e.color);
   /** 每次都重新读，同时开着两个标签页也不会多接 */
   const read = () => {
-    try { const v = JSON.parse(localStorage.getItem(key)); if (Array.isArray(v)) { const saved = v.filter(ok).map(({ id, color, seen }) => ({ id, color, seen: !!seen })); if (saved.length >= list.length) list = saved; } } catch {}
+    if (!stuck) try { const v = JSON.parse(localStorage.getItem(key)); if (Array.isArray(v)) { const saved = v.filter(ok).map(({ id, color, seen }) => ({ id, color, seen: !!seen })); if (saved.length >= list.length) list = saved; } } catch {}
     return list;
   };
-  const write = () => { try { localStorage.setItem(key, JSON.stringify(list)); } catch {} };
+  const write = () => { try { localStorage.setItem(key, JSON.stringify(list)); } catch { stuck = true; } };
   return {
     /** 看过的签，按先后 */
     get kept() { return read().filter(e => e.seen); },

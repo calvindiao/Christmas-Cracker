@@ -17,11 +17,11 @@ let root, ctx, $, jar, confetti, sheet, ro;
 let state = 'idle', raf = 0, last = 0, clock = 0, tl = null, run = 0;
 let box = { w: 390, h: 844 }, m = {};              // 舞台尺寸和各个关键位置
 let knob = 0, bag = [], sign = null, color = 'coral', usedKeys = false;
-let nod = 0, quipAt = 0, quipIndex = 0, float = 0, posterBlob = null;
-let rounds = 0, pace = 1, turnedAt = 0, knocked = 0, refused = 0;   // 这次进来第几次扭、播放快慢、敲了几下玻璃、接满以后又转了几次
+const NOD = 3.6; let nod = 0, quipAt = 0, quipIndex = 0, float = 0, posterBlob = null;
+let rounds = 0, pace = 1, turnedAt = 0, knocked = 0, refused = 0, refusedAt = -9;   // 这次进来第几次扭、播放快慢、敲了几下玻璃、接满以后又转了几次
 let chances, limit = 0;                              // 接到过哪几颗；最多几颗，0 是不限
 const COLORS = ['white', 'coral', 'blue', 'yellow', 'pink', 'green', 'brown'], PAIR = [{ tilt: -9 }, { tilt: 8 }];      // 雪地上那两颗，各歪一点
-const tucked = PAIR.map(() => ({ o: 0, up: 0, squash: 0 }));
+const tucked = PAIR.map(() => ({ o: 0, up: 0, dx: 0, spin: 0, squash: 0 }));
 const egg = {}, card = {}, burst = {};
 const loaded = new Map();
 
@@ -60,7 +60,7 @@ const html = () => `
   </div>
   <picture><source media="(orientation:landscape) and (max-height:479px)" srcset="${I.snowWide}"><img class="snow near" src="${I.snowNear}" alt=""></picture>
   <img class="snow cast" src="${I.cast}" alt="">
-  <div class="tuck">${PAIR.map(() => `<button class="kept" type="button" hidden><img class="gr" src="${I.ground}" alt=""><span><i class="w"></i><i class="g"></i></span></button>`).join('')}</div>
+  <div class="tuck">${PAIR.map(() => `<button class="kept" type="button" hidden><img class="gr" src="${I.ground}" alt=""><span><i class="w"></i><i class="g"></i></span><img class="nest" src="${I.nest}" alt=""></button>`).join('')}</div>
   <p class="quip"><span class="off"></span><span class="off"></span></p>
   <div class="veil"></div>
   <div class="show" aria-hidden="true">
@@ -121,7 +121,7 @@ function layout() {
 /** 第 i 颗在雪地上的中心：挨着站在机器左边。小屏上扭蛋不能跟着机器一起变小，就往左让、往上提一点 */
 function keptAt(i) {
   const { x, w } = m.rig, more = m.tuck - w * 0.178, right = x + w * 0.268 - more * 1.4;
-  return { x: i ? right : Math.max(right - Math.max(w * 0.163, m.tuck * 0.93), m.tuck * 0.56 + 4), y: m.ground + (more ? 0 : 6) - m.tuck / 2 };
+  return { x: i ? right : Math.max(right - Math.max(w * 0.158, m.tuck * 0.9), m.tuck * 0.56 + 4), y: m.ground + (more ? -3 : 2) + (i ? m.tuck * 0.09 : 0) - m.tuck / 2 };      // 第二颗靠前一点，稍微压住第一颗
 }
 const full = () => !!limit && chances.kept.length >= limit;
 
@@ -149,7 +149,9 @@ function paint() {
       for (const [el, a] of [[t, card.top], [b, card.bot]]) { const bk = a > 90; el.children[1].style.opacity = +bk; el.children[0].style.opacity = +!bk; el.children[2].style.opacity = 0.34 * Math.sin(clamp(a, 0, 180) * Math.PI / 180); }
     }
   }
-  root.querySelectorAll('.kept').forEach((k, i) => { const t = tucked[i]; k.style.opacity = t.o; k.children[1].style.transform = `translateY(${(-t.up).toFixed(1)}px) rotate(${(PAIR[i].tilt * (1 - Math.min(1, t.up / 60))).toFixed(1)}deg) scale(${(1 + t.squash * 0.8).toFixed(3)},${(1 - t.squash).toFixed(3)})`; k.children[0].style.transform = `scale(${(1 - Math.min(0.5, t.up / 300)).toFixed(3)})`; });
+  root.querySelectorAll('.kept').forEach((k, i) => { const t = tucked[i]; k.style.opacity = t.o; const air = clamp(t.up / (m.tuck * 3)), [gr, ball, nest] = k.children;      // 离地越高，影子越小越淡
+    ball.style.transform = `translate(${t.dx.toFixed(1)}px,${(-t.up).toFixed(1)}px) scale(${(1 + t.squash * 0.8).toFixed(3)},${(1 - t.squash).toFixed(3)})`; ball.children[0].style.transform = `rotate(${(PAIR[i].tilt + t.spin).toFixed(1)}deg)`;
+    gr.style.transform = `translateX(${(t.dx * 0.5).toFixed(1)}px) scale(${(1 - 0.6 * air).toFixed(3)})`; gr.style.opacity = 1 - air; nest.style.opacity = 1 - clamp(t.up / m.tuck); });
   $('.knob').style.transform = state === 'idle' && !drag ? '' : `rotate(${knob.toFixed(2)}deg)`;
 }
 
@@ -159,20 +161,20 @@ function resetShow() {
   Object.assign(card, { x: m.cx || 0, y: m.cy || 0, s: 1, r: 0, o: 0, top: 180, bot: 180, flat: 0, shade: 0, calm: 0, crease: 0.8, zoom: 0 }); look(false);
   Object.assign(burst, { y: m.cy || 0, r: 0, s: 0.2, o: 0 });
   scene(1, 0); $('.quip').style.opacity = 1; $('.tip').classList.remove('on'); $('.open').hidden = true; for (const k of ['.flap', '.machine', '.ginger']) $(k).style.transform = '';
-  $('.result').classList.remove('on', 'live', 'ready'); $('.result').inert = true; $('.keep').hidden = true; $('.fx').classList.remove('under'); $('.head').style.opacity = 1; $('.head').style.transform = '';
+  $('.result').classList.remove('on', 'live', 'ready', 'swap'); $('.result').inert = true; $('.keep').hidden = true; $('.fx').classList.remove('under'); $('.head').style.opacity = 1; $('.head').style.transform = '';
 }
 
 /** 雪地上摆好看过的扭蛋。but 是正拿在手里的那一颗，先不摆 */
 function tuck(but = '') {
   const list = limit ? chances.kept : []; root.classList.toggle('tucked', !!list.length);
   root.querySelectorAll('.kept').forEach((k, i) => {
-    const e = list[i], on = !!e && e.id !== but; Object.assign(tucked[i], { o: +on, up: 0, squash: 0 }); k.hidden = !on; if (!e) return;
+    const e = list[i], on = !!e && e.id !== but; Object.assign(tucked[i], { o: +on, up: 0, dx: 0, spin: 0, squash: 0 }); k.hidden = !on; if (!e) return;
     k.setAttribute('aria-label', T.kept(C.signs.find(s => s.id === e.id).name)); for (const f of k.querySelectorAll('i')) f.style.backgroundImage = `url(${I.capsule(e.color)})`;
   });
 }
 /** 标题和旋钮跟着「还能不能接」变 */
 function heading() {
-  const f = full(); $('.head .title').textContent = f ? T.titleFull : T.title; $('.head .sub').innerHTML = seg(f ? T.subFull : T.sub);
+  const f = full(); $('.head .title').textContent = f ? T.titleFull : T.title; $('.head .sub').innerHTML = seg(f ? T.subFull : limit !== 2 ? T.sub : chances.kept.length ? T.subOne : T.subStart);
   $('.grip').setAttribute('aria-label', f ? T.knobFull : T.knob); $('.rig').classList.toggle('full', f);
 }
 const quips = () => full() ? C.quipsFull : limit && chances.kept.length ? C.quipsOne : C.quips;
@@ -180,9 +182,9 @@ const quips = () => full() ? C.quipsFull : limit && chances.kept.length ? C.quip
 /** 结果页的字先填好再量尺寸，签就不会压到字。nth 是第几颗，从 0 数 */
 function words(nth) {
   const from = ctx.card.from, last = !!limit && nth === limit - 1, kept = chances.kept, n = kept.length + !kept.some(e => e.id === sign.id), done = !!limit && n >= limit;
-  $('.result').classList.toggle('rare', !!sign.rare); $('.head2').textContent = sign.rare ? T.openedRare : last && limit > 1 ? T.openedLast : from ? T.openedFrom(from) : T.opened;
+  $('.result').classList.toggle('rare', !!sign.rare || last); $('.head2').textContent = sign.rare ? (last && limit > 1 ? T.openedLastRare : T.openedRare) : last && limit > 1 ? T.openedLast : from ? T.openedFrom(from) : T.opened;
   const other = done && limit > 1; $('.again').textContent = other ? T.other(nth ? 0 : 1) : limit && n === limit - 1 ? T.againLast : T.again; $('.again').hidden = done && !other;
-  $('.look-hint').hidden = done || m.big === 1; $('.home').hidden = !done;
+  $('.look-hint').hidden = m.big === 1; $('.look-hint').textContent = done ? T.lookShort : T.look; $('.home').hidden = !done; $('.restart').textContent = done ? T.restartFull : T.restart;
   const l = $('.line'); l.style.minHeight = ''; l.innerHTML = seg(sign.quip); saveBtn();
   layout(); l.style.minHeight = l.offsetHeight + 'px';
 }
@@ -222,8 +224,13 @@ function draw() {
   const had = limit ? chances.kept.map(e => e.id) : sign ? [sign.id] : [];
   let next = C.force && !(limit && had.includes(C.force)) && C.signs.find(s => s.id === C.force);
   if (!next) { bag = bag.filter(s => !had.includes(s.id)); if (!bag.length) bag = C.signs.filter(s => !had.includes(s.id)); next = bag.splice(Math.random() * bag.length | 0, 1)[0]; }
-  if (limit) chances.add(next.id, next.capsule || 'coral');
+  if (limit) chances.add(next.id, next.capsule || pick(COLORS.slice(1)));
   return next;
+}
+/** 从罐里挑一颗：上次没看到签的还用原来的颜色；两颗不同色，摆在雪地上才分得清 */
+function pickBall() {
+  const taken = limit && chances.kept[0]?.color, want = (limit && chances.waiting?.color) || sign.capsule; wear(jar.release(want === taken ? '' : want, taken));
+  if (limit) chances.paint(sign.id, color);
 }
 function show(s) { sign = s; root.querySelectorAll('.strip .f,.whole').forEach(i => { i.src = I.sign(s.id); }); }
 function wear(c) { color = c; for (const l of 'bftwg') $(`.c${l}`).style.backgroundImage = `url(${I.capsule(c)})`; }
@@ -273,13 +280,13 @@ function turn(dir) {
   if (ctx.reduced) return calm(me);
 
   const from = knob, to = (Math.floor(Math.abs(from) / 360) + 1) * 360 * dir, dur = 0.95 * Math.abs(to - from) / 360 + 0.12; let notch = Math.trunc(from / 30);
-  if (first || !nth) say(T.turning);                                        // 接第二颗时，留着「第一颗先替你放在雪地上」
+  say(T.turning);
   tl.go(0, dur, p => { knob = mix(from, to, p); jar.stir(p < 1 ? Math.min(1, 0.35 + Math.sin(p * Math.PI)) : 0, dir); const n = Math.trunc(knob / 30); if (n !== notch) { notch = n; S.click(0.9); } }, p => p < 0.5 ? 2 * p * p * 0.9 + 0.1 * p : 1 - (1 - p) ** 2 * 2);
   tl.go(0, dur, (_, p) => { $('.machine').style.transform = `rotate(${(Math.sin(p * 44) * 0.55 * Math.sin(p * Math.PI)).toFixed(3)}deg)`; });
 
   // 选中的球沉到底，在机器里咕噜咕噜滚下来
   const t1 = dur - 0.18;
-  tl.at(t1, () => { wear(jar.release(sign.capsule)); if (limit) chances.paint(sign.id, color); say(T.dropping); img(I.capsule(color)); });
+  tl.at(t1, () => { pickBall(); say(T.dropping); img(I.capsule(color)); });
   const t2 = t1 + 0.56;
   tl.at(t2, () => { S.rumble(); });
   tl.go(t2, 0.5, (_, p) => { const a = Math.sin(p * Math.PI); $('.machine').style.transform = p < 1 ? `translate(${(Math.sin(p * 47) * 1.6 * a).toFixed(2)}px,${(-Math.abs(Math.sin(p * 31)) * 2.4 * a).toFixed(2)}px)` : ''; $('.ginger').style.transform = p < 1 ? `translateY(${(-Math.abs(Math.sin(p * TAU)) * 7).toFixed(2)}px)` : ''; });
@@ -291,7 +298,7 @@ function turn(dir) {
   tl.at(t3 + 0.05, () => { egg.o = 1; });
   tl.go(t3, 0.16, p => { $('.flap').style.transform = `rotateX(${(p * 112).toFixed(1)}deg)`; }, out3);
   tl.go(t3, 0.4, (_, p) => { const k = 0.5 + 0.52 * out3(clamp(p * 1.6)) + Math.sin(p * 24) * 0.05 * p; egg.s = m.s0 * k; egg.sx = 1 - 0.1 * p; egg.sy = 1 + 0.08 * p; egg.r = -14 + Math.sin(p * 21) * 9; egg.y = m.holeY + m.s0 * m.egg * 0.05 * p; });
-  const stuck = nth % 2 === 1, wait = stuck ? 1.05 : 0;                // 第二颗会卡一下，姜饼人跑来撞一下
+  const stuck = nth % 2 === 1, wait = stuck ? 0.78 : 0;                // 第二颗会卡一下，姜饼人跑来撞一下
   if (stuck) {
     const jam = t3 + 0.4, hit = jam + 0.62;
     tl.at(jam, () => say(T.stuck));
@@ -349,21 +356,22 @@ function spent(dir) {
   if (t1) tl.go(0, t1, p => { turnTo(mix(from, to, p)); jar.stir(0.5 * Math.sin(p * Math.PI), dir); }, out3);
   tl.at(t1, () => { jar.stir(0); S.thud(0.6); refuse(); });
   tl.go(t1 + 0.06, 0.5, p => turnTo(to * (1 - p)), back);
-  tl.go(t1 + 0.1, 0.8, (_, p) => { $('.ginger').style.transform = p < 1 ? `rotate(${(Math.sin(p * TAU * 2.5) * 9 * (1 - p)).toFixed(2)}deg)` : ''; });
-  tl.at(t1 + 0.92, () => { idle(); if (usedKeys) $('.grip').focus({ preventScroll: true }); });
+  tl.go(t1 + 0.3, 1, (_, p) => { $('.ginger').style.transform = p < 1 ? `rotate(${(Math.sin(p * TAU * 2.5) * 14 * (1 - p)).toFixed(2)}deg)` : ''; });
+  tl.at(t1 + 1.32, () => { idle(); if (usedKeys) $('.grip').focus({ preventScroll: true }); });
 }
-/** 接满以后的俏皮话，按顺序说；雪地上那两颗跟着跳一下，提醒还能点开 */
+/** 接满以后的俏皮话，按顺序说，每句停够时间；雪地上那两颗跟着跳一下，提醒还能点开 */
 function refuse() {
-  const text = C.spent[refused++ % C.spent.length]; say(text); $('.sr').textContent = text; nod = 0;
+  if (clock - refusedAt < C.spentEvery) return; refusedAt = clock;
+  const text = C.spent[refused++ % C.spent.length]; say(text); $('.sr').textContent = text; nod = NOD - 0.12;
 }
 /** 点雪地上的扭蛋：跳起来，再打开一次 */
 function revisit(i) {
   const e = chances.kept[i]; if (state !== 'idle' || !e) return;
-  state = 'turn'; const me = ++run; tl = timeline(); turnedAt = clock; pace = 1.25; posterBlob = null; confetti.clear(); resetShow(); root.scrollTop = 0; rounds++;
-  show(C.signs.find(s => s.id === e.id)); wear(e.color); words(i); $('.rig').classList.remove('idle', 'hey'); lock(true); tuck(sign.id); knob = 0;
+  state = 'turn'; const me = ++run; tl = timeline(); turnedAt = clock; pace = 1.4; posterBlob = null; confetti.clear(); resetShow(); root.scrollTop = 0; rounds++; const up = tucked.map(c => c.up);
+  show(C.signs.find(s => s.id === e.id)); wear(e.color); words(i); $('.rig').classList.remove('idle', 'hey'); lock(true); tuck(sign.id); tucked.forEach((c, j) => { c.up = up[j]; }); knob = 0;
   if (ctx.reduced) return calm(me, true);
-  const s = m.tuck / 0.89 / m.egg; S.pop(0.5); Object.assign(egg, { o: 1, x: keptAt(i).x, y: keptAt(i).y, s, r: PAIR[i].tilt, shadow: 1 });
-  leap(0, () => keptAt(i).x, () => keptAt(i).y, s, () => { if (me !== run) return; state = 'egg'; open(); });
+  const s = m.tuck / 0.89 / m.egg; S.pop(0.5); Object.assign(egg, { o: 1, x: keptAt(i).x, y: keptAt(i).y - up[i], s, r: PAIR[i].tilt, shadow: 1 });
+  leap(0, () => keptAt(i).x, () => keptAt(i).y - up[i], s, () => { if (me !== run) return; state = 'egg'; open(); });
 }
 
 /** 扭蛋停在眼前，轻轻晃，等人点开 */
@@ -382,7 +390,7 @@ async function open() {
   if (state !== 'egg') return;
   state = 'opening'; const me = run; $('.open').hidden = true; $('.tip').classList.remove('on');
   const src = I.sign(sign.id), wait = Promise.all([img(src), img(I.back), ...[...root.querySelectorAll('.strip .f,.whole')].map(i => i.decode().catch(() => {}))]);
-  tl = timeline(); pace = rounds > 1 || chances.kept.some(e => e.id === sign.id) ? 1.15 : 1; const t0 = 0.24;
+  tl = timeline(); pace = limit && chances.kept.some(e => e.id === sign.id) ? 1.5 : rounds > 1 ? 1.15 : 1; const t0 = 0.24;
   tl.go(0, t0, (_, p) => { const q = Math.sin(p * Math.PI * 0.5); egg.sy = 1 - 0.11 * q; egg.sx = 1 + 0.08 * q; egg.x = m.cx + Math.sin(p * 40) * 3 * p; egg.r = Math.sin(p * 34) * 2 * p; egg.leak = mix(0.4, 1, p); });
   tl.hold(t0, () => wait);                                                 // 图片还没下载完就停在这里等，不然后面的动画会一下子全放完
   await wait; if (me !== run || state !== 'opening') return;
@@ -425,7 +433,7 @@ const ready2 = () => { if (state !== 'result') return; $('.result').classList.ad
 
 /** 用户要求减少动态：直接淡入淡出 */
 async function calm(me, seen) {
-  if (!seen) { wear(jar.release(sign.capsule)); if (limit) chances.paint(sign.id, color); jar.finish(); jar.settle(300); }
+  if (!seen) { pickBall(); jar.finish(); jar.settle(300); }
   await Promise.all([img(I.capsule(color)), img(I.sign(sign.id)), $('.whole').decode().catch(() => {})]); if (me !== run) return;
   ctx.sound.chime(1319, 0.08); state = 'opening'; tl = timeline(); pace = 1;
   Object.assign(egg, { x: m.cx, y: m.cy, s: 1, r: 0 }); Object.assign(card, { x: m.cx, y: m.cy, s: 1, r: 0, top: 0, bot: 0, flat: 1, shade: 1, crease: 0.5 }); burst.s = 1;
@@ -439,7 +447,7 @@ function again() { if (state !== 'result') return; full() && limit > 1 ? other()
 /** 签飞回去，变回扭蛋落在雪地上，回到机器前；turnNow 表示接着就转下一颗 */
 function home(turnNow) {
   if (state !== 'result') return;
-  state = 'back'; run++; pace = 1; look(false); hush(); $('.result').classList.remove('on', 'live', 'ready'); $('.result').inert = true; $('.show').setAttribute('aria-hidden', 'true'); tl = timeline();
+  state = 'back'; run++; pace = 1; look(false); hush(); $('.result').classList.remove('on', 'live', 'ready'); $('.result').inert = true; $('.show').setAttribute('aria-hidden', 'true'); tl = timeline(); flatten();
   const y = card.y, k = ctx.reduced ? 0 : 1, calm0 = card.calm, b0 = burst.o, i = limit ? chances.kept.slice(0, PAIR.length).findIndex(e => e.id === sign.id) : -1; ctx.sound.noise({ dur: 0.3, vol: 0.09, freq: 1200, to: 3800, q: 0.5, attack: 0.08 });
   heading(); tuck(sign.id);
   // 签先往下沉一点，再整张飞出画面；等它走了，机器才亮起来
@@ -451,32 +459,35 @@ function home(turnNow) {
     const c = tucked[i]; tl.at(0.4, () => { root.querySelectorAll('.kept')[i].hidden = false; });
     if (!k) tl.go(0.4, 0.3, p => { c.o = p; });
     else {
-      tl.go(0.4, 0.42, p => { c.o = 1; c.up = (keptAt(i).y + m.tuck) * (1 - p); }, in2);
-      tl.at(0.82, () => { S.thud(0.8); confetti.snow(keptAt(i).x, m.ground + 6, 0.8); });
+      tl.go(0.4, 0.42, (e, p) => { c.o = 1; c.up = (keptAt(i).y + m.tuck) * (1 - e); c.dx = (m.cx - keptAt(i).x) * 0.7 * (1 - p); c.spin = 230 * (1 - p); }, in2);      // 从签飞走的地方划一道弧线落下来，边落边转
+      tl.at(0.82, () => { S.thud(0.8); confetti.snow(keptAt(i).x, m.ground + 4, 0.8); });
       tl.go(0.82, 0.3, (_, p) => { c.squash = Math.sin(p * TAU * 1.25) * 0.16 * (1 - p); });
     }
-    tl.at(0.82, () => say(turnNow ? T.tucked : quips()[quipIndex = 0])); t = turnNow ? 1.3 : 1.14;
+    tl.at(0.82, () => { quipIndex = 0; say(full() ? quips()[0] : T.tucked); }); t = turnNow ? 2.2 : 1.14; nod = NOD - 1.6;
   }
   tl.at(0.3, () => { $('.quip').style.opacity = 1; });
-  tl.at(t, () => { resetShow(); idle(turnNow); if (turnNow) { tl = timeline(); tl.at(0.05, () => turn(1)); } else if (usedKeys) $('.kept:not([hidden])')?.focus({ preventScroll: true }); });
+  tl.at(t, () => { resetShow(); idle(turnNow); if (turnNow) { tl = timeline(); tl.at(0.05, () => turn(1)); } else if (usedKeys) $(full() ? '.kept:not([hidden])' : '.grip')?.focus({ preventScroll: true }); });
 }
+
+/** 签还没翻平就按了键盘：直接当作已经翻平 */
+const flatten = () => { Object.assign(card, { top: 0, bot: 0, flat: 1, shade: 1, crease: 0.5, s: 1, r: 0 }); };
 
 /** 两张签来回换着看：这张往一边滑走，另一张从另一边滑进来 */
 function other() {
   const i = chances.kept.findIndex(e => e.id !== sign.id), e = chances.kept[i]; if (!e) return;
   state = 'back'; const me = ++run, k = ctx.reduced ? 0 : 1, side = i ? 1 : -1, off = () => (box.w / 2 + m.cardW * 0.7) * side; pace = 1; look(false); posterBlob = null;
-  $('.result').classList.remove('on', 'live', 'ready'); $('.result').inert = true; tl = timeline(); S.paper(true);
+  $('.result').classList.remove('live', 'ready'); $('.result').classList.add('swap'); $('.result').inert = true; tl = timeline(); S.paper(true); flatten();      // 按钮留在原地，只换字
   tl.go(0, 0.3, p => { card.x = m.cx - k * off() * p; card.r = k * -7 * side * p; card.o = k ? 1 : 1 - p; }, in2);
   tl.at(0.3, () => { if (me !== run) return; show(C.signs.find(s => s.id === e.id)); wear(e.color); words(i); card.o = 0; });
   tl.hold(0.31, () => Promise.all([img(I.sign(e.id)), $('.whole').decode().catch(() => {})]));
   tl.at(0.32, () => { S.paper(false); if (sign.rare) S.rare(); });
   tl.go(0.32, 0.5, p => { card.o = k ? 1 : p; card.x = m.cx + k * off() * (1 - p); card.r = k * 7 * side * (1 - p); }, k ? back : p => p);
-  tl.at(0.66, result); tl.at(1.1, live); tl.at(1.9, ready2);
+  tl.at(0.62, () => { $('.result').classList.remove('swap'); result(); }); tl.at(1.1, live); tl.at(1.9, ready2);
 }
 
 /** 机器和雪地上的扭蛋能不能点 */
 function lock(on) { $('.rig').inert = $('.tuck').inert = on; }
-function idle(quiet) { state = 'idle'; tl = null; knob = 0; drag = null; pace = 1; nod = 0; lock(!!quiet); $('.rig').classList.toggle('idle', !quiet); }
+function idle(quiet) { state = 'idle'; tl = null; knob = 0; drag = null; pace = 1; lock(!!quiet); $('.rig').classList.toggle('idle', !quiet); }
 
 // ---------- 保存 ----------
 const poster = () => posterBlob ||= makePoster(C, sign, ctx.card);
@@ -499,11 +510,13 @@ async function save() {
 function frame(ts) {
   raf = requestAnimationFrame(frame); const dt = clamp(last ? (ts - last) / 1000 : 0.016, 0, 0.05); last = ts; clock += dt; float += dt;
   tl?.step(dt * pace); if (ctx.reduced) float = 0; else { if (burst.o) burst.r += dt * 2.4; jar.step(dt, pace); }
+  if (/idle|spent/.test(state) && !ctx.reduced && full()) {                 // 雪地上那两颗隔一会儿轮流跳一下
+    nod += dt; tucked.forEach((c, i) => { const p = ((nod - i * 0.16) % NOD) / 0.46; c.up = nod > NOD && p > 0 && p < 1 ? Math.sin(p * Math.PI) * m.tuck * 0.2 : 0; c.squash = nod > NOD && p > 1 && p < 1.5 ? Math.sin((p - 1) * TAU) * 0.09 : 0; });
+  } else if (state === 'turn') for (const c of tucked) { c.up *= Math.exp(-dt * 16); c.squash *= Math.exp(-dt * 16); }      // 正跳着就点了别的，落回去
   card.zoom = ctx.reduced ? +zoomed : card.zoom + (zoomed - card.zoom) * (1 - Math.exp(-dt * 11));
   confetti.step(dt); jar.draw(); paint();
   if (state === 'idle' && !tl) {
     if (clock > quipAt) { const q = quips(); quipIndex = (quipIndex + 1) % q.length; say(q[quipIndex]); }
-    if (!ctx.reduced && full()) { nod += dt; tucked.forEach((c, i) => { const p = (nod - 0.25 - i * 0.16) % 3.6 / 0.46; c.up = p > 0 && p < 1 ? Math.sin(p * Math.PI) * m.tuck * 0.2 : 0; c.squash = p > 1 && p < 1.5 ? Math.sin((p - 1) * TAU) * 0.09 : 0; }); }      // 雪地上那两颗隔一会儿轮流跳一下
   }
 }
 
@@ -522,10 +535,10 @@ export default {
     ro = new ResizeObserver(layout); ro.observe(root); layout();
   },
   enter() {
-    run++; tl = null; jar.reset(); confetti.clear(); layout(); resetShow(); heading(); tuck(); idle(); posterBlob = null; last = 0; float = 0; quipIndex = 0; rounds = 0; knocked = 0; root.scrollTop = 0; say(limit && chances.waiting ? T.turnAgain : quips()[0]); $('.sr').textContent = '';
+    run++; tl = null; jar.reset(); confetti.clear(); layout(); resetShow(); heading(); tuck(); idle(); posterBlob = null; last = 0; float = 0; quipIndex = 0; rounds = 0; knocked = 0; nod = NOD - 1; refusedAt = -9; root.scrollTop = 0; say(limit && chances.waiting ? T.turnAgain : quips()[0]); $('.sr').textContent = '';
     if (ctx.reduced) jar.settle(); cancelAnimationFrame(raf); raf = requestAnimationFrame(frame); this.preload();
   },
   leave() { state = 'left'; run++; cancelAnimationFrame(raf); raf = 0; tl = null; drag = null; jar.stir(0); },
   /** 上一页停留时先把签和扭蛋下载好 */
-  async preload() { for (const u of [I.back, I.burst, ...COLORS.map(I.capsule), ...C.signs.map(s => I.sign(s.id))]) await img(u); },
+  async preload() { for (const u of [I.back, I.burst, I.nest, ...COLORS.map(I.capsule), ...C.signs.map(s => I.sign(s.id))]) await img(u); },
 };
