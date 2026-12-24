@@ -14,7 +14,7 @@ export const CONFIG = {
   version: '43',                               // Change this whenever a file in public/squishy/ changes. Browsers keep those files for a day, and a new value makes phones that opened the card before fetch them right away
   files: ['model.bin', 'albedo.jpg', 'normal.jpg', 'rough.jpg', 'film1.jpg', 'film2.jpg', 'shade.jpg'],
 
-  pad: { up: 46, down: 64, side: 20 },         // How many pixels the 3D canvas extends on each side, so the star clip and the lace are not cut off while the bag is dragged around
+  pad: { up: 56, down: 88, side: 20 },         // How many pixels the 3D canvas extends on each side, so the star clip and the lace are not cut off while the bag is dragged around
   settle: 750,                                 // Start 3D only after the page turn has finished (milliseconds), so the turn stays smooth
   seal: 1000,                                  // How long the bag is being sealed when the toy was already built in the background (milliseconds)
   timeout: 45000,                              // Offer a retry if it is not ready after this long
@@ -22,8 +22,9 @@ export const CONFIG = {
   idle: 4800,                                  // How long after the last touch the mitten demonstrates again
   lineGap: 2600,                               // Shortest time between two lines
   swayGap: 700,                                // The decorations sway when something breaks. Shortest time between two sways
-  receiptAfter: 1700,                          // The receipt prints no earlier than this after finishing
-  restFor: 900,                                // And only after the hands have rested this long, so it does not interrupt someone still kneading
+  receiptAfter: 500,                           // The receipt prints no earlier than this after finishing
+  restFor: 200,                                // And only after the hands have rested this long, so it does not interrupt someone still kneading
+  receiptBy: 1200,                             // But at the latest this long after finishing, even while still held
   nudgeAfter: 4,                               // Someone who only taps and never holds is pointed to the round sticker after this many taps
   late: .6,                                    // From this share on, the hint suggests kneading the corners
 
