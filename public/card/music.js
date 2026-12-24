@@ -22,7 +22,7 @@ export function startMusic(volume) {
   const level = () => bus && bus.gain.setTargetAtTime(sound.ducked ? 0 : volume, bus.context.currentTime, 0.5);
   sound.onChange(level);
   setInterval(() => {
-    if (!sound.on || sound.ducked) return;
+    if (!sound.on || sound.ducked || document.hidden) return;   // 切到后台时不出声
     const c = sound.ac; if (!c) return;
     if (!bus) { bus = c.createGain(); bus.gain.value = 0; bus.connect(sound.out); level(); }
     if (at < c.currentTime) at = c.currentTime + 0.1;     // 刚开始，或静音后回来：从这一小节接着放
