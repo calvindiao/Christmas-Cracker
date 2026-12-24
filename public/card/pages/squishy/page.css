@@ -1,1 +1,81 @@
-/* .p-squishy */
+/* 第三页：捏捏乐。纸、手套、印章、纸屑的图由 tools/squishy_art.py 画 */
+.p-squishy{display:flex;flex-direction:column;align-items:center}
+.p-squishy header,.p-squishy .toy,.p-squishy .slip{align-self:stretch}
+.p-squishy .title{font-size:clamp(30px,9.6cqw,42px)}
+.p-squishy .title i{font-style:normal;margin:0 -.1em 0 -.26em}   /* 标题字体的逗号两边太空，让它贴着前一个字 */
+.p-squishy .sub{margin-top:.25em}
+.p-squishy p{margin:0}
+.p-squishy header{position:relative;z-index:1;pointer-events:none}
+
+/* 玩具：四周留空。3D 画布比构图大一圈（config.pad），袋子被拖着跑也切不到，往下还能躲到纸条后面 */
+.p-squishy .toy{position:relative;flex:1;min-height:0;margin:clamp(8px,1.6cqh,16px) 0 clamp(10px,2cqh,20px)}
+.p-squishy .halo{position:absolute;inset:-4% -12% -8%;background:radial-gradient(closest-side,#f3d9a040,#8fb4ee2e 48%,#0c1f4900);pointer-events:none}
+.p-squishy .bag{position:absolute;inset:0;transform-origin:50% 4%;cursor:pointer}
+.p-squishy .bag img,.p-squishy .bag iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:transparent;color-scheme:only light}
+.p-squishy .bag iframe{top:calc(var(--up)*-1);left:calc(var(--side)*-1);width:calc(100% + var(--side)*2);height:calc(100% + var(--up) + var(--down))}
+.p-squishy .bag img{object-fit:contain}
+.p-squishy .bag iframe{opacity:0}
+.p-squishy .bag.live iframe{opacity:1;transition:opacity .28s}.p-squishy .bag.live img{opacity:0;transition:opacity .25s .12s}
+.p-squishy .tag{position:absolute;left:0;top:0;pointer-events:none}
+.p-squishy .tag p{position:absolute;left:0;top:0;white-space:nowrap;font-size:15px;line-height:1.3;transform:rotate(-5deg);text-shadow:0 1px 3px #0c1f49,0 0 9px #0c1f49}
+.p-squishy .tag.right p{left:auto;right:12px;text-align:right}
+.p-squishy .tag b{display:block;font:400 19px/1.25 var(--title);color:var(--butter)}
+
+/* 留白处的蜡笔小装饰，捏碎时跟着晃 */
+.p-squishy .lights{position:absolute;left:-14px;top:calc(var(--bar) - 34px);width:min(310px,78cqw);height:auto;transform-origin:20% 0;pointer-events:none}
+.p-squishy .flake{position:absolute;width:clamp(30px,10cqw,42px);height:auto;pointer-events:none;opacity:.9}
+.p-squishy .flake.a{left:-6px;top:58%}
+.p-squishy .flake.b{right:-8px;top:40%;width:clamp(26px,8.4cqw,36px)}
+.p-squishy .cane{position:absolute;right:-2px;top:-40px;width:46px;height:auto;transform-origin:50% 100%;pointer-events:none;rotate:14deg}
+
+/* 小手套 */
+.p-squishy .air{position:absolute;inset:0;pointer-events:none}
+.p-squishy .mitt{position:absolute;left:0;top:0;width:0;height:0;opacity:0}
+.p-squishy .mitt img{position:absolute;width:var(--m,112px);left:calc(var(--m,112px)*-.30);top:calc(var(--m,112px)*-.06);max-width:none;transform-origin:30% 6%}
+.p-squishy .mitt i{position:absolute;left:-30px;top:-30px;width:60px;height:60px;border:3px solid var(--cream);border-radius:50% 46% 53% 48%/48% 52% 47% 51%;opacity:0}
+
+/* 圆贴纸：用力一捏 / 换只新的 */
+.p-squishy .whole{position:absolute;z-index:1;right:-8px;top:2px;width:62px;height:62px;padding:0 0 2px;border:0;border-radius:50% 47% 52% 48%/48% 51% 47% 52%;background:var(--paper);color:var(--red-deep);font:700 16px/1.15 var(--text);cursor:pointer;touch-action:none;transform:rotate(6deg);transition:transform .14s var(--ease);box-shadow:inset 0 0 0 2px #4a2c2226,inset 0 -4px 0 #b99a6d59,0 5px 14px #0c1f4959}
+.p-squishy .whole span{display:block}
+.p-squishy .whole:active,.p-squishy .whole.on{transform:rotate(6deg) scale(.9)}
+.p-squishy .whole.hot{background:var(--red);color:var(--cream);box-shadow:inset 0 0 0 2px #fff6e640,inset 0 -4px 0 #6d1a1666,0 5px 14px #0c1f4959}
+.p-squishy .whole[disabled]{background:#d3cabb;color:#8b6a60;cursor:default}
+
+/* 会说话的纸条，下沿那道红线是进度：像缝袋子的线一样一针针缝过去 */
+.p-squishy .slip{position:relative;z-index:2;margin:0 -8px;padding:clamp(24px,3.3cqh,30px) 24px clamp(10px,1.5cqh,14px);color:var(--ink);text-align:center}
+.p-squishy .paper{position:absolute;inset:-3px 0 -6px;width:100%;height:calc(100% + 9px)}
+.p-squishy .words{position:relative;min-height:47px}
+.p-squishy .say{font:700 clamp(16px,4.5cqw,19px)/1.4 var(--text);text-wrap:balance}
+.p-squishy .tip{font-size:15px;line-height:1.45;color:#7a4a3a}
+.p-squishy .seam{position:relative;display:flex;align-items:center;gap:8px;margin-top:3px}
+.p-squishy .seam div{position:relative;flex:1;height:10px;overflow:hidden}
+.p-squishy .seam svg{position:absolute;left:0;top:0;width:100%;height:10px;fill:none;stroke:#4a2c2233;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.p-squishy .seam .run{position:absolute;inset:0;overflow:hidden;transform:translateX(-100%);transition:transform .45s var(--ease)}
+.p-squishy .seam .run svg{stroke:var(--red);stroke-width:2.2;transform:translateX(100%);transition:transform .45s var(--ease)}
+.p-squishy .loading .run svg{stroke:#c08a2c}
+.p-squishy .loading .seam span{visibility:hidden}
+.p-squishy .snap .run,.p-squishy .snap .run svg{transition:none!important}
+.p-squishy .seam span{min-width:42px;font:700 15px/1 var(--text);font-variant-numeric:tabular-nums;color:var(--red-deep);text-align:right}
+
+/* 去下一页：随时能点。还没捏透时压低存在感 */
+.p-squishy .next{position:relative;z-index:2;margin-top:clamp(12px,1.9cqh,18px);white-space:nowrap;transition:background-color .2s}
+.p-squishy .next.quiet{padding:8px 22px 10px;background:#0c1f4973;color:var(--cream);font:400 17px/1.3 var(--text);box-shadow:inset 0 0 0 1.5px #fff6e666}
+
+/* 小票：从纸条后面一截一截打出来 */
+.p-squishy .printer{position:absolute;inset:-60px -20px -60px;overflow:hidden;pointer-events:none}
+.p-squishy .receipt{position:absolute;right:max(16px,7cqw);bottom:14px;width:min(214px,56cqw);padding:18px 20px 44px;border:0;background:url(../../../squishy/card/receipt.webp) center/100% 100%;color:var(--ink);font:400 15px/1.4 var(--text);text-align:left;cursor:pointer;visibility:hidden}
+.p-squishy .receipt.on{visibility:visible;pointer-events:auto}
+.p-squishy .receipt h2{margin:0 0 3px;font:400 21px/1.3 var(--title);text-align:center}
+.p-squishy .receipt dl{display:grid;grid-template-columns:auto 1fr;margin:0;padding:5px 0;border-top:2px dashed #4a2c2240}
+.p-squishy .receipt dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+.p-squishy .receipt small{display:block;font-size:15px;text-align:center;color:#7a4a3a}
+.p-squishy .stamp{position:absolute;left:27%;top:62px;width:78px;opacity:0;transform:rotate(-14deg)}
+.p-squishy .bit{position:absolute;left:0;top:0;opacity:0}
+.p-squishy .bit i{display:block;width:26px;height:26px;margin:-13px;background:url(../../../squishy/card/bits.webp) 0 0/calc(8*26px) 26px}
+
+/* 矮屏（带地址栏的手机）：副标题让给玩具 */
+@container (max-height:780px){.p-squishy header{margin-top:-14px}.p-squishy .sub{display:none}}
+@container (max-height:700px){.p-squishy header{margin-top:-24px}.p-squishy .title{font-size:clamp(28px,8.8cqw,38px)}.p-squishy .slip{padding-top:22px}}
+@container (max-width:374px){.p-squishy .whole{width:54px;height:54px;font-size:15px}.p-squishy .cane{width:38px;top:-32px}}
+@container (max-width:374px) and (max-height:700px){.p-squishy header{padding-right:46px}.p-squishy .whole{top:52px}}   /* 标题给右上角的声音按钮让开 */
+@media(prefers-reduced-motion:reduce){.p-squishy *{transition-duration:.01s!important}}
