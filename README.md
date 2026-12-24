@@ -58,3 +58,7 @@ python3 -m http.server 8000 -d public
 - [技术文档](docs/技术文档.md)：代码结构，改文字和颜色
 - [做新款说明](docs/做新款说明.md)：做第四款捏捏乐时看
 - [手感与外观要求](docs/手感与外观要求.md)：改手感之前先看
+
+## 圣诞互动贺卡
+
+`public/index.html` 是四页的互动贺卡，代码在 `public/card/`，素材在 `public/assets/`。约定见 [贺卡开发约定](docs/贺卡开发约定.md)，改文案后跑 `python3 tools/fonts.py`。
