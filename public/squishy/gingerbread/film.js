@@ -98,8 +98,8 @@ export function createFilm({ gl, toy, sim, M, tF1, tF2, U, mobile, NOISE }) {
   // ---- 软泥的颜色：app.js 那边让一个连续的混合值跟着泥流走（tDye.b，顺着流抹开），这里只抹掉像素格
   const mixB = rt(378, 528); U.tMix = { value: mixB.texture };
   // 大理石纹：混合值只往一个方向变（奶白→黄），不走来回，所以没有描边；边界一侧清楚、一侧化开，朝哪侧由位置定。细丝来自跟着泥走的原位置坐标，拉得太细就淡掉。搅到两分钟以上整体才往中间靠
-  const mixM2 = pass({ tDye: U.tDye, tPig: U.tPig, uAge: U.uAge }, `varying vec2 u; uniform sampler2D tDye,tPig; uniform float uAge; vec4 M(vec2 p,float l){ return textureLod(tDye,p,l); }
-    float h31(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);} float n3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h31(i),h31(i+vec3(1,0,0)),f.x),mix(h31(i+vec3(0,1,0)),h31(i+vec3(1,1,0)),f.x),f.y),mix(mix(h31(i+vec3(0,0,1)),h31(i+vec3(1,0,1)),f.x),mix(h31(i+vec3(0,1,1)),h31(i+vec3(1,1,1)),f.x),f.y),f.z);}
+  const mixM2 = pass({ tN3: U.tN3, tDye: U.tDye, tPig: U.tPig, uAge: U.uAge }, `varying vec2 u; uniform sampler2D tDye,tPig; uniform float uAge; vec4 M(vec2 p,float l){ return textureLod(tDye,p,l); }
+    ${NOISE}
     void main(){ const vec2 S=vec2(6.3,8.8),R=vec2(378.,528.); vec2 x=vec2(-3.2,-4.4)+u*S,h=vec2(.03)/S,m=vec2(0.); float w=0.; for(int i=-1;i<2;i++) for(int j=-1;j<2;j++){ float k=exp(-float(i*i+j*j)*.5); m+=k*M(u+vec2(float(i),float(j))/R,0.).ba; w+=k; } m/=w;
     vec2 g2=vec2(M(u+vec2(h.x,0.),2.).b-M(u-vec2(h.x,0.),2.).b,M(u+vec2(0.,h.y),2.).b-M(u-vec2(0.,h.y),2.).b); float an=6.2832*n3(vec3(x*.45,9.)),so=smoothstep(-.5,.7,dot(g2,vec2(cos(an),sin(an)))/max(length(g2),.02));
     float mb=.2*(M(u,3.5).b+M(u+vec2(.07,0.)/S,3.).b+M(u-vec2(.07,0.)/S,3.).b+M(u+vec2(0.,.07)/S,3.).b+M(u-vec2(0.,.07)/S,3.).b);

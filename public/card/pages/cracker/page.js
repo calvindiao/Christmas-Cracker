@@ -149,6 +149,7 @@ function flight(side, from, o, u) {
 
 function crack(side) {
   if (state === 'popped') return;
+  ctx.opened?.();
   state = 'popped'; held = false; target = 0; pts.clear(); clearTimeout(nudgeT); clearTimeout(sayT);
   root.classList.add('popped'); el.hint.disabled = true;
   if (!playPop() && ctx.sound.on) latePop = performance.now() + G.lateSoundMs;
