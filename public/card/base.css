@@ -29,7 +29,7 @@ body{display:grid;place-items:center;color:var(--cream);font:400 17px/1.6 var(--
 #bg i{background:center/cover no-repeat;opacity:0;transition:opacity 1s ease}
 #bg i.on{opacity:1}
 #bg .bg1{background-image:radial-gradient(ellipse at 50% 48%,#0000 50%,#3a170a33 100%),linear-gradient(#0f2f6b8c,#0f2f6b33 26%,#0000 40%),url(../assets/bg-page1.jpg)}
-#bg .bg2{background-image:linear-gradient(#0c1f498c,#0c1f4940 30%,#0c1f4940 60%,#0c1f4973),url(../assets/bg-page2.jpg)}
+#bg .bg2{background-image:radial-gradient(ellipse 46% 17% at 50% 20%,#0c1f49b3 40%,#0c1f4900),radial-gradient(ellipse 44% 11% at 50% 87%,#0c1f49a6 35%,#0c1f4900),linear-gradient(#0c1f4926,#0c1f4900 30%),url(../assets/bg-page2.jpg)}
 #snow{pointer-events:none}
 .page{padding:var(--top) 20px var(--bottom);opacity:0;visibility:hidden;transform:translateY(18px);transition:opacity .55s ease,transform .7s var(--ease),visibility 0s .7s}
 .page.on{opacity:1;visibility:visible;transform:none;transition-delay:0s}

@@ -14,7 +14,7 @@ const ctx = {
   card: CARD, sound, reduced, stage,
   next: () => go(cur + 1),
   prev: () => go(cur - 1),
-  goTo: go,
+  goTo: i => go(i),
   restart: () => go(0),
   /** 静默预加载图片，失败也不报错 */
   preload: urls => Promise.all(urls.map(u => new Promise(ok => { const i = new Image(); i.onload = i.onerror = ok; i.src = u; }))),
@@ -33,15 +33,18 @@ function load(i) {
   })().catch(e => { p.ready = null; p.el?.remove(); throw e; });
 }
 
-async function go(i) {
+async function go(i, fromHistory = false) {
   i = clamp(i); if (i === cur) return;
-  if (busy) { queued = i; return; }
+  if (busy) { queued = [i, fromHistory]; return; }
   busy = true; clearTimeout(lockT); host.style.pointerEvents = 'none';   // 连点不会落到刚翻出来的下一页上
   try {
     await load(i);
+    if (queued?.[1]) return;   // 加载途中用户按了后退：以浏览器历史为准，这次翻页作废
     const a = pages[cur], b = pages[i];
     if (a) { a.el.classList.remove('on'); a.el.classList.add('gone'); a.el.inert = true; a.mod.leave?.(); }
     b.el.classList.remove('gone'); void b.el.offsetWidth; b.el.classList.add('on'); b.el.inert = false;
+    // 翻页记进浏览器历史，手机上的返回手势会回到上一页，不会离开贺卡。网址不变，转发出去的链接总是从头开始
+    if (!fromHistory) try { history[cur < 0 ? 'replaceState' : 'pushState']({ card: i }, ''); } catch {}
     cur = i; seen = Math.max(seen, i); stage.dataset.page = b.name;
     $('#bg .bg1').classList.toggle('on', CARD.backgrounds[i] === 1);
     $('#bg .bg2').classList.toggle('on', CARD.backgrounds[i] === 2);
@@ -54,7 +57,7 @@ async function go(i) {
     console.error(e); toast('这一页没有加载出来，请检查网络后再试一次');
   } finally {
     lockT = setTimeout(() => { host.style.pointerEvents = ''; }, 500);
-    busy = false; if (queued !== null) { const q = queued; queued = null; go(q); }
+    busy = false; if (queued !== null) { const q = queued; queued = null; go(...q); }
   }
 }
 
@@ -91,6 +94,8 @@ async function save(blob, filename) {
 // 舞台永远不滚动：浏览器在获得焦点时会试着把画外的元素滚进来，整页就会歪掉
 stage.addEventListener('scroll', () => stage.scrollTo(0, 0));
 
+addEventListener('popstate', e => { if (Number.isInteger(e.state?.card)) go(e.state.card, true); });
+
 const btn = $('#sound');
 const showSound = on => { btn.setAttribute('aria-pressed', on); btn.setAttribute('aria-label', on ? '声音已开，点一下静音' : '已静音，点一下打开声音'); };
 btn.onclick = () => { sound.toggle(); if (sound.on) sound.chime(); };
@@ -99,5 +104,5 @@ sound.onChange(showSound); showSound(sound.on);
 if (!reduced && CARD.snow) startSnow($('#snow'), CARD.snow);
 // 开发时可以用 #3 直接打开第 3 页
 const start = clamp((parseInt(location.hash.slice(1), 10) || 1) - 1);
-window.__card = { go, ctx, pages, get current() { return cur; } };
+window.__card = { go: i => go(i), ctx, pages, get current() { return cur; } };
 go(start);
