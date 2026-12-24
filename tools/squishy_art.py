@@ -1,4 +1,4 @@
-"""画贺卡第三页的小素材：毛线手套、对话纸条、小票、印章、纸屑、三只的小头像。
+"""画贺卡第三页的小素材：毛线手套、对话纸条、小票、印章、纸屑。
 在仓库根目录跑：python3 tools/squishy_art.py   需要 pip install numpy scipy pillow，字体先跑一次 tools/fonts.py 下载。"""
 import pathlib
 import numpy as np
@@ -110,6 +110,8 @@ def mitten():
     fuzz = blur(fuzz, .8) * .55 * (1 - a)
     rgb, a = over(rgb, a, np.where((cuff < .06)[..., None], CREAM, np.array([.80, .28, .24])), fuzz)
     rgb = rgb * (1 + .055 * grain(H, W, 10))[..., None]
+    rim = np.clip((10 - edt(a < .5)) / 3, 0, 1) * .85                                           # 一圈奶油色的水粉边，放在红袜子上也看得清
+    rgb, a = over(rgb, a, np.ones((H, W, 3)) * CREAM * .97, rim)
     sh_ = blur(np.roll(a, (34, 22), (0, 1)), 20) * .42                                   # 影子画进图里
     rgb, a = over(rgb, a, np.full((H, W, 3), [.03, .06, .18]), sh_)
     # 往左歪一点，像右手伸过来
@@ -148,7 +150,7 @@ def slip():
     d = np.hypot(np.maximum(qx, 0), np.maximum(qy, 0)) + np.minimum(np.maximum(qx, qy), 0) - r + wob
     top = m + 24                                                                         # 上面的小尖角，指着玩具说话
     tail = np.maximum(np.abs(x - W / 2 + (top - y) * .25) - (y - 14) * .72, y - top - 40)
-    sheet(np.minimum(d, tail + wob * .25) < 0, paper(H, W, 30), 'slip.webp', (1080, 225))
+    sheet(np.minimum(d, tail + wob * .25) < 0, paper(H, W, 30, (.945, .892, .795)), 'slip.webp', (1080, 225))
 
 
 def receipt():
@@ -157,7 +159,7 @@ def receipt():
     tooth = np.abs(((x - m) / 24) % 1 - .5) * 2 * 13
     wob = cloud(H, W, 200, 40) * 3
     mask = (x > m + wob) & (x < W - m + wob) & (y > m + tooth) & (y < H - m - 8 - tooth)
-    col = paper(H, W, 44, (.985, .962, .915))
+    col = paper(H, W, 44, (1.0, .985, .945))
     fold = np.exp(-((y - H * .5 - wob * 2) / 5) ** 2)
     col = col * (1 - .05 * fold + .02 * np.exp(-((y - H * .5 + 9) / 9) ** 2))[..., None]
     sheet(mask, col, 'receipt.webp', (645, 930), 12)
@@ -183,16 +185,14 @@ def stamp():
 # ------------------------------------------------------------ 纸屑（一张长条，8 格）
 def bits():
     S, n = 160, 8
-    pal = [[194, 58, 48], [243, 217, 160], [47, 93, 70], [236, 150, 174], [255, 246, 230], [227, 176, 75], [143, 196, 225], [194, 58, 48]]
+    pal = [[194, 58, 48], [96, 150, 206], [47, 93, 70], [236, 150, 174], [255, 246, 230], [64, 124, 92], [143, 196, 225], [194, 58, 48]]
     rgb, al = np.zeros((S, S * n, 3)), np.zeros((S, S * n))
     y, x = np.mgrid[0:S, 0:S]
     X, Y = (x - S / 2) / (S / 2), (y - S / 2) / (S / 2)
     for i in range(n):
         th, rr = np.arctan2(Y, X), np.hypot(X, Y)
         w = cloud(S, S, 24, 60 + i) * .05
-        if i in (1, 5):      # 手绘四角星
-            m = np.abs(X) ** .56 + np.abs(Y) ** .56 < .92 + w
-        elif i == 4:         # 雪花
+        if i == 4:         # 雪花
             k = np.abs(((th / (np.pi / 3)) + .5) % 1 - .5) * np.pi / 3
             m = ((rr * np.sin(k) < .075 + w * .4) & (rr < .86)) | ((np.abs(rr * np.cos(k) - .52 - rr * np.sin(k) * .9) < .07) & (rr * np.sin(k) < .25))
         elif i == 7:         # 小爱心
@@ -212,12 +212,6 @@ def bits():
     save('bits.webp', rgb, al, (56 * n, 56))
 
 
-def heads():
-    for toy, (cx, cy, s) in {'gingerbread': (505, 505, 440), 'sock': (430, 640, 500), 'snowman': (430, 590, 440)}.items():
-        im = Image.open(ROOT / f'images/toys/{toy}.webp').convert('RGBA').crop((cx - s // 2, cy - s // 2, cx + s // 2, cy + s // 2))
-        im.resize((150, 150), Image.LANCZOS).save(OUT / f'head-{toy}.webp', quality=86, method=6)
-
-
 if __name__ == '__main__':
     OUT.mkdir(exist_ok=True)
-    mitten(); slip(); receipt(); stamp(); bits(); heads()
+    mitten(); slip(); receipt(); stamp(); bits()
