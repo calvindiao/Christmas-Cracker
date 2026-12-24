@@ -282,8 +282,8 @@ export default {
           <div class="reveal" aria-live="polite">
             <div class="crest"><i class="sprig l">${img(A.sprig)}</i><i class="sprig r">${img(A.sprig)}</i>${img(A.holly, 'sprig berries')}${img(A.star, 'twinkle a')}${img(A.star, 'twinkle b')}<span class="crown">${img(A.crown)}</span></div>
             <p class="line">${T.popped}</p>
-            <button class="btn" type="button">${T.button}<svg class="go" viewBox="0 0 28 16" aria-hidden="true"><path d="M2 8.6c7-.9 14-1 22.5-.5M18.5 2.5c1.8 2.3 3.8 4.2 6.5 5.6-2.7 1.3-4.8 3-6.7 5.5"/></svg></button>
             <div class="gift">${img(A.ginger, 'ginger')}<button class="slip" type="button"><span class="head"></span><span class="q"></span><span class="a"></span><span class="more"></span></button></div>
+            <button class="btn" type="button">${T.button}<svg class="go" viewBox="0 0 28 16" aria-hidden="true"><path d="M2 8.6c7-.9 14-1 22.5-.5M18.5 2.5c1.8 2.3 3.8 4.2 6.5 5.6-2.7 1.3-4.8 3-6.7 5.5"/></svg></button>
           </div>
         </div>
         <canvas class="confetti" aria-hidden="true"></canvas>

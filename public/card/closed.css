@@ -8,13 +8,12 @@
 .closed .l,.closed .r{width:86%;top:50%;filter:drop-shadow(0 8px 10px #0c1f4980)}
 .closed .l{left:-9%;transform:translateY(-46%) rotate(-13deg)}
 .closed .r{right:-9%;transform:translateY(-46%) rotate(13deg)}
-.closed .paper{width:100%;max-width:360px;padding:20px 24px 22px;background:url(../assets/cracker-label.webp) center/100% 100% no-repeat;color:var(--ink);text-align:center;text-wrap:balance;filter:drop-shadow(0 5px 8px #0c1f4959)}
+.closed .paper{width:100%;max-width:360px;padding:24px 26px;background:url(../assets/cracker-label.webp) center/100% 100% no-repeat;color:var(--ink);text-align:center;text-wrap:balance;filter:drop-shadow(0 5px 8px #0c1f4959)}
 .closed .paper p{margin:0}.closed .paper span{display:inline-block}.closed .wish{margin-top:.35em!important;font-weight:700;color:var(--red-deep)}
 .closed .joke{display:block;max-width:330px;padding:16px 26px 18px;border:0;background:url(../assets/cracker-slip.webp) center/100% 100% no-repeat;color:var(--ink);font:inherit;text-align:center;text-wrap:balance;cursor:pointer;transform:rotate(-1.5deg)}
 .closed .joke>*{display:block}.closed .joke small{font-size:15px;color:#7d4632}
 .closed .joke .a{margin-top:.15em;font-weight:700;color:var(--red-deep)}
-.closed .again{padding:8px 16px 9px;border-radius:18px;background:#0c1f49a6;font-size:15px;line-height:1.5;text-align:center;text-wrap:balance}
-.closed .again span{display:inline-block}
-@container (max-height:670px){.page.closed{padding-top:calc(var(--bar) + 44px);gap:7px}.closed .burst{height:16cqh;margin:0 -20px}.closed .paper{padding:14px 22px 16px;line-height:1.45}.closed .joke{padding:10px 24px 12px;line-height:1.45}}
+.closed .paper .again{margin-top:.8em;padding-top:.7em;border-top:2px dashed #c23a3059;font-size:15px;line-height:1.5;color:#6d4a3c}
+@container (max-height:670px){.page.closed{padding-top:calc(var(--bar) + 44px);gap:7px}.closed .burst{height:16cqh;margin:0 -20px}.closed .paper{padding:20px 22px 18px;line-height:1.45}.closed .joke{padding:10px 24px 12px;line-height:1.45}}
 @media(prefers-reduced-motion:no-preference){.closed.on .l{animation:cl-l .7s .25s var(--spring) backwards}.closed.on .r{animation:cl-r .7s .25s var(--spring) backwards}.closed.on .rays{animation:cl-s .8s .2s var(--ease) backwards}
   @keyframes cl-l{from{transform:translate(9%,-46%)}}@keyframes cl-r{from{transform:translate(-9%,-46%)}}@keyframes cl-s{from{opacity:0;transform:translate(-50%,-50%) scale(.3)}}}

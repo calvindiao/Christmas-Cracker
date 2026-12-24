@@ -9,7 +9,7 @@ export const TEXT = {
   from: (from, to) => [to ? `这是${pad(from)}写给${pad(to)}的，` : `这是${pad(from)}写给一个人的，`, '惊喜已经送到了。'],
   wish: from => ['也想要一只？', `去问问${from ? pad(from) : '寄卡的人'}吧。`],
   joke: '不让你白来，送一则冷笑话',
-  again: from => ['你就是收卡的人？', '换过手机或网络的话，', `请${from ? pad(from) : '寄卡的人'}再发一条新的就好。`],
+  again: from => ['你就是收卡的人？', `换过手机的话，`, `请${from ? pad(from) : '寄卡的人'}再发一条新的就好。`],
 };
 /** 英文名和汉字之间留一个空格 */
 function pad(name) { return (/^[!-~\u00c0-\u024f]/.test(name) ? ' ' : '') + name + gap(name); }
@@ -20,8 +20,7 @@ export function showClosed(host, { from, to }) {
   el.innerHTML = `
     <h1 class="title"></h1><p class="sub"></p>
     <div class="burst" aria-hidden="true"><img class="rays" src="${A.rays}" alt=""><img class="l" src="${A.left}" alt=""><img class="r" src="${A.right}" alt=""></div>
-    <div class="paper"><p class="who"></p><p class="wish"></p></div>
-    <p class="again"></p>
+    <div class="paper"><p class="who"></p><p class="wish"></p><p class="again"></p></div>
     <button class="joke" type="button"><small></small><span class="q"></span><span class="a"></span></button>`;
   const set = (s, t) => { el.querySelector(s).textContent = t; };
   const lines = (s, parts) => el.querySelector(s).append(...parts.map(t => Object.assign(document.createElement('span'), { textContent: t })));   // 只在两句之间换行
