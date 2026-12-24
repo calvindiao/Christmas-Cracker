@@ -13,7 +13,7 @@ const names = () => ({ from: clean(from.value), to: clean(to.value), note: clean
 const link = n => new URL('c/' + encode(n), root).href;
 // 专属号提前要好一个备着：复制和分享必须在点按的当下完成，等不了网络
 const RULE = { one: '一位朋友一条链接，转给别人就打不开', all: '群里谁都能打开，也能被转发出去' };
-const WECHAT = '发微信的话，用这张图更稳\n朋友长按图片就能打开';
+const WECHAT = '微信里发图片更稳，图上带二维码\n朋友长按图片就能打开';
 /** 发出去以后告诉寄卡的人下一步 */
 function sent(n) { const el = $('.tip'); el.classList.add('sent'); el.textContent = n.id ? `这条${n.to ? `是给${/^[!-~]/.test(n.to) ? ' ' : ''}${n.to}${gap(n.to)}的` : '只给一位朋友'}\n发下一位，改好名字再点一次` : '链接好了，发到群里吧'; }
 const one = () => form.mode.value === 'one';

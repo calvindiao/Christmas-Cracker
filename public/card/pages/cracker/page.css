@@ -96,13 +96,13 @@
 .p-cracker .slip>span{display:block}
 .p-cracker .slip .q{display:flex;flex-wrap:wrap;justify-content:center;align-content:center;min-height:min(2.9em,6.6cqh)}  /* 一行两行的笑话占一样高，换一则时上面不跳 */
 .p-cracker .slip .q span{display:inline-block}
-.p-cracker .slip .more{margin-top:min(10px,1.1cqh);font-size:15px;line-height:1.4;color:#7d4632;opacity:0}
+.p-cracker .slip .more{margin-top:min(14px,1.5cqh);font-size:14px;line-height:1.4;color:#7d4632;opacity:0}
 .p-cracker .slip.again .more{opacity:1;transition:opacity .3s ease}
 .p-cracker .reveal>.gift{transform:translateY(26px) rotate(3deg)}
 .p-cracker.revealed .reveal>.gift{transform:rotate(-1.3deg);transition-delay:.85s;transition-duration:.45s,.8s}
 .p-cracker .slip .head{font-size:15px;line-height:1.4;white-space:nowrap;color:#7d4632}
 .p-cracker .slip .q{margin-top:.25em;font-size:clamp(15px,4.3cqw,17px);line-height:1.45}
-.p-cracker .slip .a{opacity:0;transform:translateY(6px);transition:none;font-weight:700;font-size:clamp(15px,4.3cqw,17px);line-height:1.45;color:var(--red-deep)}
+.p-cracker .slip .a{opacity:0;transform:translateY(6px);transition:none;margin-top:.1em;font-weight:700;font-size:clamp(16px,4.9cqw,20px);line-height:1.4;color:var(--red-deep)}
 
 .p-cracker.punch .slip .a{opacity:1;transform:none;transition:opacity .35s ease,transform .5s var(--spring)}
 

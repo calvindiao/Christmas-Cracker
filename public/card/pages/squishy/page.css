@@ -18,7 +18,7 @@
 .p-squishy .bag.live iframe{opacity:1;transition:opacity .28s}.p-squishy .bag.live img{opacity:0;transition:opacity .25s .12s}
 .p-squishy .tag{position:absolute;left:0;top:0;pointer-events:none}
 .p-squishy .tag p{position:absolute;left:0;top:0;white-space:nowrap;font-size:16px;line-height:1.3;transform:rotate(-5deg);text-shadow:0 1px 3px #0c1f49,0 0 9px #0c1f49,0 0 14px #0c1f49}
-.p-squishy .tag.right p{left:auto;right:12px;text-align:right}
+.p-squishy .tag.right p{left:auto;right:0;text-align:right}.p-squishy .tag.tag.right b{font-size:18px}
 .p-squishy .tag p{transition:opacity .4s ease}.p-squishy.billed .tag p{opacity:0}   /* 小票出来时小字让开 */
 .p-squishy .tag b{display:block;font:400 21px/1.25 var(--title);color:var(--cream)}
 
