@@ -1,0 +1,60 @@
+# Christmas Cracker
+
+圣诞互动小礼物的素材和网页：三款可以捏碎的捏捏乐，加上签文、邮票、扭蛋机、拉炮和背景图。
+
+## 目录
+
+```
+public/              可以放上网站的东西
+  squishy/           三款捏捏乐的成品网页，打开就能玩
+  images/            图片素材
+    fortunes/        签文 8 张
+    toys/            捏捏乐参考图 3 张
+    stamps/          邮票 3 张
+    props/           扭蛋机、英式拉炮
+    backgrounds/     竖版背景 2 张
+squishy-source/      捏捏乐的制作源文件（Blender 模型、脚本、引擎、测试），不用放上网站
+docs/                说明文档
+```
+
+## 在自己电脑上看
+
+直接双击 `index.html` 打不开捏捏乐，要在仓库根目录运行：
+
+```sh
+python3 -m http.server 8000 -d public
+```
+
+然后打开 http://localhost:8000/squishy/
+
+## 图片对照表
+
+文件名用英文，方便在网页里引用。除两张背景外都是透明底。
+
+| 原名 | 现在的位置（`public/images/` 下） | 尺寸 |
+|---|---|---|
+| 上上签 | `fortunes/best-luck.webp` | 864×1152 |
+| 健康签 | `fortunes/health.webp` | 864×1152 |
+| 彩蛋签 | `fortunes/easter-egg.webp` | 864×1152 |
+| 破局签 | `fortunes/breakthrough.webp` | 864×1152 |
+| 自在签 | `fortunes/freedom.webp` | 864×1152 |
+| 财气签 | `fortunes/wealth.webp` | 864×1152 |
+| 远行签 | `fortunes/travel.webp` | 864×1152 |
+| 锦鲤签 | `fortunes/koi.webp` | 864×1152 |
+| 姜饼人捏捏乐 | `toys/gingerbread.webp` | 864×1152 |
+| 袜子捏捏乐 | `toys/sock.webp` | 864×1152 |
+| 雪人捏捏乐 | `toys/snowman.webp` | 864×1152 |
+| 邮票1（圣诞老人） | `stamps/santa.webp` | 864×1152 |
+| 邮票2（姜饼人） | `stamps/gingerbread.webp` | 864×1152 |
+| 邮票3（雪人） | `stamps/snowman.webp` | 864×1152 |
+| 扭蛋机 | `props/gumball-machine.webp` | 1024×1024 |
+| 英式拉炮 | `props/christmas-cracker.webp` | 1152×864 |
+| 背景1（雪景） | `backgrounds/snowy-forest.webp` | 756×1344 |
+| 背景2（星空） | `backgrounds/starry-sky.webp` | 756×1344 |
+
+## 文档
+
+- [使用教程](docs/使用教程.md)：怎么放进网站、怎么玩、出问题怎么办
+- [技术文档](docs/技术文档.md)：代码结构，改文字和颜色
+- [做新款说明](docs/做新款说明.md)：做第四款捏捏乐时看
+- [手感与外观要求](docs/手感与外观要求.md)：改手感之前先看
