@@ -3,13 +3,15 @@
 @font-face{font-family:"Card Text";src:url(./fonts/text.woff2) format("woff2");font-weight:400;font-display:swap}
 @font-face{font-family:"Card Text";src:url(./fonts/text-bold.woff2) format("woff2");font-weight:700;font-display:swap}
 @font-face{font-family:"Card Latin";src:url(./fonts/latin.woff2) format("woff2");font-display:swap}
+/* 标题字体的“一”太细长，像破折号，单独换成正文粗体的 */
+@font-face{font-family:"Card One";src:url(./fonts/text-bold.woff2) format("woff2");unicode-range:U+4E00;font-display:swap}
 :root{
   color-scheme:only light;
   --night:#16356f; --night-deep:#0c1f49;            /* 夜空蓝：底色 */
   --cream:#fff6e6; --paper:#f6eedf; --ink:#4a2c22;   /* 奶油字 / 纸 / 纸上的深棕字 */
   --red:#c23a30; --red-deep:#8f2620;                 /* 暖红：主按钮、强调 */
   --pine:#2f5d46; --butter:#f3d9a0; --gold:#e3b04b; --berry:#ec96ae;
-  --title:"Card Latin","Card Title","Songti SC","Noto Serif SC",serif;
+  --title:"Card One","Card Latin","Card Title","Songti SC","Noto Serif SC",serif;
   --text:"Card Text","Kaiti SC","KaiTi","PingFang SC",serif;
   --bar:calc(env(safe-area-inset-top,0px) + clamp(16px,5.8cqh,50px));  /* 让开手机顶部的时间栏 */
   --top:calc(var(--bar) + 58px);                          /* 再留出音效按钮，内容从这里开始 */
@@ -52,4 +54,6 @@ body{display:grid;place-items:center;color:var(--cream);font:400 17px/1.6 var(--
 #dots button::before{content:"";display:block;width:9px;height:9px;margin:auto;border-radius:50%;background:var(--cream);opacity:.75;box-shadow:0 0 0 1.5px #16356fb3,0 1px 4px #0c1f4980;transition:transform .3s,opacity .3s,background .3s}
 #dots button[aria-current]::before{transform:scale(1.35);opacity:1;background:var(--butter)}
 #dots button:disabled{cursor:default}#dots button:disabled::before{opacity:.5}
+#turn{display:none;position:fixed;z-index:50;inset:0;margin:0;place-items:center;background:var(--night-deep);font-size:20px;text-align:center}
+@media(orientation:landscape) and (max-height:479px){#turn{display:grid}}
 @media(prefers-reduced-motion:reduce){.page,#bg i{transition-duration:.01s;transform:none}#snow{display:none}}
