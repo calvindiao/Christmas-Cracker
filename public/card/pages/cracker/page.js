@@ -11,6 +11,7 @@ const seam = TEAR.map(([x, y]) => `${x},${(y * .3682).toFixed(2)}`).join(' ');
 const SPARK = '<svg class="spark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.3 1.2c.7 5.6 2.7 9 9.8 10.5-6.7 1.2-9 4.3-9.9 11.2-1.2-6.6-3.3-9.9-10.3-10.9C8.6 10.7 11 7.3 12.3 1.2Z"/></svg>';
 const CHEV = '<svg viewBox="0 0 30 40" aria-hidden="true">' + [['c1', 'M12.5 8.5C9 13 6.5 16.5 4.6 20.3c2.5 3.8 5 7.2 8.3 11'], ['c2', 'M24.5 5.5c-4.2 5-7.2 9.8-9.3 14.7 2.8 5 5.9 9.3 9.7 14']].map(([c, d]) => `<g class="${c}"><path class="o" d="${d}"/><path d="${d}"/></g>`).join('') + '</svg>';
 
+let byKey = false, left = false;
 const rand = (a, b) => a + Math.random() * (b - a);
 let root, ctx, el, confetti, state = 'off';     // off → idle → charging → popped
 let timers = [], anims = [], stopTimer = 0, lastJoke = -1;
@@ -34,18 +35,21 @@ function lateSound() {                            // 手指抬起后，补上刚
 function buzz(p) { if (navigator.userActivation?.hasBeenActive) try { navigator.vibrate?.(p); } catch { /* 不支持就算了 */ } }
 
 /* ---------- 绷紧：一根弹簧 ---------- */
-let x = 0, v = 0, target = 0, held = false, dir = 0, tilt = 0, raf = 0, last = 0, creakAt = 0, charge0 = 0;
+let x = 0, v = 0, target = 0, held = false, dir = 0, tilt = 0, raf = 0, last = 0, creakAt = 0, charge0 = 0, chargeX = 0, downAt = 0;
 function wake() { if (!raf) { last = performance.now(); raf = requestAnimationFrame(tick); } }
 function tick(t) {
   const dt = Math.min(.032, Math.max(0, (t - last) / 1000)); last = t;
   if (state === 'charging') {
     const k = Math.min(1, (t - charge0) / G.chargeMs);
-    x = 1 - (1 - k) ** 2.4; v = 0;
+    x = chargeX + (1 - chargeX) * (1 - (1 - k) ** 2.4); v = 0;
     if (k >= 1) crack(0);
-  } else if (held) { x += (target - x) * (1 - Math.exp(-38 * dt)); v = 0; } else {
+  } else if (held) {
+    // 按住不动也会慢慢绷起来，发一点光
+    if (pts.size && !moved) target = Math.min(.62, Math.max(0, (t - downAt - 140) / 1100));
+    x += (target - x) * (1 - Math.exp(-38 * dt)); v = 0;
+  } else {
     // 松手：弹回去，过冲一点再停
-    const K = state === 'popped' ? 1500 : 860, C = state === 'popped' ? 60 : 15;
-    for (let i = 0; i < 4; i++) { v += (-K * (x - target) - C * v) * dt / 4; x += v * dt / 4; }
+    for (let i = 0; i < 4; i++) { v += (-860 * (x - target) - 15 * v) * dt / 4; x += v * dt / 4; }
   }
   if (state !== 'popped' && x - creakAt > .13) { creakAt = x; const c = audio(); if (c) creak(c, ctx.sound.out, x); }
   if (x < creakAt) creakAt = x;
@@ -54,9 +58,10 @@ function tick(t) {
   if (!raf) { x = target; v = 0; if (!x) el.pull.style.transform = ''; }
 }
 function draw() {
-  const p = Math.max(0, x), j = ctx.reduced || state === 'popped' ? 0 : p * p, u = el.pull.clientWidth / 320;
-  el.pull.style.transform = `translate3d(${((dir * 9 * p + rand(-1.7, 1.7) * j) * u).toFixed(2)}px,${(rand(-1.3, 1.3) * j * u).toFixed(2)}px,0) rotate(${(tilt * p + rand(-.45, .45) * j).toFixed(3)}deg) scale(${(1 + .14 * x).toFixed(4)},${(1 - .06 * x).toFixed(4)})`;
-  el.seam.style.opacity = state === 'popped' ? 0 : Math.min(1, p ** 1.6 * 1.05).toFixed(3);
+  if (state === 'popped') return;
+  const p = Math.max(0, x), j = ctx.reduced ? 0 : p * p, u = el.pull.clientWidth / 320;
+  el.pull.style.transform = `translate3d(${((dir * 9 * p + rand(-2.4, 2.4) * j) * u).toFixed(2)}px,${(rand(-1.7, 1.7) * j * u).toFixed(2)}px,0) rotate(${(tilt * p + rand(-.45, .45) * j).toFixed(3)}deg) scale(${(1 + .14 * x).toFixed(4)},${(1 - .06 * x).toFixed(4)})`;
+  el.seam.style.opacity = Math.min(1, p ** 1.6 * 1.05).toFixed(3);
   el.arrows.style.opacity = Math.max(0, 1 - p * 1.7).toFixed(3);
 }
 
@@ -65,11 +70,12 @@ const pts = new Map(); let base = 0, carry = 0, pull = 0, moved = false;
 const span = () => { const q = [...pts.values()]; return q.length > 1 ? Math.abs(q[0].x - q[1].x) : q[0].x; };
 function down(e) {
   if (state !== 'idle' || e.button > 0 || pts.size > 1) return;
+  byKey = false;
   if (e.pointerType === 'mouse') audio();
   try { el.zone.setPointerCapture(e.pointerId); } catch { /* 指针已经离开 */ }
   if (!pts.size) { moved = false; pull = 0; carry = 0; dir = 0; tilt = 0; } else carry = Math.abs(pull);
   pts.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY });
-  base = span(); held = true; clearTimeout(nudgeT); wake();
+  base = span(); held = true; downAt = performance.now(); clearTimeout(nudgeT); wake();
 }
 function move(e) {
   const p = pts.get(e.pointerId); if (!p || state !== 'idle') return;
@@ -88,7 +94,8 @@ function up(e) {
   held = false; target = 0;
   if (e.type === 'pointerup' && !moved) return charge();
   later(() => { if (!pts.size) moved = false; }, 60);     // 只挡掉拖拽后紧跟着的那次点击，之后键盘和读屏照常能用
-  if (Math.abs(pull) > G.threshold * .3) almost();
+  if (Math.abs(pull) > G.threshold * .3) say(T.almost);
+  else if (e.type === 'pointerup') { say(T.sideways); point(); }
   wake(); nudge(4200);
 }
 
@@ -97,13 +104,20 @@ function charge() {
   if (state !== 'idle') return;
   clearTimeout(nudgeT); state = 'charging'; held = false; dir = 0; tilt = 0; creakAt = 0;
   if (ctx.reduced) return crack(0);
-  charge0 = performance.now(); wake();
+  chargeX = Math.max(0, x); charge0 = performance.now(); wake();
 }
 
-let almostT = 0;
-function almost() {
-  clearTimeout(almostT); el.hintText.textContent = T.almost; el.hint.classList.add('nag');
-  almostT = later(() => { el.hintText.textContent = T.hint; el.hint.classList.remove('nag'); }, 1700);
+/** 提示区短暂换一句话 */
+let sayT = 0;
+function say(s) {
+  clearTimeout(sayT); el.hintText.textContent = s; el.hint.classList.add('nag');
+  sayT = later(() => { el.hintText.textContent = T.hint; el.hint.classList.remove('nag'); }, 1700);
+}
+
+/** 点到别处：两边的箭头跳一下，告诉人往哪儿拉 */
+function point() {
+  if (state !== 'idle' || ctx.reduced) return;
+  for (const [n, s] of [[el.arrL, -1], [el.arrR, 1]]) play(n, [0, 9, -2, 6, 0].map(d => ({ transform: `translate3d(${s * d}px,0,0)` })), { duration: 620, easing: 'ease-out', fill: 'none' });
 }
 
 /** 没人动的时候，拉炮自己轻轻绷一下，提示可以往两边拉 */
@@ -119,50 +133,61 @@ function nudge(ms) {
 }
 
 /* ---------- 啪 ---------- */
-/** 半截纸筒的飞行轨迹：先弹开、往上一窜，再翻着落下去 */
-function flight(side, boost, u) {
-  const f = [], n = 34, total = .92; let px = 0, py = 0, vx = side * 275 * boost, vy = -250, w = side * 225 * boost, r = 0;
+/** 半截纸筒的飞行轨迹。from 是裂开前一刻的姿势，从那里接着往外冲，然后翻着落下去 */
+function flight(side, from, o, u) {
+  const f = [], n = 40, total = .72; let px = 0, py = 0, vx = side * 690 * o.push, vy = -o.up, w = side * o.spin, r = 0;
   for (let i = 0; i <= n; i++) {
-    const t = i / n * total, sx = 1 - .17 * Math.exp(-15 * t) * Math.cos(44 * t), wob = 5 * Math.exp(-2.4 * t) * Math.sin(17 * t) * side;
-    const fade = Math.min(1, Math.max(0, (t - .42) / .46));
-    f.push({ offset: i / n, opacity: +(1 - fade * fade * (3 - 2 * fade)).toFixed(3), transform: `translate3d(${(px * u).toFixed(1)}px,${(py * u).toFixed(1)}px,0) rotate(${(r + wob).toFixed(2)}deg) scale(${sx.toFixed(4)},${(1 + (1 - sx) * .45).toFixed(4)})` });
-    for (let s = 0; s < 4; s++) { const dt = total / n / 4; vx *= Math.exp(-1.25 * dt); vy = (vy + 2350 * dt) * Math.exp(-.6 * dt); w *= Math.exp(-1.3 * dt); px += vx * dt; py += vy * dt; r += w * dt; }
+    const t = i / n * total, settle = Math.exp(-13 * t), ring = settle * Math.cos(46 * t), sx = 1 + from.sx * ring, sy = 1 - from.sy * ring;
+    const hold = Math.exp(-9 * t), wob = o.wob * Math.exp(-2.2 * t) * Math.sin(15 * t) * side, fade = Math.min(1, Math.max(0, (t - .34) / .3));
+    // 图是绕自己中心缩放的，补上 .23 个图宽的位移，裂开那一帧才和绷紧的整图对得上
+    const x0 = from.x * hold + side * .23 * 320 * from.sx * hold;
+    f.push({ offset: i / n, opacity: +(1 - fade * fade * (3 - 2 * fade)).toFixed(3), transform: `translate3d(${((px + x0) * u).toFixed(1)}px,${(py * u).toFixed(1)}px,0) rotate(${(r + wob + from.r * hold).toFixed(2)}deg) scale(${sx.toFixed(4)},${sy.toFixed(4)})` });
+    for (let s = 0; s < 4; s++) { const dt = total / n / 4; vx *= Math.exp(-6.2 * dt); vy = (vy + 2550 * dt) * Math.exp(-.5 * dt); w *= Math.exp(-1.1 * dt); px += vx * dt; py += vy * dt; r += w * dt; }
   }
   return f;
 }
 
 function crack(side) {
   if (state === 'popped') return;
-  state = 'popped'; held = false; target = 0; pts.clear(); clearTimeout(nudgeT); clearTimeout(almostT);
+  state = 'popped'; held = false; target = 0; pts.clear(); clearTimeout(nudgeT); clearTimeout(sayT);
   root.classList.add('popped'); el.hint.disabled = true;
   if (!playPop() && ctx.sound.on) latePop = performance.now() + G.lateSoundMs;
   buzz([22, 40, 14]);
 
   const u = el.pull.clientWidth / 320, b = el.pull.getBoundingClientRect(), o = root.getBoundingClientRect();
   const cx = b.left - o.left + b.width / 2, cy = b.top - o.top + b.height * .405;
+  const p = Math.max(0, x), from = { x: dir * 9 * p, r: tilt * p, sx: .14 * p, sy: .06 * p };
+  cancelAnimationFrame(raf); raf = 0; x = v = 0; el.pull.style.transform = '';
   el.full.style.opacity = 0; el.seam.style.opacity = 0; el.left.style.opacity = el.right.style.opacity = 1;
 
   if (ctx.reduced) {
     for (const [n, s] of [[el.left, -1], [el.right, 1]]) play(n, [{ opacity: 1, transform: `translateX(${s * 10}px)` }, { opacity: 0, transform: `translateX(${s * 10}px)` }], { duration: 500, delay: 250 });
   } else {
-    play(el.left, flight(-1, side < 0 ? 1.14 : 1, u), { duration: 920 });
-    play(el.right, flight(1, side > 0 ? 1.14 : 1, u), { duration: 920 });
+    // 两半不对称：一边窜得高、一边转得快，被拖的那一边飞得远一点；每次随机换边
+    const hi = { push: 1, up: rand(260, 310), spin: rand(170, 215), wob: 7 }, lo = { push: 1.06, up: rand(70, 120), spin: rand(290, 350), wob: 4 }, swap = side ? side > 0 : Math.random() < .5;
+    const [l, r] = swap ? [lo, hi] : [hi, lo]; if (side) (side < 0 ? l : r).push *= 1.12;
+    play(el.left, flight(-1, from, l, u), { duration: 720 }); play(el.right, flight(1, from, r, u), { duration: 720 });
+    for (const n of el.lit) play(n, [{ opacity: .85 }, { opacity: .7, offset: .3 }, { opacity: 0 }], { duration: 380 });
     el.star.style.transform = `translate(${cx}px,${cy}px)`;
-    play(el.starIn, [{ opacity: 1, transform: 'scale(.3) rotate(-14deg)' }, { opacity: 1, transform: 'scale(1) rotate(-4deg)', offset: .3, easing: 'cubic-bezier(.1,.7,.3,1)' }, { opacity: 0, transform: 'scale(1.12) rotate(3deg)', easing: 'ease-in' }], { duration: 270 });
-    play(el.halo, [{ opacity: .7, transform: 'scale(.4)' }, { opacity: 1, transform: 'scale(1)', offset: .16, easing: 'ease-out' }, { opacity: .85, transform: 'scale(1.1)', offset: .4, easing: 'ease-out' }, { opacity: .12, transform: 'scale(1.2)' }], { duration: 900 });
+    // 闪光是“弹出来再缩回去”，不用淡出：半透明的暖色叠在蓝天上会发灰
+    play(el.starIn, [{ opacity: 1, transform: 'scale(.3) rotate(-14deg)' }, { opacity: 1, transform: 'scale(1) rotate(-3deg)', offset: .3, easing: 'cubic-bezier(.1,.7,.3,1)' }, { opacity: 1, transform: 'scale(.94) rotate(2deg)', offset: .48, easing: 'cubic-bezier(.6,0,.9,.5)' }, { opacity: 1, transform: 'scale(.12) rotate(16deg)', offset: .96 }, { opacity: 0, transform: 'scale(.05) rotate(18deg)' }], { duration: 300 });
+    play(el.halo, [{ opacity: .9, transform: 'scale(.4)' }, { opacity: 1, transform: 'scale(1)', offset: .3, easing: 'ease-out' }, { opacity: 0, transform: 'scale(.7)' }], { duration: 260 });
     play(el.scene, [0, -4, 5, -3, 2, -1, 0].map((d, i) => ({ transform: `translate3d(${d * (i % 2 ? 1 : .6)}px,${d * .7}px,0)` })), { duration: 240, fill: 'none' });
     paper().burst(cx, cy);
   }
   later(reveal, ctx.reduced ? 300 : CFG.revealMs);
+  later(() => { root.classList.add('ready'); el.next.disabled = false; if (byKey) el.next.focus({ preventScroll: true }); }, CFG.buttonReadyMs);
+  later(() => root.classList.add('punch'), CFG.punchlineMs);
   if (CFG.autoTransition) later(leaveNext, Math.max(CFG.autoDelayMs, CFG.revealMs + 600));
 }
 const paper = () => (confetti ||= makeConfetti(el.canvas, CFG.confetti));
 
 function reveal() {
   root.classList.add('revealed'); el.reveal.inert = false; el.play.inert = true;
-  if (document.activeElement === document.body || el.play.contains(document.activeElement)) el.next.focus({ preventScroll: true, focusVisible: false });
+  const o = root.getBoundingClientRect();
+  confetti?.avoid([el.bang, el.line].map(n => { const r = n.getBoundingClientRect(); return [r.left - o.left, r.top - o.top, r.right - o.left, r.bottom - o.top]; }));
 }
-function leaveNext() { if (state !== 'popped' || el.next.disabled) return; el.next.disabled = true; ctx.next(); }
+function leaveNext() { if (state !== 'popped' || left) return; left = el.next.disabled = true; ctx.next(); }
 
 /* ---------- 轻甩手机（收不到信号就当没有这回事，不弹任何授权） ---------- */
 let canShake = false, hits = [], lastG = null;
@@ -181,9 +206,9 @@ const ready = src => { const i = new Image(); i.src = src; return i.decode().the
 async function loadHalves() {
   // 先用整图按锯齿线切开兜底；两张半图都到齐了再换上
   for (const [n, s] of [[el.left, 0], [el.right, 100]]) { const i = n.firstChild; i.src = A.full; i.style.clipPath = clip(s); }
-  const ok = await Promise.all([ready(A.left), ready(A.right)]);
+  const ok = await Promise.all([ready(A.left), ready(A.right), ready(A.night), ready(A.flash)]);
   if (!ok[0] || !ok[1] || state === 'popped') return;
-  for (const [n, src] of [[el.left, A.left], [el.right, A.right]]) { const i = n.firstChild; i.src = src; i.style.clipPath = ''; }
+  for (const [n, src] of [[el.left, A.left], [el.right, A.right]]) { const i = n.firstChild, m = `url("${i.src = src, i.src}") center/100% 100% no-repeat`; i.style.clipPath = ''; n.lastChild.style.cssText = `display:block;-webkit-mask:${m};mask:${m}`; }
 }
 
 export default {
@@ -203,7 +228,7 @@ export default {
               <i class="glow"></i>
               <button class="cracker" type="button" aria-label="拉响圣诞拉炮">
                 <span class="float"><span class="pull">
-                  ${img(A.full, 'full')}<span class="half">${img(A.full)}</span><span class="half">${img(A.full)}</span>
+                  ${img(A.full, 'full')}<span class="half">${img(A.full)}<i class="lit"></i></span><span class="half">${img(A.full)}<i class="lit"></i></span>
                   <svg class="seam" viewBox="0 0 100 36.82" aria-hidden="true">
                     <defs><radialGradient id="ck-seam"><stop offset="0" stop-color="#fff1c4" stop-opacity=".95"/><stop offset=".4" stop-color="#ffd987" stop-opacity=".5"/><stop offset="1" stop-color="#ffc766" stop-opacity="0"/></radialGradient></defs>
                     <ellipse cx="50" cy="14.9" rx="11" ry="14.5" fill="url(#ck-seam)"/>
@@ -211,7 +236,7 @@ export default {
                   </svg>
                 </span></span>
               </button>
-              <div class="arrows" aria-hidden="true"><span class="l">${CHEV}</span><span class="r">${CHEV}</span></div>
+              <div class="arrows" aria-hidden="true"><span class="l"><i>${CHEV}</i></span><span class="r"><i>${CHEV}</i></span></div>
             </div>
             <div class="info">
               <p class="note">${T.note.map(s => `<span>${s}</span>`).join('')}</p>
@@ -231,16 +256,20 @@ export default {
       <canvas class="confetti" aria-hidden="true"></canvas>`;
     const $ = s => root.querySelector(s), halves = root.querySelectorAll('.half');
     el = { scene: $('.scene'), play: $('.play'), zone: $('.zone'), cracker: $('.cracker'), pull: $('.pull'), full: $('.full'), left: halves[0], right: halves[1], seam: $('.seam'), arrows: $('.arrows'),
+      arrL: $('.arrows .l'), arrR: $('.arrows .r'), lit: [...root.querySelectorAll('.lit')], bang: $('.bang'), line: $('.line'),
       hint: $('.hint'), hintText: $('.hint .t'), hintShake: $('.hint .s'), reveal: $('.reveal'), next: $('.reveal .btn'), q: $('.slip .q'), a: $('.slip .a'), star: $('.star'), starIn: $('.flash'), halo: $('.halo'), canvas: $('.confetti') };
     root.style.setProperty('--ck-label', `url("${new URL(A.label, document.baseURI)}")`);
+    root.style.setProperty('--ck-night', `url("${new URL(A.night, document.baseURI)}")`);
+    root.style.setProperty('--ck-grain', `url("${new URL(A.grain, document.baseURI)}")`);
     root.style.setProperty('--ck-slip', `url("${new URL(A.slip, document.baseURI)}")`);
 
     el.zone.addEventListener('pointerdown', down); el.zone.addEventListener('pointermove', move);
     for (const t of ['pointerup', 'pointercancel']) el.zone.addEventListener(t, up);
     el.zone.addEventListener('contextmenu', e => e.preventDefault());
     el.zone.addEventListener('gesturestart', e => e.preventDefault());
-    el.cracker.addEventListener('click', () => { if (!moved) charge(); });   // 键盘和读屏软件走这里
-    el.hint.addEventListener('click', charge);
+    el.cracker.addEventListener('click', e => { if (moved || state !== 'idle') return; byKey = e.detail === 0; charge(); });   // 键盘和读屏软件走这里
+    el.hint.addEventListener('click', e => { byKey = e.detail === 0; charge(); });
+    root.addEventListener('pointerup', e => { if (state === 'idle' && !e.target.closest('.zone,.hint')) point(); });
     el.next.addEventListener('click', leaveNext);
     loadHalves();
     (window.requestIdleCallback || (f => setTimeout(f, 300)))(() => paper());
@@ -264,8 +293,8 @@ export default {
   reset() {
     timers.forEach(clearTimeout); timers = []; anims.forEach(a => a.cancel()); anims = [];
     cancelAnimationFrame(raf); raf = 0; x = v = target = dir = tilt = 0; held = moved = false; hits = []; latePop = 0; pts.clear(); confetti?.stop();
-    root.classList.remove('popped', 'revealed'); el.reveal.inert = true; el.play.inert = false;
-    el.next.disabled = el.hint.disabled = false; el.hint.classList.remove('nag'); el.hintText.textContent = T.hint;
+    root.classList.remove('popped', 'revealed', 'ready', 'punch'); byKey = left = false; el.reveal.inert = true; el.play.inert = false;
+    el.hint.disabled = false; el.next.disabled = true; el.hint.classList.remove('nag'); el.hintText.textContent = T.hint;
     el.pull.style.transform = ''; el.full.style.opacity = ''; el.left.style.opacity = el.right.style.opacity = ''; el.seam.style.opacity = 0; el.arrows.style.opacity = '';
   },
 

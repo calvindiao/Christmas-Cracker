@@ -8,6 +8,8 @@ export default {
     label: './assets/cracker-label.webp',   // 说明文字垫的纸片
     slip: './assets/cracker-slip.webp',     // 冷笑话纸条
     flash: './assets/cracker-flash.webp',   // 裂开那一下的星形闪光
+    night: './assets/cracker-night.webp',   // 拆开以后淡入的夜景（背景 1 压暗、灯火点亮的版本，换背景 1 时要一起换）
+    grain: './assets/cracker-grain.webp',   // 盖在标题、按钮上的干笔触纹理
     crown: './assets/cracker-crown.webp',   // 拉炮里掉出来的纸皇冠
   },
 
@@ -20,6 +22,7 @@ export default {
     hintShake: '或轻甩手机',                  // 只有真的收得到摇动信号时才显示
     whisper: '按规矩要两个人一起拉，另一头我替你握好了。',
     almost: '再用力一点点',                   // 没拉够就松手时，提示区短暂换成这句
+    sideways: '往两边拉哦',                   // 上下划的时候提示
     popped: ['啪！', '你的圣诞惊喜已拆封'],
     button: '看看里面有什么',
     slipHead: '附赠：纸皇冠一顶、冷笑话一则',
@@ -28,7 +31,7 @@ export default {
       ['圣诞树为什么学不会织毛衣？', '因为它老是掉针。'],
       ['雪人最怕听到哪句夸奖？', '“你好暖啊。”'],
       ['圣诞老人为什么总走烟囱？', '全世界的钥匙，他一把都没带。'],
-      ['鲁道夫的鼻子一直亮红灯，驯鹿怎么还敢往前飞？', '天上没有摄像头。'],
+      ['红鼻子驯鹿一路亮着红灯，圣诞老人怎么还敢往前飞？', '天上没有摄像头。'],
     ],
     forceJoke: null,                          // 测试用：填 0 到 3 固定抽到哪一则
   },
@@ -50,6 +53,8 @@ export default {
   autoTransition: false, // true：自动柔和进入第 2 页；false：点按钮再进入
   autoDelayMs: 2600,     // 自动进入前，让人看清文字的时间（从裂开算起）
   revealMs: 550,         // 裂开后多久浮现文字和按钮
+  buttonReadyMs: 1200,   // 裂开后多久按钮才能点，免得连点时误触、错过皇冠和笑话
+  punchlineMs: 2700,     // 裂开后多久揭晓冷笑话的答案
 
   // —— 彩纸：25 到 35 片，其中 stars 片是四角星 ——
   confetti: {

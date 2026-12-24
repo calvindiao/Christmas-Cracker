@@ -51,7 +51,7 @@ export function makeConfetti(cv, cfg) {
     kit.push({ star, size, faces: sprite(star ? cfg.starColor : cfg.colors[i % cfg.colors.length], star, size) });
   }
   const smoke = soft('255,240,214', .5), spark = soft('255,226,150', 1);
-  let bits = [], puffs = [], raf = 0, last = 0, w = 0, h = 0, u = 1;
+  let bits = [], puffs = [], zones = [], raf = 0, last = 0, w = 0, h = 0, u = 1;
   function fit() {
     const d = Math.min(devicePixelRatio || 1, 2); w = cv.clientWidth; h = cv.clientHeight; u = w / 390;
     cv.width = Math.round(w * d); cv.height = Math.round(h * d); c.setTransform(d, 0, 0, d, 0, 0);
@@ -72,9 +72,12 @@ export function makeConfetti(cv, cfg) {
   function draw() {
     c.clearRect(0, 0, w, h);
     for (const s of puffs) { const k = s.t / s.life, r = s.r0 + (s.r1 - s.r0) * (1 - (1 - k) ** 3); c.globalAlpha = s.o * (1 - k) ** 1.6; c.drawImage(s.img, s.x - r, s.y - r, r * 2, r * 2); }
-    c.globalAlpha = 1;
     for (const p of bits) {
       if (p.t < 0) continue;
+      // 飘到文字后面时隐去，免得像污渍
+      let near = 1; const m = 20 * u;
+      for (const [x0, y0, x1, y1] of zones) { const d = Math.max(x0 - p.x, p.x - x1, y0 - p.y, p.y - y1); near = Math.min(near, Math.max(0, Math.min(1, d / m))); }
+      p.a1 += (near - p.a1) * .25; if (p.a1 < .02) continue; c.globalAlpha = p.a1;
       const f = Math.cos(p.f), sz = p.size * u * Math.min(1, .3 + p.t * 9), n = sz * (p.face0.width / (p.size * 3));
       c.save(); c.translate(p.x, p.y); c.rotate(p.a); c.scale(1, p.star ? .55 + .45 * Math.abs(f) : Math.max(.08, Math.abs(f)));
       c.drawImage(f >= 0 ? p.face0 : p.face1, -n / 2, -n / 2, n, n); c.restore();
@@ -91,15 +94,17 @@ export function makeConfetti(cv, cfg) {
       fit();
       bits = kit.map(k => [Math.random(), k]).sort((a, b) => a[0] - b[0]).map(([, k], i) => {
         // 扇面均匀铺开，主要往上和两侧
-        const a = -Math.PI / 2 + ((i + .5) / kit.length * 2 - 1) * 2.3 + R(-.14, .14), v = R(560, 1720) * u * (1 - .28 * Math.abs(Math.sin(a + Math.PI / 2)) ** 3);
-        return { star: k.star, size: k.size, face0: k.faces[0], face1: k.faces[1], x: x + R(-16, 16) * u, y: y + R(-26, 26) * u, vx: Math.cos(a) * v, vy: Math.sin(a) * v,
+        const a = -Math.PI / 2 + ((i + .5) / kit.length * 2 - 1) * 2.3 + R(-.14, .14), v = (i % 6 === 3 ? R(180, 420) : R(560, 1720)) * u * (1 - .28 * Math.abs(Math.sin(a + Math.PI / 2)) ** 3);
+        return { a1: 1, star: k.star, size: k.size, face0: k.faces[0], face1: k.faces[1], x: x + R(-16, 16) * u, y: y + R(-26, 26) * u, vx: Math.cos(a) * v, vy: Math.sin(a) * v,
           k: R(2.7, 3.7), g: R(205, 330) * u * (k.star ? 1.1 : 1), t: R(-.03, 0), sw: R(1.7, 3), sa: R(26, 58) * u, ph: R(0, TAU), a: R(0, TAU), spin: R(-9, 9), f: R(0, TAU), fv: R(4, 11) * (Math.random() < .5 ? -1 : 1) };
       }).sort(() => Math.random() - .5);
-      puffs = [];
+      puffs = []; zones = [];
       for (let i = 0; i < 7; i++) { const a = R(0, TAU), v = R(30, 150) * u; puffs.push({ img: smoke, t: R(-.02, 0), life: R(.55, .95), x, y: y + R(-20, 20) * u, vx: Math.cos(a) * v * 1.5, vy: Math.sin(a) * v - 24 * u, k: 2.6, r0: 14 * u, r1: R(46, 84) * u, o: .55 }); }
       for (let i = 0; i < 12; i++) { const a = R(0, TAU), v = R(260, 720) * u; puffs.push({ img: spark, t: 0, life: R(.2, .42), x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, k: 4, r0: R(5, 8) * u, r1: 1.5 * u, o: 1 }); }
       cancelAnimationFrame(raf); last = performance.now(); raf = requestAnimationFrame(tick);
     },
+    /** 文字所在的方框 [左, 上, 右, 下]，彩纸会避开 */
+    avoid(z) { zones = z; },
     stop() { cancelAnimationFrame(raf); raf = 0; bits = []; puffs = []; c.clearRect(0, 0, cv.width, cv.height); },
   };
 }
