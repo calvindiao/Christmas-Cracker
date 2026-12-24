@@ -21,6 +21,7 @@
   <img src="https://img.shields.io/badge/WebGL%202-Three.js%20r186-4f7358" alt="WebGL 2 with Three.js r186">
   <img src="https://img.shields.io/badge/build%20step-none-b9483d" alt="No build step">
   <img src="https://img.shields.io/badge/hosted%20on-Vercel-16356f" alt="Hosted on Vercel">
+  <a href="#license"><img src="https://img.shields.io/badge/license-noncommercial-8f2620" alt="License: noncommercial use only"></a>
 </p>
 
 The card is made for phones held upright and also works on a computer. Its on-screen text is in Chinese, because that is the language of the people it was made for. This page explains what each screen says.
@@ -129,11 +130,21 @@ docs/              Documentation
 - The card is designed for portrait. Phones held sideways are asked to turn.
 - The standalone toys load a 13 MB mesh and a title font from Google Fonts. The versions inside the card do neither.
 
-## Credits and licences
+## Credits
 
 - [Three.js](https://threejs.org) r186, MIT.
 - [LXGW WenKai](https://github.com/lxgw/LxgwWenKai) and ZCOOL XiaoWei, SIL Open Font License 1.1. Mountains of Christmas, Apache License 2.0. Details are in [`public/card/fonts/LICENSE.txt`](public/card/fonts/LICENSE.txt).
 - [QR Code Generator for JavaScript](http://www.d-project.com/) by Kazuhiko Arase, MIT.
 - *Silent Night*, Franz Xaver Gruber, 1818, public domain.
 
-The project's own code and artwork have no open-source licence yet, so all rights are reserved.
+## License
+
+You may use, change and share this project for free, as long as it is **not for commercial use**.
+
+| What | License |
+|---|---|
+| Code | [PolyForm Noncommercial 1.0.0](LICENSE.md) |
+| Artwork, 3D models, textures, on-screen text and documentation | [CC BY-NC 4.0](LICENSE-ASSETS.txt) |
+| Third-party files: Three.js, the QR code library and the fonts | Their own licenses, listed under [Credits](#credits) |
+
+When you share it, keep the copyright notice and link back to this repository. Commercial use needs permission from [the author](https://github.com/calvindiao) first.

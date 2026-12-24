@@ -22,6 +22,8 @@ On a phone, the first tap starts the toy, because browsers do not allow sound be
 
 ## Put a toy on your site
 
+This is free for noncommercial sites. See the [license](../README.md#license).
+
 Copy the whole `public/squishy/` folder to your site's static folder. That is `public/` in Vite, Next.js, Astro and Nuxt, and `static/` in SvelteKit and Hugo. The toys do not depend on each other, so you can also copy just one of their folders.
 
 **As its own page.** This feels best, especially on phones. Link to the full address:
@@ -66,7 +68,7 @@ The buttons and captions are in Chinese. See [Change the text](#change-the-text)
 | `model.json` | Meshes and shell pieces, about 13 MB |
 | `model.bin` | A lighter copy, used in the card |
 | `*.jpg` | Colour, surface detail, bag and table shadow |
-| `lib/` | A local copy of Three.js r186. Keep its licence file. In the card, all three toys share the gingerbread man's copy |
+| `lib/` | A local copy of Three.js r186. Keep its license file. In the card, all three toys share the gingerbread man's copy |
 
 A browser with WebGL 2 is required. The toys collect no data and set no cookies. The standalone pages make one outside request, for a title font from Google Fonts. Remove that line from `index.html` if you do not want it.
 
