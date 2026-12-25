@@ -25,7 +25,8 @@ const on = {
   pause() { clearTimeout(grip); T?.stop(); if (T) T.audio.on = false; },
   bye() { T?.stop(); for (const n of tails) n.disconnect(); if (T && !shared) T.audio.ctx?.close(); T?.gl.dispose(); T?.gl.forceContextLoss(); T = null; },
 };
-addEventListener('message', e => { if (e.source === up && e.data?.squishy) on[e.data.cmd]?.(e.data); });
+// Safari reports a wrong source for a reply sent from inside the message handler of the card, so the same origin counts too. Without this, init got lost there: the toy waited four seconds and then came out far too large
+addEventListener('message', e => { if (up && (e.source === up || e.origin === location.origin) && e.data?.squishy && e.data.cmd) on[e.data.cmd]?.(e.data); });
 addEventListener('pagehide', () => { for (const n of tails) n.disconnect(); });
 addEventListener('keydown', e => { if (e.key === 'm' || e.key === 'M') { e.stopImmediatePropagation(); post('mute'); } else if ((e.key === 'r' || e.key === 'R') && up) { e.stopImmediatePropagation(); if (!e.repeat) post('again'); } }, true); // The only sound switch is the one in the top right corner of the card. A new toy must be announced to the card first, so progress and receipt reset with it
 

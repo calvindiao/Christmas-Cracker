@@ -288,7 +288,7 @@ function heading() {
   $('.grip').setAttribute('aria-label', done ? T.knobDone : T.knob); $('.rig').classList.toggle('full', done);
 }
 const amid = f => gap([...f][0]) + f + gap(f);      // Names sit between Chinese characters, so Latin names get a space on both sides
-const quips = () => { const f = ctx.card.from, n = limit ? chances.kept.length : 0; return note.on && (over() || !limit) ? [f ? T.reply(amid(f)) : T.replyAny, ...(n ? [n > 1 ? T.keptTwo : T.keptOne] : [])] : n ? C.quipsAgain : C.quips; };
+const quips = () => { const f = ctx.card.from, n = limit ? chances.kept.length : 0; return note.on && (over() || !limit) ? [f ? T.reply(amid(f)) : T.replyAny, ...(n ? [n > 1 ? T.keptTwo : T.keptOne] : [])] : over() ? [n > 1 ? T.keptTwo : T.keptOne] : n ? C.quipsAgain : C.quips; };
 
 /** Fill in the text of the result page before measuring, so the slip never covers it. nth is which one it is, counted from 0 */
 function words(nth) {
@@ -468,7 +468,7 @@ function leap(t5, x, y, s, then) {
 
 /** Turned again after receiving one: the knob goes half a turn and springs back, and the gingerbread man shakes his head */
 function spent(dir) {
-  if (!$('.rig').classList.contains('full')) { heading(); tuck(); offer(1.5); }      // Received in another tab
+  if (!$('.rig').classList.contains('full')) { heading(); tuck(); }      // Received in another tab
   if (ctx.reduced) { state = 'spent'; knob = 0; refuse(); tl = timeline(); tl.at(0.5, () => idle()); return; }      // Wait a moment so one click does not count twice
   reading(false); state = 'spent'; $('.rig').inert = true; $('.rig').classList.remove('idle'); tl = timeline(); pace = 1; root.scrollTop = 0; const from = knob, to = Math.abs(from) > 60 ? from : 105 * dir, t1 = to === from ? 0 : 0.34; let notch = Math.trunc(from / 30);
   const turnTo = v => { knob = v; const n = Math.trunc(v / 30); if (n !== notch) { notch = n; S.click(0.7); } };
@@ -649,7 +649,7 @@ export default {
     limit = ctx.card.owner ? 0 : Math.min(C.chances, C.signs.length); chances = createChances(C.signs.map(s => s.id), COLORS);
     resetShow(); bindKnob(); root.querySelectorAll('.kept').forEach((k, i) => { k.onclick = () => revisit(i); });
     $('.open').onclick = open; $('.save').onclick = save; $('.again').onclick = () => { if (state === 'result') go.left(); }; $('.home').onclick = () => { if (state === 'result') go.link(); }; $('.restart').onclick = () => ctx.restart();
-    $('.note').onclick = () => reading(!note.big); $('.offer').onclick = openNote; $('.ginger').onclick = () => { if (state !== 'idle') return; if (note.wait || (!note.on && limit && chances.kept.length)) return openNote(); S.tick(); note.wave = clock; if (!note.on || noteRead()) say(pick(C.gingers)); };      // Read the note last time and opened the card again: tap the gingerbread man and he takes it out once more
+    $('.note').onclick = () => reading(!note.big); $('.offer').onclick = openNote; $('.ginger').onclick = () => { if (state !== 'idle') return; if (note.wait) return openNote(); S.tick(); if (!note.on && !(over() && rounds)) return over() ? say(T.openFirst) : hint(T.spinFirst); if (!note.on) return openNote(); note.wave = clock; if (!note.on || noteRead()) say(pick(C.gingers)); };      // The note comes after a capsule: before that, tapping the gingerbread man only points to the knob
     new MutationObserver(() => { if (ctx.stage.dataset.page === ctx.card.pages[0]) drawn = false; }).observe(ctx.stage, { attributes: true, attributeFilter: ['data-page'] });      // Going back to page 1 to start over counts as a new visit
     $('.keep button').onclick = () => { $('.keep').hidden = true; $('.save').focus({ preventScroll: true }); kept(); kept = () => {}; };
     $('.slot').onclick = () => { if (state === 'result') { const was = zoomed; look(!zoomed); if (zoomed !== was) S.paper(zoomed); } };
@@ -658,7 +658,7 @@ export default {
   },
   enter() {
     run++; tl = null; jar.reset(); confetti.clear(); layout(); resetShow(); heading(); tuck(); idle(); posterBlob = null; last = 0; float = 0; quipIndex = 0; rounds = 0; knocked = 0; nod = NOD - 1; refusedAt = -9; root.scrollTop = 0; hideNote(); hush();
-    if (over()) offer(0.8); else say(limit && chances.waiting ? T.turnAgain : quips()[0]); $('.sr').textContent = '';
+    say(limit && chances.waiting ? T.turnAgain : quips()[0]); $('.sr').textContent = '';
     if (ctx.reduced) jar.settle(); cancelAnimationFrame(raf); raf = requestAnimationFrame(frame); this.preload();
   },
   leave() { state = 'left'; run++; look(false); reading(false); cancelAnimationFrame(raf); raf = 0; tl = null; drag = null; jar.stir(0); },

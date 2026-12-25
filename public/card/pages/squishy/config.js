@@ -11,7 +11,7 @@ export const CONFIG = {
 
   base: '../../../squishy/',                   // Folder of the squishy toys (relative to this file)
   force: '',                                   // For testing: always brings out this toy (gingerbread / sock / snowman). Empty means random, never the same on two visits in a row
-  version: '43',                               // Change this whenever a file in public/squishy/ changes. Browsers keep those files for a day, and a new value makes phones that opened the card before fetch them right away
+  version: '45',                               // Change this whenever a file in public/squishy/ changes. Browsers keep those files for a day, and a new value makes phones that opened the card before fetch them right away
   files: ['model.bin', 'albedo.jpg', 'normal.jpg', 'rough.jpg', 'film1.jpg', 'film2.jpg', 'shade.jpg'],
 
   pad: { up: 56, down: 88, side: 20 },         // How many pixels the 3D canvas extends on each side, so the star clip and the lace are not cut off while the bag is dragged around

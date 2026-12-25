@@ -20,6 +20,8 @@ export const CONFIG = {
     titleFull: '好事成双',
     subDone: '圣诞快乐，愿你天天有好事',
     knob: '转动旋钮，接一颗装着好运的扭蛋',                        // For screen readers
+    spinFirst: '先转一下旋钮，接一颗扭蛋再说',                // Tapped the gingerbread man before catching a capsule. The note always comes after it
+    openFirst: '先点开雪地上的扭蛋，再来找他',                 // The same for someone who has caught everything already
     hint: '往下看，转一转中间那个旋钮',                        // Tapped another part of the machine
     knob2: '都敲醒啦，快拧下面那个旋钮',                       // Keeps knocking on the glass
     more: '再多转一点点，它快出来了',                          // Let go before the knob was turned far enough
@@ -66,6 +68,7 @@ export const CONFIG = {
   },
   // Lines that take turns below the machine
   quips: [
+    '先转一下中间的旋钮，接一颗扭蛋',
     '圣诞老人刚来补过货，里面全是好消息',
     '敲敲玻璃，好运会醒得快一点',
     '转旋钮的时候笑一下，签会更甜',
@@ -79,7 +82,7 @@ export const CONFIG = {
     perChar: 0.12, stopPause: 0.2, rowPause: 0.3, longest: 4.4,      // Written one character at a time: seconds per character, pauses after punctuation and at line breaks, and the longest time for the whole note
   },
   // Lines that take turns for someone who received one last time and opened the card again
-  quipsAgain: ['上一颗在雪地上，点开还能再看', '姜饼人还留着纸条，点一下他就拿出来', '这一颗要许个更大的愿', '转旋钮的时候笑一下，签会更甜'],
+  quipsAgain: ['先转一下中间的旋钮，再接一颗', '上一颗在雪地上，点开还能再看', '这一颗要许个更大的愿', '转旋钮的时候笑一下，签会更甜'],
   // Said in order when the knob is turned after receiving one. Never mentions a used-up limit. spentOnce: done for this visit, more next time. spent: everything received, without suggesting there will be more
   spentOnce: [
     '旋钮说这次转够了，下次见面再转',
