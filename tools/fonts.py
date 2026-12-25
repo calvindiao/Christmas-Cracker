@@ -1,13 +1,28 @@
 """Trims the fonts to the characters the card really uses. Run it once in the repository root after changing text: python3 tools/fonts.py
-Needs pip install fonttools brotli. The English title font Mountains of Christmas is Apache 2.0, all others are OFL. Body text uses the simplified version of LXGW WenKai (in the traditional version, commas and full stops sit in the middle of their box)."""
-import pathlib, subprocess, urllib.request
+Needs pip install fonttools brotli. The English fonts Mountains of Christmas and Schoolbell are Apache 2.0, all others are OFL. python3 tools/fonts.py en makes only the fonts of the English card. Body text uses the simplified version of LXGW WenKai (in the traditional version, commas and full stops sit in the middle of their box)."""
+import pathlib, subprocess, sys, urllib.request
 ROOT = pathlib.Path(__file__).resolve().parent.parent / 'public'
 CACHE = pathlib.Path.home() / '.cache/card-fonts'; CACHE.mkdir(parents=True, exist_ok=True)
 SRC = 'https://raw.githubusercontent.com/google/fonts/main/ofl/'
 WENKAI = 'https://raw.githubusercontent.com/lxgw/LxgwWenKai/main/fonts/TTF/'
 FONTS = {'title': 'zcoolxiaowei/ZCOOLXiaoWei-Regular.ttf', 'text': WENKAI + 'LXGWWenKai-Regular.ttf',
          'text-bold': WENKAI + 'LXGWWenKai-Medium.ttf', 'latin': 'https://raw.githubusercontent.com/google/fonts/main/apache/mountainsofchristmas/MountainsofChristmas-Bold.ttf'}
-files = [ROOT / 'index.html', ROOT / 'send.html', *(p for p in (ROOT / 'card').rglob('*') if p.suffix in {'.js', '.css', '.html'})]
+
+# The English card uses its own Latin fonts, which are not trimmed to the text, because names may hold any accent
+GF = 'https://raw.githubusercontent.com/google/fonts/main/'
+LATIN = 'U+20-7E,U+A0-17F,U+218-21B,U+2010-2015,U+2018-201E,U+2026,U+20AC'
+for name, path in {'en-text': 'ofl/playpensans/PlaypenSans%5Bwght%5D.ttf', 'en-title': 'apache/mountainsofchristmas/MountainsofChristmas-Bold.ttf', 'en-hand': 'apache/schoolbell/Schoolbell-Regular.ttf'}.items():
+    ttf = CACHE / path.split('/')[-1].replace('%5Bwght%5D', '')
+    if not ttf.exists(): urllib.request.urlretrieve(GF + path, ttf)
+    if name == 'en-text':      # A variable font. The card uses weights 400 to 700
+        subprocess.run(['fonttools', 'varLib.instancer', str(ttf), 'wght=400:700', '-o', str(CACHE / 'en-text.ttf')], check=True)
+        ttf = CACHE / 'en-text.ttf'
+    out = ROOT / f'card/fonts/{name}.woff2'
+    subprocess.run(['pyftsubset', str(ttf), f'--unicodes={LATIN}', '--flavor=woff2', '--layout-features=kern,liga,mark,mkmk,ccmp,locl', f'--output-file={out}'], check=True)
+    print(out.name, out.stat().st_size // 1024, 'KB')
+if sys.argv[1:] == ['en']: sys.exit()
+
+files = [ROOT / 'index.html', ROOT / 'send.html', *(p for p in (ROOT / 'card').rglob('*') if p.suffix in {'.js', '.css', '.html'} and p.stem != 'en')]
 chars = {c for p in files for c in p.read_text('utf-8') if ord(c) > 126 and c.isprintable()}
 ascii_ = {chr(i) for i in range(32, 127)}
 for name, path in FONTS.items():

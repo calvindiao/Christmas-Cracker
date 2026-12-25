@@ -17,6 +17,8 @@ export const CONFIG = {
     titleOne: '好运归你',                                     // Title after returning to the machine with a fortune
     subDone: '圣诞快乐，愿你天天有好事',
     knob: '转动旋钮，接一颗装着好运的扭蛋',                        // For screen readers
+    glass: '敲敲玻璃罐',                                      // For screen readers
+    colon: '：',                                              // Between the name of a slip and its text, for screen readers
     spinFirst: '先转一下旋钮，接一颗扭蛋再说',                // Tapped the gingerbread man before catching a capsule. The note always comes after it
     hint: '往下看，转一转中间那个旋钮',                        // Tapped another part of the machine
     knob2: '都敲醒啦，快拧下面那个旋钮',                       // Keeps knocking on the glass
@@ -67,6 +69,7 @@ export const CONFIG = {
     hello: name => `${name}，`,
     text: '你能翻到这里，真好。愿你新的一年，天天都有一点小开心。',
     size: 19, min: 12,       // Font size. Shrinks to min when the text does not fit
+    longWord: 12,            // A Latin word with more letters than this may be split
     perChar: 0.12, stopPause: 0.2, rowPause: 0.3, longest: 4.4,      // Written one character at a time: seconds per character, pauses after punctuation and at line breaks, and the longest time for the whole note
   },
   // Lines that take turns for someone who opens the card again

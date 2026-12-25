@@ -4,8 +4,11 @@
   "buildCommand": "",
   "outputDirectory": "public",
   "cleanUrls": true,
-  "functions": { "api/card.js": { "includeFiles": "public/index.html" } },
-  "rewrites": [{ "source": "/c/:c", "destination": "/api/card?c=:c" }],
+  "functions": { "api/card.js": { "includeFiles": "public/{index.html,en/index.html}" } },
+  "rewrites": [
+    { "source": "/c/:c", "destination": "/api/card?c=:c" },
+    { "source": "/en/c/:c", "destination": "/api/card?c=:c&l=en" }
+  ],
   "redirects": [
     { "source": "/", "has": [{ "type": "host", "value": "christmas-cracker-card\\.vercel\\.app" }], "destination": "https://gift.techliker.com/", "permanent": false },
     { "source": "/send", "has": [{ "type": "host", "value": "christmas-cracker-card\\.vercel\\.app" }], "destination": "https://gift.techliker.com/send", "permanent": false }

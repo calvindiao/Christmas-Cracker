@@ -8,7 +8,7 @@ How to change the card without breaking the parts that are shared. For the overa
 python3 -m http.server 8000 -d public
 ```
 
-Open `http://localhost:8000/#2` to go straight to page 2. `#1` to `#4` all work.
+Open `http://localhost:8000/#2` to go straight to page 2. `#1` to `#4` all work, and `http://localhost:8000/en/#2` does the same in English.
 
 The card has no build step and makes no requests to other sites. Keep both true.
 
@@ -22,6 +22,8 @@ The card has no build step and makes no requests to other sites. Keep both true.
 | 4. Fortune | `public/card/pages/fortune/` | `public/assets/fortune/` |
 
 Every page folder has a `page.js`, a `page.css` and a `config.js`. Text, picture paths and timings live in `config.js`, so most changes never touch `page.js`.
+
+`config.js` holds the Chinese text. The English text of all pages is in `public/card/en.js`. When you add a line to one, add it to the other.
 
 ## Page interface
 
@@ -56,9 +58,10 @@ The shell draws the sound button, page dots, background and snow. Pages must not
 - Leave room at the top for the phone's status bar, and keep space between the main object and the text around it.
 - Do not give away the next page. A button says "see the next surprise", not what the surprise is.
 - Stamps and toys arrive at random. Do not say how many there are.
-- Code comments, docs and commit messages are in English. Only text shown to visitors is in Chinese.
+- Code comments, docs and commit messages are in English. Only text shown to visitors of the Chinese card is in Chinese.
 - No written sound effects and no emoji. Real sounds are welcome.
 - Body text is at least 15px.
+- English lines run longer. Lines spoken by the toys must fit on one line of the note at 360 pixels, about 35 characters. Sizes that differ in English are in `public/card/en.css`.
 - Everything must fit without overlap at 360×640, 390×844, 430×932 and 1280×800.
 
 ## Technical rules
@@ -76,6 +79,7 @@ The shell draws the sound button, page dots, background and snow. Pages must not
 | You changed | Run | Needs |
 |---|---|---|
 | Any text in the card | `python3 tools/fonts.py` | `pip install fonttools brotli` |
+| Text of a fortune slip or the receipt stamp in `en.js` | `python3 tools/english_art.py` | NumPy, SciPy, Pillow, and the fonts from `tools/fonts.py` |
 | Background 1 or the cracker picture | `node tools/share.cjs`, with the site served on port 8123 | Playwright |
 | The handwritten title in `tools/title.svg` | `node tools/title.cjs` | Playwright |
 | Shell, bag or stitch meshes in a toy's `model.json` | `node tools/squishy_thin.mjs /tmp/mo`, then `python3 tools/squishy_pack.py` | `npm i meshoptimizer --prefix /tmp/mo`, NumPy |

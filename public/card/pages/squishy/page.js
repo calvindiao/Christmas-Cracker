@@ -22,7 +22,7 @@ function fetchToy(toy) {
     const rd = r.body.getReader(), parts = [];
     for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); s.got += value.length; s.listen?.(Math.min(.99, s.got / (C.toys[toy].bytes + s.more))); }
     return [name, new Blob(parts, { type: name.endsWith('.jpg') ? 'image/jpeg' : 'application/octet-stream' })];
-  })).then(async list => { if (old && !(await codes).every(Boolean)) throw new Error('代码没换全'); /* Never start with a mix of old and new files. The sticker offers a retry instead */ if (old) try { localStorage.setItem(stamp(toy), C.version); } catch { /* If storage is not allowed, ask every time */ } return (s.files = Object.fromEntries(list)); }).catch(e => { s.job = null; s.got = s.more = 0; throw e; });
+  })).then(async list => { if (old && !(await codes).every(Boolean)) throw new Error('old and new code mixed'); /* Never start with a mix of old and new files. The sticker offers a retry instead */ if (old) try { localStorage.setItem(stamp(toy), C.version); } catch { /* If storage is not allowed, ask every time */ } return (s.files = Object.fromEntries(list)); }).catch(e => { s.job = null; s.got = s.more = 0; throw e; });
 }
 
 // ------------------------------------------------------------ Draw a toy. It stays the same during this visit. Starting over from page 1, or opening the card again, brings another one
@@ -73,11 +73,11 @@ function onward(main) { $.next.className = main ? 'btn next' : 'btn next quiet';
 function busy(text) { $.tip.textContent = text; const i = document.createElement('i'); i.className = 'dots'; i.setAttribute('aria-hidden', 'true'); i.innerHTML = '<b></b><b></b><b></b>'; $.tip.append(i); }
 
 // ------------------------------------------------------------ Bring out the toy
-function build(files) { const f = document.createElement('iframe'); f.title = `${T().name}捏捏乐，按住捏碎`; f.allow = 'autoplay'; f.src = `${BASE}${toy}/card.html`; f.files = files; $.bag.append(f); return f; }
+function build(files) { const f = document.createElement('iframe'); f.title = C.frame(T().name); f.allow = 'autoplay'; f.src = `${BASE}${toy}/card.html`; f.files = files; $.bag.append(f); if (C.canvas) f.addEventListener('load', () => { try { f.contentDocument.documentElement.lang = document.documentElement.lang; f.contentDocument.getElementById('c').setAttribute('aria-label', C.canvas(T().name)); } catch { /* Only a label */ } }); return f; }
 async function show(first) {
   stopAll(); retire(0); const g = gen; played = true; phase = 'load'; done = held = printed = bellSaid = false; nudged = round = 0; hideReceipt(); onward(false); sticker('whole', true);
   p = 0; last = null; lineI = edgeI = 0; idleI = Math.floor(rnd(0, 3)); lineAt = 0;
-  $.bag.classList.remove('live'); $.poster.src = `${ART}poster-${toy}.webp`; $.poster.alt = `装在透明小袋里的${T().name}`; unseam();
+  $.bag.classList.remove('live'); $.poster.src = `${ART}poster-${toy}.webp`; $.poster.alt = C.poster(T().name); unseam();
   { const b = document.createElement('b'), n = $.tag.firstElementChild; b.textContent = T().tag[1]; n.replaceChildren(T().tag[0], b); } place();
   const w = warm?.f && warm.toy === toy ? warm : null; warm = null; say(T().load, null, { now: true }); busy(w ? C.tips.open : C.tips.load);
   // Swings down from above on its star clip, with one ring of the bell
@@ -98,7 +98,7 @@ async function show(first) {
     busy(C.tips.open); frame = build(files);
   } catch (e) { console.error(e); if (g === gen) fail(); }
 }
-function fail() { stopAll(); retire(0); phase = 'error'; unseam(); say(`${T().name}卡在半路上了`, C.tips.error, { now: true }); sticker('retry'); onward(true); }
+function fail() { stopAll(); retire(0); phase = 'error'; unseam(); say(C.stuck(T().name), C.tips.error, { now: true }); sticker('retry'); onward(true); }
 
 function sticker(kind, off) { $.whole.dataset.kind = kind; $.whole.disabled = !!off; $.whole.classList.toggle('hot', kind === 'retry'); $.whole.replaceChildren(...C[kind].map(t => { const s = document.createElement('span'); s.textContent = t; return s; })); }
 
@@ -223,7 +223,7 @@ export default {
         <div class="bag"><img class="poster" alt="" draggable="false"></div>
         <button class="whole" type="button"></button>
         <div class="air" aria-hidden="true"><div class="mitt"><img src="${ART}mitten.webp" alt="" draggable="false"><i></i></div></div>
-        <div class="printer"><button class="receipt" type="button" aria-label="${C.receipt.close}"><h2>${C.receipt.shop}</h2><div class="bill"></div><small>${C.receipt.close}</small><img class="stamp" src="${ART}stamp.webp" alt="" draggable="false"></button></div>
+        <div class="printer"><button class="receipt" type="button" aria-label="${C.receipt.close}"><h2>${C.receipt.shop}</h2><div class="bill"></div><small>${C.receipt.close}</small><img class="stamp" src="${C.receipt.stamp || ART + 'stamp.webp'}" alt="" draggable="false"></button></div>
       </div>
       <div class="slip"><img class="tail" src="${ART}slip-tail.webp" alt="" draggable="false"><img class="paper" src="${ART}slip.webp" alt="" draggable="false"><div class="words" role="status"><p class="say"></p><p class="tip"></p></div>
         <div class="seam"><div>${z}<div class="run">${z}</div></div><span>0%</span></div><img class="cane" src="${C.deco.cane}" alt="" draggable="false"></div>

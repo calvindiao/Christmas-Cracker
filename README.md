@@ -24,7 +24,7 @@
   <a href="#license"><img src="https://img.shields.io/badge/license-noncommercial-8f2620" alt="License: noncommercial use only"></a>
 </p>
 
-The card is made for phones held upright and also works on a computer. Its on-screen text is in Chinese, because that is the language of the people it was made for. This page explains what each screen says.
+The card is made for phones held upright and also works on a computer. It comes in Chinese, the language it was first made in, and in [English](https://gift.techliker.com/en). The sender picks one on the signature page.
 
 ## The four pages
 

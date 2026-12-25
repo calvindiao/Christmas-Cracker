@@ -3,14 +3,20 @@ import { sound } from './audio.js';
 import { startSnow } from './snow.js';
 import { startMusic } from './music.js';
 import { save } from './save.js';
-import { codeOf, decode, headline } from './sign.js';
+import { codeOf, decode, headline, NOTE_EN } from './sign.js';
 import { countVisits } from './visits.js';
 
+// The page says which language it is: index.html is Chinese, en/index.html is English
+const EN = document.documentElement.lang === 'en';
+const T = EN ? {
+  page: i => `Page ${i}`, broken: 'This page didn’t load. Check your connection, then try again', on: 'Sound is on. Tap to mute', off: 'Muted. Tap to turn the sound on',
+} : { page: i => `第 ${i} 页`, broken: '这一页没有加载出来，请检查网络后再试一次', on: '声音已开，点一下静音', off: '已静音，点一下打开声音' };
+
 // Use the names (and the note) from the link if it has them
-const code = codeOf(location), signed = decode(code);
+const code = codeOf(location), signed = EN ? decode(code, NOTE_EN) : decode(code);
 if (signed.from || signed.to || signed.note) Object.assign(CARD, { from: signed.from, to: signed.to, note: signed.note });
 if (CARD.from || CARD.to) {
-  document.title = headline(CARD);
+  document.title = headline(CARD, EN);
   document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: new URL('./fonts/names.css', import.meta.url).href }));   // A name may contain characters missing from the trimmed fonts
 }
 
@@ -39,6 +45,7 @@ function load(i) {
   return p.ready ||= (async () => {
     const base = new URL(`./pages/${p.name}/`, import.meta.url).href;
     await new Promise(ok => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = base + 'page.css'; l.onload = l.onerror = ok; document.head.append(l); });
+    if (EN) await import('./en.js');   // Puts the English text in place before the page reads its settings
     p.mod = (await import(base + 'page.js')).default;
     p.el = document.createElement('section'); p.el.className = `page p-${p.name}`; p.el.inert = true;
     host.append(p.el);
@@ -66,7 +73,7 @@ async function go(i, fromHistory = false) {
     // Preload the next page in the background
     if (i + 1 < N) setTimeout(() => load(i + 1).then(() => pages[i + 1].mod.preload?.()).then(() => { if (!i && cur === i) return load(2).then(() => pages[2].mod.preload?.()); }).catch(() => {}), 600);   // Page 3 is by far the largest download, so it already starts on page 1
   } catch (e) {
-    console.error(e); toast('这一页没有加载出来，请检查网络后再试一次');
+    console.error(e); toast(T.broken);
   } finally {
     lockT = setTimeout(() => { host.style.pointerEvents = ''; }, 500);
     busy = false; if (queued !== null) { const q = queued; queued = null; go(...q); }
@@ -74,7 +81,7 @@ async function go(i, fromHistory = false) {
 }
 
 function drawDots() {
-  if (!dots.children.length) pages.forEach((_, i) => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', `第 ${i + 1} 页`); b.onclick = () => go(i); dots.append(b); });
+  if (!dots.children.length) pages.forEach((_, i) => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', T.page(i + 1)); b.onclick = () => go(i); dots.append(b); });
   [...dots.children].forEach((b, i) => { b.disabled = i > seen; i === cur ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'); });
 }
 
@@ -95,7 +102,7 @@ addEventListener('popstate', e => { if (Number.isInteger(e.state?.card)) go(e.st
 const btn = $('#sound'), hint = $('#sound-hint');
 let asleep = false;
 const showSound = on => {
-  btn.setAttribute('aria-pressed', on); btn.setAttribute('aria-label', on ? '声音已开，点一下静音' : '已静音，点一下打开声音');
+  btn.setAttribute('aria-pressed', on); btn.setAttribute('aria-label', on ? T.on : T.off);
   if (sound.running || !on) hint.classList.remove('on');
 };
 for (const e of ['pointerdown', 'keydown']) btn.addEventListener(e, () => { asleep = sound.on && !sound.running; });
