@@ -1,0 +1,40 @@
+/* The English card. Loaded after base.css on /en only. English lines are longer than Chinese ones, so a few places need other sizes. Page styles load later than this file, so selectors here start with html to win */
+@font-face{font-family:"Card English";src:url(./fonts/en-text.woff2) format("woff2");font-weight:400 700;font-display:swap}
+@font-face{font-family:"Card Hand";src:url(./fonts/en-hand.woff2) format("woff2");font-display:swap}
+html:root{--title:"Card English","Card Name",serif;--text:"Card English","Card Name","Kaiti SC","KaiTi",serif}
+html body{line-height:1.5}
+/* Headings are in the bold weight of the text font, which is wide, so they are a little smaller than the Chinese ones */
+html .title{font-weight:700;font-size:clamp(26px,8.6cqw,38px)}
+html .p-cracker .line{font-weight:700;font-size:min(7.6cqw,33px)}
+html .p-stamps .slip h2{font-weight:700;font-size:20px}
+html .p-squishy .title{font-size:clamp(22px,7cqw,33px);white-space:nowrap}
+html .p-squishy .tag b{font-weight:700}
+html .p-squishy .receipt h2{font-weight:700;font-size:17.5px}
+html .p-fortune .result .title{font-size:clamp(20px,5.9cqw,28px)}
+/* Page 1 */
+html .p-cracker .sub{letter-spacing:.01em;font-size:min(4.4cqw,19px);white-space:nowrap}
+html .p-cracker .slip .q{margin-top:.6em}
+html .p-cracker .hint{letter-spacing:.04em}
+html .p-cracker .slip .q{text-wrap:balance}
+/* Page 2 */
+html .p-stamps .title{letter-spacing:.01em}
+html .p-stamps .sub{margin-top:.55em}
+html .p-stamps .aloft .line{padding-inline:28px;font-size:18px}
+html .p-stamps .slip p{line-height:1.42}
+@container (max-width:380px){html .p-stamps .acts{gap:8px}html .p-stamps .acts .btn.btn{padding-inline:13px;font-size:17px}html .p-stamps .slip div{padding-inline:17px}html .p-stamps .slip h2{font-size:18px}html .p-stamps .slip small{font-size:14px}html .p-stamps .sub{font-size:15.5px}}
+/* Page 3 */
+html .p-squishy .say{font-size:clamp(15.5px,4.3cqw,18.5px)}
+html .p-squishy .tip{font-size:15px;line-height:1.5}
+html .p-squishy .whole{font-size:13px;line-height:1.12}
+html .p-squishy .tag p{font-size:15px}
+html .p-squishy .tag b,html .p-squishy .tag.tag.right b{font-size:15.5px}
+html .p-squishy .receipt{font-size:13.5px}
+html .p-squishy .receipt small{font-size:13px}
+html .p-squishy .stamp{left:34%;width:61px}
+@container (max-width:374px){html .p-squishy .title{font-size:23px}}
+/* Page 4 */
+html .p-fortune .ink{font-family:"Card Hand","Card English","Card Name","Kaiti SC",cursive;font-weight:400;line-height:1.4}
+html .p-fortune .quip>span{font-size:16.5px}
+html .p-cracker .slip .a{text-wrap:balance}
+@container (max-width:380px){html .p-fortune .sub{font-size:15.5px}html .p-fortune .result .row .btn{padding-inline:18px}}
+@container (max-height:700px){html .p-squishy .receipt{font-size:12.5px;line-height:1.16}html .p-squishy .receipt h2{font-size:16px;line-height:1.2}html .p-squishy .stamp{width:60px}html .p-squishy .receipt{bottom:14px}}

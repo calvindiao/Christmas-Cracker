@@ -55,7 +55,7 @@ const html = () => `
       <div class="flapbox"><img class="flap" src="${I.flap}" alt=""></div>
       <img class="turn" src="${I.turn}" alt="">
       <img class="knob" src="${I.knob}" alt="">
-      <button class="hit tap" type="button" aria-label="敲敲玻璃罐"></button>
+      <button class="hit tap" type="button" aria-label="${T.glass}"></button>
       <button class="hit grip" type="button" aria-label="${T.knob}"></button>
     </div>
   </div>
@@ -186,7 +186,7 @@ function fillNote() {
     const fresh = () => { sense = p.appendChild(document.createElement('span')); sense.className = 'seg'; word = null; }; fresh();
     for (const c of letters(rows[i])) {
       if (c === ' ') { sense.append(' '); word = null; at += C.note.perChar * 0.5; continue; }
-      const stop = STOP.test(c), han = HAN.test(c); if (!word || (!stop && (han || word.han || word.childElementCount > 11))) { word = sense.appendChild(document.createElement('span')); word.className = 'word'; word.han = han; }
+      const stop = STOP.test(c), han = HAN.test(c); if (!word || (!stop && (han || word.han || word.childElementCount >= C.note.longWord))) { word = sense.appendChild(document.createElement('span')); word.className = 'word'; word.han = han; }
       const b = word.appendChild(document.createElement('b')), k = Math.sin(++n * 12.9898) * 43758.5453, r = k - Math.floor(k), q = (r * 7) % 1; b.textContent = c;
       b.style.cssText = `top:${((r - 0.5) * 0.11).toFixed(3)}em;font-size:${(0.96 + q * 0.08).toFixed(3)}em;rotate:${((q - 0.5) * (han ? 5 : 2)).toFixed(1)}deg;--dark:${(0.84 + r * 0.16).toFixed(2)}`; all.push([b, at]); at += C.note.perChar;
       if (stop) { at += C.note.stopPause; if (HAN.test(c)) fresh(); }
@@ -521,8 +521,8 @@ async function open() {
 }
 
 function result() {
-  state = 'result'; if (fresh) { mine = { id: sign.id, color }; chances.see(sign.id); } const w = $('.whole'); w.alt = `${sign.name}：${sign.say}`; $('.show').removeAttribute('aria-hidden');
-  $('.sr').textContent = `${sign.name}：${sign.say}`; $('.result').inert = false; $('.result').classList.add('on');
+  state = 'result'; if (fresh) { mine = { id: sign.id, color }; chances.see(sign.id); } const w = $('.whole'); w.alt = `${sign.name}${T.colon}${sign.say}`; $('.show').removeAttribute('aria-hidden');
+  $('.sr').textContent = `${sign.name}${T.colon}${sign.say}`; $('.result').inert = false; $('.result').classList.add('on');
   if (usedKeys) { live(); $('.save').focus({ preventScroll: true }); }
 }
 
@@ -580,7 +580,7 @@ async function save() {
   try {
     const blob = await poster(); if (me !== run) return;
     const how = await ctx.save(blob, C.poster.file(sign.name)); if (me !== run) return;
-    if (how === 'manual') { kept = () => { if (me === run && state === 'result') note(saved(), T.savedBtn); }; const k = $('.keep'), i = k.querySelector('img'); URL.revokeObjectURL(i.src); i.src = URL.createObjectURL(blob); i.alt = `${sign.name}：${sign.say}`; k.hidden = false; k.querySelector('button').focus({ preventScroll: true }); saveBtn(); }
+    if (how === 'manual') { kept = () => { if (me === run && state === 'result') note(saved(), T.savedBtn); }; const k = $('.keep'), i = k.querySelector('img'); URL.revokeObjectURL(i.src); i.src = URL.createObjectURL(blob); i.alt = `${sign.name}${T.colon}${sign.say}`; k.hidden = false; k.querySelector('button').focus({ preventScroll: true }); saveBtn(); }
     else if (how === 'saved') note(saved(), T.savedBtn); else note(T.declined);
   } catch { posterBlob = null; if (me === run) note(T.saveFailed); }
 }

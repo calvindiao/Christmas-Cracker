@@ -105,7 +105,7 @@ function choose() {
   return bag.pop();
 }
 
-const late = () => ctx.toast('邮票还在路上，请检查网络后再点一下');
+const late = () => ctx.toast(C.late);
 
 function draw() {
   if (!active) return;
@@ -165,7 +165,7 @@ const phrases = list => list.map(t => `<span>${t}</span>`).join('');
 
 function arrive(image) {
   const s = C.stamps[image];
-  el.name.textContent = s.name; el.value.textContent = `面值 ${s.value}`; el.text.innerHTML = phrases(s.text);
+  el.name.textContent = s.name; el.value.textContent = C.worth(s.value); el.text.innerHTML = phrases(s.text);
   el.result.classList.add('show'); el.spot.inert = false;
   el.spot.setAttribute('aria-label', s.alt);
 }
@@ -280,7 +280,7 @@ export default {
     el = { spot: q('.spot'), sub: q('.sub'), start: q('.start'), line: q('.aloft .line'), result: q('.result'), name: q('.name'), value: q('.value'), text: q('.text') };
     // Starts with the longest line, so the position is fixed from the beginning and nothing jumps later
     const long = C.stamps.reduce((a, b) => (b.text.join('').length > a.text.join('').length ? b : a));
-    el.name.textContent = long.name; el.value.textContent = `面值 ${long.value}`; el.text.innerHTML = phrases(long.text);
+    el.name.textContent = long.name; el.value.textContent = C.worth(long.value); el.text.innerHTML = phrases(long.text);
     q('.start .btn').onclick = q('.again').onclick = () => draw();
     q('.next').onclick = () => ctx.next();
     pointer(); reset();

@@ -18,6 +18,8 @@ export default {
 
   againLabel: '再抽一张',
   nextLabel: '看下一个惊喜',
+  worth: v => `面值 ${v}`,
+  late: '邮票还在路上，请检查网络后再点一下',   // The pictures have not loaded
 
   // Fronts of the stamps, one at random. No line breaks inside the parts of text. mark: where the postmark goes (from the centre of the stamp, -0.5 to 0.5), its width and its angle in radians. ink: ink colour
   stamps: [

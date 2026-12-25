@@ -262,7 +262,7 @@ export default {
             <div class="zone">
               <i class="glow"></i>
               <div class="arrows" aria-hidden="true"><span class="l">${img(A.arrow)}</span><span class="r">${img(A.arrow)}</span></div>
-              <button class="cracker" type="button" aria-label="拉开圣诞拉炮">
+              <button class="cracker" type="button" aria-label="${T.cracker}">
                 <span class="float"><span class="pull">
                   ${img(A.full, 'full')}<span class="half">${img(A.full)}<i class="lit"></i></span><span class="half">${img(A.full)}<i class="lit"></i></span>
                   <svg class="seam" viewBox="0 0 100 36.82" aria-hidden="true">

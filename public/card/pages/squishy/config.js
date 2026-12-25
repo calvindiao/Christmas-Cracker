@@ -94,6 +94,9 @@ export const CONFIG = {
     },
   },
   bell: '铃铛也能敲着玩，随便敲',
+  frame: name => `${name}捏捏乐，按住捏碎`,       // For screen readers
+  poster: name => `装在透明小袋里的${name}`,     // For screen readers
+  stuck: name => `${name}卡在半路上了`,          // Loading failed
 
   // Reward for finishing: a printed receipt with real numbers
   receipt: {
@@ -101,5 +104,6 @@ export const CONFIG = {
     rows: [['商品', d => d.name + ' 1 只'], ['捏了', d => d.count + ' 下'], ['碎成', d => d.pieces + ' 片'], ['用时', d => d.secs + ' 秒']],
     foot: [['烦恼', () => '已碎，概不退换'], ['找零', () => '一身轻松'], ['买单', d => d.from]],   // The last line appears only when card/config.js has a sender name
     close: '截图留念，点一下收起',
+    stamp: '',                                 // Picture of the round stamp. Empty uses squishy/card/stamp.webp
   },
 };

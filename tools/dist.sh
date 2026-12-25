@@ -4,7 +4,7 @@
 set -e
 mkdir -p "$1/squishy"; out=$(cd "$1" && pwd)
 cd "$(dirname "$0")/../public"
-cp -r index.html card assets "$out/"
+cp -r index.html en card assets "$out/"
 rm -rf "$out/card/fonts/names" "$out/card/fonts/names.css" "$out/card/lib" "$out/card/send.js" "$out/card/send.css"   # The sender page is only used on the real website
 cp -r squishy/card "$out/squishy/"
 for t in gingerbread sock snowman; do

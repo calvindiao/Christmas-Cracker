@@ -26,6 +26,7 @@ export default {
     title: 'Merry Christmas',               // The title is a picture. This text is for screen readers only
     sub: '拆一份来自冬夜的圣诞惊喜',
     note: ['在英式圣诞传统里，拉响圣诞拉炮', '就能拆出藏在里面的小礼物与祝福。'],
+    cracker: '拉开圣诞拉炮',                 // For screen readers
     hint: '点击拉开',                         // Dragging, two fingers and a flick also work, they are just not mentioned
     almost: '再用力一点点',                   // Shown briefly in the hint area when the pull was let go too early
     sideways: '往两边拉哦',                   // Hint after an up or down swipe

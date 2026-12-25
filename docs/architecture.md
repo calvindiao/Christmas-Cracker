@@ -23,6 +23,7 @@ flowchart LR
 | `snow.js` | Falling snow on one canvas, 30 frames per second, 15 on the squishy page |
 | `save.js` | Saves or shares a picture, with a long-press fallback |
 | `base.css` | Shared colours, type, buttons and page margins |
+| `en.js`, `en.css` | The English card: all its text, and the few sizes that differ. Loaded on `/en` only |
 | `sign.js` | Packs names and the note into a link. Used by the browser and by `api/card.js` |
 | `visits.js` | Counts visits on the live site, without the link code |
 | `send.js` | The sender page |
@@ -40,7 +41,15 @@ Each page is a folder in `public/card/pages/`: `cracker`, `stamps`, `squishy` an
 
 `/send` turns the sender's name, the recipient's name and an optional note into a link such as `/c/QWxpY2U`. The code is base64url text and is **not encrypted**: anyone holding the link can read the names and the note. They are not uploaded or stored when the link is made, but opening the link does send the code to the server as part of the address.
 
-Chat apps do not run scripts when they build a link preview. So `/c/:code` is served by `api/card.js`, which returns `public/index.html` with the names already written into the title and the preview tags. On hosts without functions, `/?c=code` opens the same signed card, without the personal preview.
+Links to the English card start with `/en`, such as `/en/c/QWxpY2U`.
+
+Chat apps do not run scripts when they build a link preview. So `/c/:code` is served by `api/card.js`, which returns `public/index.html`, or `public/en/index.html` for English, with the names already written into the title and the preview tags. On hosts without functions, `/?c=code` opens the same signed card, without the personal preview.
+
+## Two languages
+
+Both cards run the same code. `public/index.html` is Chinese and `public/en/index.html` is English, and the `lang` attribute of the page decides which one starts. On the English page, `app.js` loads `en.js` before the first page. It writes the English text over the Chinese text in each page's `config.js`, so artwork, timings and behaviour are shared, and the Chinese card downloads nothing extra.
+
+The jokes, the fortunes and the lines of the toys are written for each language, not translated. The pictures with lettering, the eight slips and the receipt stamp, have their own English copies in `public/assets/en/`.
 
 ## Opening a card again
 
@@ -67,7 +76,7 @@ The site runs on Vercel and deploys from `main`. `vercel.json` contains the rout
 
 - Pages are marked `noindex`, so search engines do not list personal cards.
 - Files under `/assets/` and `/squishy/` are cached for a day. After changing a file in `public/squishy/`, also change `version` in `public/card/pages/squishy/config.js`, or returning visitors keep the old copy.
-- Visits are counted with Vercel Web Analytics, which sets no cookies. A link code contains names, so `visits.js` reports every personal link as `/c`. To count visits on your own copy, change the host names in that file and turn on Web Analytics for your project.
+- Visits are counted with Vercel Web Analytics, which sets no cookies. A link code contains names, so `visits.js` reports every personal link as `/c`, or `/en/c` for the English card. To count visits on your own copy, change the host names in that file and turn on Web Analytics for your project.
 
 ### Running the server function
 
