@@ -39,7 +39,7 @@ put(cracker.text, {
 /* ---------- Page 2: the stamp ---------- */
 put(stamps, {
   title: 'The Night Post',
-  intro: 'Christmas stamps, napping in the wind.\nOne of them is meant for you.',
+  intro: 'Christmas stamps, waiting for the wind.\nOne of them is meant for you.',
   drawLabel: 'Let the wind pick one',
   flying: ['Don’t blink, here it comes…', 'Shh, it’s choosing where to land', 'The wind took ages to pick this one'],
   received: 'It’s yours!\nOne twirl, and it landed in your hands.',
@@ -49,7 +49,7 @@ put(stamps, {
   worth: v => `Worth ${v}`,
   late: 'The stamp is still on its way. Check your connection, then tap again',
   stamps: {
-    0: { alt: 'A stamp with Santa and a little reindeer', name: 'Santa Special', value: 'sweet dreams',
+    0: { alt: 'A stamp with Santa and a little reindeer', name: 'Santa Special', value: 'one sweet dream',
       text: ['There’s a whole winter of warmth tucked into his beard. Tonight, the little reindeer is bringing it to your door.'] },
     1: { alt: 'A stamp with two gingerbread men. One of them has a bite taken out of his head', name: 'Ginger Express', value: 'a sweet bite',
       text: ['“I didn’t fall,” says the one on the right. “Someone took a bite to check I was good enough for you.”'] },
@@ -99,15 +99,15 @@ put(squishy, {
         [.04, 'Careful, that’s my toe'],
         [.14, 'That crunch? Just an old walnut'],
         [.30, 'New size: one size fits nobody'],
-        [.48, 'Santa can only fit a gift card now'],
-        [.66, 'I’m nice and loose. Your turn, relax'],
+        [.48, 'I can only hold a gift card now'],
+        [.66, 'I’m nice and loose. Now you relax'],
         [.84, 'Nearly! Squash Monday in there too'],
         ['done', 'Flat as can be. No room for worries'],
       ],
       idle: ['My other half is still in the wash', 'Try the toe, it’s still crunchy', 'Don’t stop, I don’t smell'],
     },
     snowman: {
-      name: 'snowman', tag: ['Best before', 'you cheer up'],
+      name: 'snowman', tag: ['Best before', 'the big thaw'],
       load: 'Icy roads, snowman on the way',
       lines: [
         [0, 'Quick, squeeze me before I melt'],
@@ -117,10 +117,10 @@ put(squishy, {
         [.30, 'Such warm hands, I’ve gone all soft'],
         [.48, 'Deep down, I’m just whipped cream'],
         [.66, 'Where’s my carrot? Oh, never mind'],
-        [.84, 'A bit more and I’m off to see spring'],
+        [.84, 'One more squeeze and I’m a puddle'],
         ['done', 'I’ve melted. Now you can let go too'],
       ],
-      idle: ['Don’t just stand there, I’m not cold', 'Squeeze harder, I’ve got no bones', 'The hat is squishy too, help yourself'],
+      idle: ['Cold feet? I haven’t got any', 'Squeeze harder, I’ve got no bones', 'My hat’s squishy too, help yourself'],
     },
   },
   bell: 'The bell rings too, give it a tap',
@@ -139,11 +139,11 @@ put(squishy, {
 
 /* ---------- Page 4: the fortune machine ---------- */
 put(fortune.text, {
-  title: 'Catch Some Luck',
+  title: 'Try Your Luck',
   sub: 'No coins. Make a wish, turn the dial',
   subAgain: 'Back again? New wish, turn the dial',
-  titleOne: 'This Luck Is Yours',
-  subDone: 'Merry Christmas. Go enjoy your luck',
+  titleOne: 'This One’s Yours',
+  subDone: 'Merry Christmas. May it all come true',
   knob: 'Turn the dial to catch a lucky capsule',
   glass: 'Tap the glass jar',
   spinFirst: 'Turn the dial and catch a capsule first',
@@ -158,7 +158,7 @@ put(fortune.text, {
   openedRare: 'You found the secret one!',
   save: 'Save picture',
   home: 'Back to the machine',
-  take: 'Next surprise',
+  take: 'Last surprise',
   restart: 'Start over',
   saved: 'Saved. All the luck of the new year is yours',
   savedNote: 'Saved. There’s still a note waiting for you',
@@ -187,7 +187,7 @@ put(fortune, {
   quips: [
     'Turn the dial and see what drops',
     'Santa has just restocked. It’s all good news in there',
-    'Tap the glass, it wakes the luck up faster',
+    'Tap the glass. It wakes the luck up faster',
     'Smile while you turn. It makes the luck sweeter',
     'You never know your luck until you turn it',
   ],
@@ -203,7 +203,7 @@ put(fortune, {
   knocksDone: ['Easy! The luck in there is getting dizzy', 'Now they’ve all swapped places'],
   gingers: ['On tiptoe, the gingerbread man wishes you a merry Christmas', 'The gingerbread man ran all the way with that note', 'The gingerbread man smells delicious'],
   poster: {
-    title: 'My Christmas Fortune',
+    title: 'A Christmas Fortune',
     foot: 'Merry Christmas 2026',
     to: name => `For ${name}`,
     from: name => `From ${name}`,
@@ -217,10 +217,10 @@ const signs = {
   'best-luck': { name: 'All the Luck', say: 'That plan in your notes? This is its year. Tick off every little step, and let the good news roll in!', quip: 'Start with the smallest step, maybe even tonight' },
   breakthrough: { name: 'Breakthrough', say: 'Stuck on something? The answer will turn up on a walk or over a good dinner. Trust the new idea and go for it!', quip: 'The key may be in your pocket. Have another look' },
   'easter-egg': { name: 'Secret Treat', say: 'You found the secret one! Send me a screenshot and claim your treat. Coffee, bubble tea or a midnight snack, it’s on me!', quip: 'The rarest one! Save it to claim your treat' },
-  freedom: { name: 'Free Spirit', say: 'Laugh with friends till late, or curl up with a good show. Cancel the plans you never liked. This year, you make the rules!', quip: 'Rule number one: your happiness comes first' },
+  freedom: { name: 'Free Spirit', say: 'Laugh with friends till late, or curl up with a good show. Cancel the plans you hate. This year, you make the rules!', quip: 'Rule number one: your happiness comes first' },
   health: { name: 'Good Health', say: 'Good food, deep sleep, and mornings full of energy. Your body will thank you, and your doctor will be bored all year!', quip: 'Early night tonight. This one starts at the pillow' },
   koi: { name: 'Perfect Timing', say: 'Green lights all the way. Home just before the rain. A text from the one you’re missing. Expect a whole year of that!', quip: 'It’s already on its way. Get ready to catch it' },
-  travel: { name: 'Bon Voyage', say: 'Grab a bag and just go! New sunshine, streets you’ve never walked, sunsets worth stopping for. Take the whole world in.', quip: 'Your suitcase heard that. It’s waiting by the door' },
+  travel: { name: 'Bon Voyage', say: 'Grab a bag and just go! New sunshine, streets you’ve never walked, sunsets worth stopping for. Take it all in.', quip: 'Your suitcase heard that. It’s waiting by the door' },
   wealth: { name: 'Good Fortune', say: 'Money keeps finding its way into your pocket. Order the big dinner, buy the little treat. This year is for enjoying it!', quip: 'Leave some room in your pocket. There’s more coming' },
 };
 for (const s of fortune.signs) put(s, signs[s.id]);

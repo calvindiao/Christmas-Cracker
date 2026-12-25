@@ -13,13 +13,13 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent / 'public'
 SLIPS, OUT = ROOT / 'assets/fortune', ROOT / 'assets/en'
 FONT = str(pathlib.Path.home() / '.cache/card-fonts/PlaypenSans.ttf')
 LINES = {   # How many words go on each line. The ribbon leaves less room at the bottom, so the last lines are short
-    'best-luck': [5, 6, 4, 4, 2],
+    'best-luck': [5, 4, 5, 4, 3],
     'breakthrough': [3, 5, 7, 4, 5],
     'easter-egg': [5, 5, 4, 5, 4],
-    'freedom': [5, 7, 5, 4, 3],
+    'freedom': [5, 7, 5, 3, 3],
     'health': [4, 5, 5, 5, 3],
     'koi': [5, 5, 6, 4, 3],
-    'travel': [6, 4, 3, 4, 4],
+    'travel': [6, 4, 3, 3, 4],
     'wealth': [3, 5, 5, 5, 4],
 }
 
@@ -62,7 +62,7 @@ def plate():
 def rough(h, w):
     """How far each spot of a letter is pushed aside, and how much ink it holds. One set for all slips, moved along for each of them"""
     big = lambda a: np.asarray(Image.fromarray(a.astype(np.float32)).resize((w * 2, h * 2), Image.BICUBIC))
-    return big(cloud(h, w, 8, 100)), big(cloud(h, w, 8, 101)), (.97 + .05 * cloud(h, w, 30, 102) + .10 * grain(h, w, 103)).astype(np.float32)
+    return big(cloud(h, w, 8, 100)), big(cloud(h, w, 8, 101)), (.99 + .02 * cloud(h, w, 30, 102) + .10 * grain(h, w, 103)).astype(np.float32)
 
 
 def ink(h, w, draw, scale, seed):
@@ -90,7 +90,7 @@ def slip(job):
         f = font(47 * s, 700)
         x = mid * s - f.getlength(name) / 2
         for i, c in enumerate(name):                                      # Each letter sits a touch higher or lower, as in handwriting
-            d.text((x + f.getlength(name[:i]), (372 + 1.6 * np.sin(i * 2.4 + n)) * s), c, font=f, fill=255, anchor='ls')
+            d.text((x + f.getlength(name[:i]), (378 + 1.6 * np.sin(i * 2.4 + n)) * s), c, font=f, fill=255, anchor='ls')
 
     def body(d, s):
         for i, r in enumerate(rows):
