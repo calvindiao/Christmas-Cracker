@@ -2,6 +2,7 @@
 // A link can be opened by anyone, as often as they like
 import { BLURB, clean, cut, encode, gap, headline, NOTE } from './sign.js';
 import { save } from './save.js';
+import { countVisits } from './visits.js';
 import qrcode from './lib/qrcode.js';
 
 const $ = s => document.querySelector(s), from = $('#from'), to = $('#to'), note = $('#note'), form = $('#send form');
@@ -84,3 +85,4 @@ $('.bubble').onclick = e => { if (!ready()) e.preventDefault(); };
 if (!navigator.share) { $('#go').hidden = true; $('#copy').classList.remove('soft'); }   // Computers have no share sheet, so copying the link is the main button
 if (/MicroMessenger/i.test(navigator.userAgent)) { $('#go').hidden = true; $('#copy').classList.add('soft'); $('#pic').classList.remove('soft'); $('.row').before($('#pic')); }   // Opened in WeChat: sending a picture is most reliable, so the picture is the main button
 draw();
+countVisits();
