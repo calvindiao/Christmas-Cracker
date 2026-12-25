@@ -1,7 +1,6 @@
 // The sender page: enter names → get a link → send it. Names are only written into the link, they are not uploaded or stored on a server
-// Links for one person carry an id and belong to whoever pulls the cracker first. Each send uses a new id, so two people never get the same link
-import { BLURB, clean, cut, encode, gap, headline, NOTE, PEEK } from './sign.js';
-import { look } from './seat.js';
+// A link can be opened by anyone, as often as they like
+import { BLURB, clean, cut, encode, gap, headline, NOTE } from './sign.js';
 import { save } from './save.js';
 import qrcode from './lib/qrcode.js';
 
@@ -11,26 +10,18 @@ try { from.value = localStorage.getItem(KEY) || ''; } catch { /* Private browsin
 
 const names = () => ({ from: clean(from.value), to: clean(to.value), note: clean(note.value, NOTE) });
 const link = n => new URL('c/' + encode(n), root).href;
-// Keeps an id ready in advance: copying and sharing must finish at the moment of the tap and cannot wait for the network
-const RULE = { one: '一位朋友一条链接，转给别人就打不开', all: '群里谁都能打开，也能被转发出去' };
 const WECHAT = '微信里发图片更稳，图上带二维码\n朋友长按图片就能打开';
 /** After sending, tells the sender what to do next */
-function sent(n) { const el = $('.tip'); el.classList.add('sent'); el.textContent = n.id ? `这条${n.to ? `是给${/^[!-~]/.test(n.to) ? ' ' : ''}${n.to}${gap(n.to)}的` : '只给一位朋友'}\n发下一位，改好名字再点一次` : '链接好了，发到群里吧'; }
-const one = () => form.mode.value === 'one';
-const local = () => btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(9)))).replace(/\+/g, '-').replace(/\//g, '_');
-let spare = local();
-const refill = () => { spare = local(); fetch(new URL('api/seat', root), { cache: 'no-store' }).then(r => r.json()).then(r => { if (r.id) spare = r.id; }).catch(() => {}); };
-const peek = () => ({ ...names(), id: PEEK });
+function sent(n) { const el = $('.tip'); el.classList.add('sent'); el.textContent = n.to ? `这条是给${/^[!-~]/.test(n.to) ? ' ' : ''}${n.to}${gap(n.to)}的\n发下一位，改好名字再点一次` : '链接好了，发给朋友或群里都行'; }
 /** Takes a link that is ready to send */
-function take() { const n = names(); if (one()) { n.id = spare; refill(); } return { ...n, url: link(n) }; }
+function take() { const n = names(); return { ...n, url: link(n) }; }
 function draw() {
   note.style.height = 'auto'; note.style.height = note.scrollHeight + 2 + 'px';   // Longer text gets another line
   const b = $('.bubble b'), text = headline(names().from ? names() : { from: '你的名字', to: names().to });
   if (b.textContent !== text) { b.textContent = text; b.classList.remove('new'); void b.offsetWidth; b.classList.add('new'); }
   $('.bubble small').textContent = BLURB;
   $('.tip').classList.remove('sent'); $('.tip').textContent = WECHAT;
-  $('.rule').textContent = RULE[form.mode.value];
-  if (names().from) { $('.bubble').href = link(peek()); form.classList.remove('need'); } else $('.bubble').removeAttribute('href');
+  if (names().from) { $('.bubble').href = link(names()); form.classList.remove('need'); } else $('.bubble').removeAttribute('href');
 }
 /** Ask for a name first if there is none */
 function ready() {
@@ -89,8 +80,7 @@ $('#pic').onclick = async e => {
   btn.disabled = false;
 };
 $('#hold button').onclick = () => { $('#hold').hidden = true; URL.revokeObjectURL($('#hold img').src); };
-for (const r of form.mode) r.addEventListener('change', draw);
-$('.bubble').onclick = e => { if (ready()) look(encode(peek())); else e.preventDefault(); };
+$('.bubble').onclick = e => { if (!ready()) e.preventDefault(); };
 if (!navigator.share) { $('#go').hidden = true; $('#copy').classList.remove('soft'); }   // Computers have no share sheet, so copying the link is the main button
 if (/MicroMessenger/i.test(navigator.userAgent)) { $('#go').hidden = true; $('#copy').classList.add('soft'); $('#pic').classList.remove('soft'); $('.row').before($('#pic')); }   // Opened in WeChat: sending a picture is most reliable, so the picture is the main button
-refill(); draw();
+draw();

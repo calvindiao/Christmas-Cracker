@@ -109,16 +109,14 @@ export function createJar(canvas, sheet, onHit) {
     stir(v, dir = 1) { stir = v; stirDir = dir; if (v > 0.01) still = 0; },
     /** A knock on the glass. x and y go from 0 to 1 */
     knock(x, y, k = 1) { const X = x * UNIT.w, Y = y * UNIT.h; still = 0; for (const b of balls) { const d = Math.hypot(b.x - X, b.y - Y), f = Math.max(0.25, 1 - d / 620); b.vy -= 900 * f * k; b.vx += (b.x - X) / (d || 1) * 520 * f * k; } },
-    /** Picks a ball to drop out and returns its colour. avoid lists colours to skip */
-    release(color, avoid) {
-      const low = balls.filter(b => (color ? b.color === color : b.color !== 'white' && b.color !== avoid)).sort((p, q) => q.y - p.y);
+    /** Picks a ball to drop out and returns its colour */
+    release(color) {
+      const low = balls.filter(b => (color ? b.color === color : b.color !== 'white')).sort((p, q) => q.y - p.y);
       const b = low[color ? 0 : Math.random() * Math.min(5, low.length) | 0] || balls[0];
       b.out = true; out = { b, x: b.x, y: b.y, t: 0 }; still = 0; return b.color;
     },
     /** With reduced motion there is no sinking animation, the chosen ball is simply removed */
     finish() { if (!out) return; const b = out.b; balls = balls.filter(x => x !== b); out = null; dirty = true; },
-    /** Adds a ball of the same colour through the top of the jar */
-    refill(color) { const h = HOME.find(b => SPRITES[b[0]][0] === color); const b = make([h[0], 560 + Math.random() * 100, 150, h[3]]); balls.push(b); still = 0; },
     settle(n = 420) { const f = onHit; onHit = () => {}; for (let i = 0; i < n; i++) sub(H); onHit = f; for (const b of balls) { b.vx = b.vy = b.va = 0; } still = 9; dirty = true; },
     /** For testing: position of every ball */
     peek: () => balls.map(b => ({ x: b.x, y: b.y, r: b.r, out: !!b.out })),

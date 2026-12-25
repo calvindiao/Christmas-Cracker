@@ -4,10 +4,8 @@ const deco = f => new URL('../../../assets/deco/' + f, import.meta.url).href;   
 const url = f => new URL(A + f, import.meta.url).href;
 
 export const CONFIG = {
-  chances: 2,              // One capsule each time the card is opened, and at most this many per person (counted for the whole browser, across links). After that they can only be viewed again. 0 means no limit (senders previewing their own card have none either). The snow has room for two at most
   force: '',               // Always draws this slip, for testing, for example koi. Leave empty for random
   autoOpenAfter: 4.5,      // How many seconds the capsule waits in front of the viewer before opening by itself. 0 means it must be tapped
-  autoOpenAgain: 2.2,       // Shorter wait from the second one on
   dragToTurn: 120,         // How many degrees of dragging the knob count as a full turn
   cardWidth: 0.73,         // Share of the width taken by the open slip. Tap it to enlarge
   quipEvery: 5.2,          // How many seconds until the line below the machine changes
@@ -17,33 +15,24 @@ export const CONFIG = {
     sub: '不用投币，许个愿，转一下旋钮',
     subAgain: '又见面啦，许个新的愿，转一下旋钮',              // Received one last time and has now opened the card again
     titleOne: '好运归你',                                     // Title after returning to the machine with a fortune
-    titleFull: '好事成双',
     subDone: '圣诞快乐，愿你天天有好事',
     knob: '转动旋钮，接一颗装着好运的扭蛋',                        // For screen readers
     spinFirst: '先转一下旋钮，接一颗扭蛋再说',                // Tapped the gingerbread man before catching a capsule. The note always comes after it
-    openFirst: '先点开雪地上的扭蛋，再来找他',                 // The same for someone who has caught everything already
     hint: '往下看，转一转中间那个旋钮',                        // Tapped another part of the machine
     knob2: '都敲醒啦，快拧下面那个旋钮',                       // Keeps knocking on the glass
     more: '再多转一点点，它快出来了',                          // Let go before the knob was turned far enough
-    turnAgain: '再转一下，刚才那颗还在等你',                   // Turned it last time but closed the page before seeing the slip
     turning: '别急，好运正在排队下来',
     dropping: '有一颗自己举手了',
     egg: '就是它，点一下打开',
     opened: '圣诞快乐 好运归你',                               // The comma of the title font sits in the middle of its box, so no punctuation here
     openedFrom: name => `${name} 祝你圣诞快乐`,                // Used when the main settings contain a sender name
     openedRare: '接到隐藏款了',
-    openedLast: '好事成双 都归你',
-    openedLastRare: '好事成双 还有隐藏款',
     save: '保存这张签',
-    again: '再接一颗',
-    other: i => ['看第一张', '看第二张'][i],
     home: '回扭蛋机',
     take: '收下这份好运',                                     // After the slip, back to the machine, where the gingerbread man holds out the closing note
     restart: '从头再玩',
-    restartFull: '从头再看',                                   // Everything received, coming back will not add another
     saved: '收好了，新一年的好运归你',
     savedNote: '收好了，还有张纸条等你',                      // The note has not been read yet
-    preview: '（预览）',                                       // Follows the line below the slip when the sender is previewing, and is printed on the saved picture too
     savedBtn: '已收好',
     saveAgain: '再存一次',
     look: '点一下签，放大看',
@@ -59,7 +48,6 @@ export const CONFIG = {
     reply: name => `回到聊天里，跟${name}说一声吧`,
     replyAny: '回到聊天里，跟寄卡的人说一声吧',
     keptOne: '你的好运在雪地上，点开还能再看',
-    keptTwo: '两颗好运都在雪地上，点开还能再看',
     knobDone: '旋钮，你的好运已经在雪地上了',                  // For screen readers
     declined: '没关系，想存的时候再点一次',
     manual: '长按图片，存进相册或发给朋友',
@@ -81,21 +69,14 @@ export const CONFIG = {
     size: 19, min: 12,       // Font size. Shrinks to min when the text does not fit
     perChar: 0.12, stopPause: 0.2, rowPause: 0.3, longest: 4.4,      // Written one character at a time: seconds per character, pauses after punctuation and at line breaks, and the longest time for the whole note
   },
-  // Lines that take turns for someone who received one last time and opened the card again
-  quipsAgain: ['先转一下中间的旋钮，再接一颗', '上一颗在雪地上，点开还能再看', '这一颗要许个更大的愿', '转旋钮的时候笑一下，签会更甜'],
-  // Said in order when the knob is turned after receiving one. Never mentions a used-up limit. spentOnce: done for this visit, more next time. spent: everything received, without suggesting there will be more
-  spentOnce: [
-    '旋钮说这次转够了，下次见面再转',
+  // Lines that take turns for someone who opens the card again
+  quipsAgain: ['先转一下中间的旋钮，再接一颗', '这一颗要许个更大的愿', '转旋钮的时候笑一下，签会更甜'],
+  // Said in order when the knob is turned again after catching a capsule. Opening the card again always gives another one
+  spent: [
+    '想再接一颗？重新打开贺卡就有',
     '好运要一颗一颗来，这颗已经是你的了',
     '姜饼人摇摇头，说好运已经在你这儿了',
     '剩下的扭蛋睡着了，嘘，轻一点',
-  ],
-  spent: [
-    '剩下的扭蛋商量了一下，决定在里面过年',
-    '旋钮转晕了，要睡到明年圣诞',
-    '口袋太满好运会掉出来，两颗刚刚好',
-    '姜饼人摇摇头，说好运已经在你这儿了',
-    '圣诞老人说，剩下的留给下一位',
   ],
   spentEvery: 2.2,         // Each line above stays for at least this many seconds, however often it is tapped
   // One of these at random when the glass is knocked

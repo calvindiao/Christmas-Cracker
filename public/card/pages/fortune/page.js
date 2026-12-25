@@ -17,12 +17,12 @@ const seg = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/[^，�
 let root, ctx, $, jar, confetti, sheet, ro;
 let state = 'idle', raf = 0, last = 0, clock = 0, tl = null, run = 0;
 let box = { w: 390, h: 844 }, m = {};              // Size of the stage and the key positions on it
-let knob = 0, bag = [], sign = null, color = 'coral', usedKeys = false;
+let knob = 0, sign = null, color = 'coral', usedKeys = false;
 const NOD = 7; let nod = 0, quipAt = 0, quipIndex = 0, float = 0, posterBlob = null;
-let rounds = 0, pace = 1, turnedAt = 0, knocked = 0, refused = 0, refusedAt = -9;   // Turns so far in this visit, playback speed, knocks on the glass, and turns after everything was received
-let chances, limit = 0, drawn = false, fresh = false;               // Fortunes received; the most allowed, 0 for no limit; whether this visit already had one; whether the slip on screen was just drawn or is being viewed again
-const COLORS = ['white', 'coral', 'blue', 'yellow', 'pink', 'green', 'brown'], PAIR = [{ tilt: -9 }, { tilt: 8 }];      // The two capsules on the snow, each tilted a little
-const tucked = PAIR.map(() => ({ o: 0, up: 0, dx: 0, spin: 0, squash: 0 }));
+let pace = 1, turnedAt = 0, knocked = 0, refused = 0, refusedAt = -9;   // Playback speed, knocks on the glass, and turns after this visit's capsule was caught
+let chances, mine = null, fresh = false;               // Fortunes seen lately; the capsule of this visit, { id, color }; whether the slip on screen was just drawn or is being viewed again
+const COLORS = ['white', 'coral', 'blue', 'yellow', 'pink', 'green', 'brown'], TILT = -9;      // The opened capsule leans a little on the snow
+const tucked = { o: 0, up: 0, dx: 0, spin: 0, squash: 0 };
 const egg = {}, card = {}, burst = {};
 const loaded = new Map();
 
@@ -61,9 +61,9 @@ const html = () => `
   </div>
   <picture><source media="(orientation:landscape) and (max-height:479px)" srcset="${I.snowWide}"><img class="snow near" src="${I.snowNear}" alt=""></picture>
   <img class="snow cast" src="${I.cast}" alt="">
-  <div class="tuck">${PAIR.map(() => `<button class="kept" type="button" hidden><span><i class="w"></i><i class="g"></i></span></button>`).join('')}<img class="ginger" src="${I.ginger}" alt=""></div>
+  <div class="tuck"><button class="kept" type="button" hidden><span><i class="w"></i><i class="g"></i></span></button><img class="ginger" src="${I.ginger}" alt=""></div>
   <img class="snow front" src="${I.snowFront}" alt="">
-  <div class="shades" aria-hidden="true">${`<img src="${I.shade}" alt="">`.repeat(3)}</div>
+  <div class="shades" aria-hidden="true">${`<img src="${I.shade}" alt="">`.repeat(2)}</div>
   <button class="note" type="button" hidden><img src="${I.note}" alt=""><img class="pin" src="${I.holly}" alt=""><span class="ink"><span class="to"></span><span class="said"></span><span class="by"></span></span></button>
   <button class="offer" type="button" aria-label="${T.noteOpen}" hidden></button>
   <p class="quip"><span class="off"></span><span class="off"></span></p>
@@ -90,7 +90,7 @@ const html = () => `
     <h2 class="title head2"></h2><button class="slot" type="button" aria-label="${T.look}"></button><p class="line"></p>
     <div class="row"><button class="btn soft again" type="button">${T.again}</button><button class="btn save" type="button">${T.save}</button></div>
     <p class="look-hint">${T.look}</p>
-    <div class="foot-row"><button class="link home" type="button">${T.home}</button><button class="link restart" type="button">${T.restart}</button></div>
+    <div class="foot-row"><button class="link restart" type="button">${T.restart}</button></div>
   </div>
   <p class="back-hint" aria-hidden="true">${T.unlook}</p>
   <p class="sr" role="status"></p>
@@ -117,10 +117,10 @@ function layout() {
   const base = rig.y + rig.h, bury = Math.min(34, rig.w * 0.095), pos = (k, x, y, w, h) => { const e = $(k).style; e.left = x + 'px'; e.top = y + 'px'; e.width = w + 'px'; e.height = h + 'px'; };
   pos('.snow.far', 0, base - bury * 1.9, box.w, bury * 5); pos('.snow.near', 0, base - bury, box.w, box.h - base + bury + 2);      // The snow reaches the bottom of the screen
   pos('.snow.cast', rig.x + rig.w * 0.1, base - bury + (box.h - base + bury) * 0.1 - 1, rig.w * 1.04, rig.w * 0.16);
-  root.querySelectorAll('.kept').forEach((k, i) => { const T2 = m.tuck / 0.89; k.style.width = k.style.height = T2 + 'px'; k.style.left = keptAt(i).x - T2 / 2 + 'px'; k.style.top = keptAt(i).y - T2 / 2 + 'px'; });
+  const T2 = m.tuck / 0.89, kp = keptAt(); pos('.kept', kp.x - T2 / 2, kp.y - T2 / 2, T2, T2);
   const front = box.w * 190 / 1080; pos('.snow.front', 0, m.ground - 5 - front * 0.17, box.w, front);      // The snow edge at the very front covers the lower edge of the capsules and the gingerbread man
   const g = $('.ginger').style, gw = Math.max(46, rig.w * 0.185); m.gx = Math.min(rig.x + rig.w * 0.93, box.w - gw * 0.52); g.width = gw + 'px'; g.left = m.gx - gw / 2 + 'px'; g.bottom = box.h - m.ground + 2 + 'px'; Object.assign($('.offer').style, { left: m.gx - gw * 1.45 + 'px', top: m.ground - gw * 1.45 + 'px', width: gw * 2.05 + 'px', height: gw * 1.7 + 'px' });
-  root.querySelectorAll('.shades img').forEach((e, i) => { const big = i < 2 ? m.tuck : gw * 0.8, x = i < 2 ? keptAt(i).x : m.gx, y = i < 2 ? keptAt(i).y + m.tuck / 2 : m.ground - 1; e.style.width = big * 1.5 + 'px'; e.style.left = x - big * 0.18 + 'px'; e.style.top = y - big * 0.1 + 'px'; });
+  root.querySelectorAll('.shades img').forEach((e, i) => { const big = i ? gw * 0.8 : m.tuck, x = i ? m.gx : kp.x, y = i ? m.ground - 1 : kp.y + m.tuck / 2; e.style.width = big * 1.5 + 'px'; e.style.left = x - big * 0.18 + 'px'; e.style.top = y - big * 0.1 + 'px'; });
   layNote(); const lh = $('.look-hint').style; lh.top = m.cy + cardH / 2 + Math.min(12, 4 + cardH * 0.025) + 'px'; lh.left = m.cx - 100 + 'px';
   const tip = $('.tip').style; tip.top = m.cy + m.egg * 0.5 + 34 + 'px'; tip.left = m.cx - slot.w / 2 + 'px'; tip.width = slot.w + 'px';
   jar.resize(rig.w, Math.min(devicePixelRatio || 1, 2.5)); confetti.resize(box.w, box.h);
@@ -128,15 +128,11 @@ function layout() {
   paint();
 }
 
-/** Centre of capsule number i on the snow, next to each other on the left of the machine. On small screens the capsule cannot shrink with the machine, so it moves left and up a little */
-function keptAt(i) {
+/** Centre of the opened capsule on the snow, at the left of the machine. On small screens the capsule cannot shrink with the machine, so it moves left and up a little */
+function keptAt() {
   const { x, w } = m.rig, more = m.tuck - w * 0.178, right = x + w * 0.268 - more * 1.4;
-  return { x: i ? right : Math.max(right - Math.max(w * 0.158, m.tuck * 0.9), m.tuck * 0.56 + 4), y: m.ground + (more ? -3 : 2) + (i ? m.tuck * 0.09 : 0) - m.tuck / 2 };      // The second one stands a little in front and slightly overlaps the first
+  return { x: Math.max(right - Math.max(w * 0.158, m.tuck * 0.9), m.tuck * 0.56 + 4), y: m.ground + (more ? -3 : 2) - m.tuck / 2 };
 }
-/** Everything received, there will be no more */
-const full = () => !!limit && chances.kept.length >= limit;
-/** No more turns in this visit: either this one is used, or everything has been received */
-const over = () => !!limit && (drawn || full());
 
 // ---------- Every frame, turn the state into transforms ----------
 // Turn first, then squash: whatever the rolling angle, it is squashed towards the ground
@@ -162,16 +158,15 @@ function paint() {
       for (const [el, a] of [[t, card.top], [b, card.bot]]) { const bk = a > 90; el.children[1].style.opacity = +bk; el.children[0].style.opacity = +!bk; el.children[2].style.opacity = 0.34 * Math.sin(clamp(a, 0, 180) * Math.PI / 180); }
     }
   }
-  const shades = $('.shades').children;
-  root.querySelectorAll('.kept').forEach((k, i) => { const t = tucked[i]; k.style.opacity = t.o; const air = clamp(t.up / (m.tuck * 3)), ball = k.children[0], gr = shades[i];      // The higher above the ground, the smaller and lighter the shadow
-    ball.style.transform = `translate(${t.dx.toFixed(1)}px,${(-t.up).toFixed(1)}px) scale(${(1 + t.squash * 0.8).toFixed(3)},${(1 - t.squash).toFixed(3)})`; ball.children[0].style.transform = `rotate(${(PAIR[i].tilt + t.spin).toFixed(1)}deg)`;
-    gr.style.transform = `translateX(${(t.dx * 0.5).toFixed(1)}px) scale(${(1 - 0.6 * air).toFixed(3)})`; gr.style.opacity = t.o * (1 - air); });
+  const k = $('.kept'), t = tucked, air = clamp(t.up / (m.tuck * 3)), ball = k.children[0], gr = $('.shades').children[0]; k.style.opacity = t.o;      // The higher above the ground, the smaller and lighter the shadow
+  ball.style.transform = `translate(${t.dx.toFixed(1)}px,${(-t.up).toFixed(1)}px) scale(${(1 + t.squash * 0.8).toFixed(3)},${(1 - t.squash).toFixed(3)})`; ball.children[0].style.transform = `rotate(${(TILT + t.spin).toFixed(1)}deg)`;
+  gr.style.transform = `translateX(${(t.dx * 0.5).toFixed(1)}px) scale(${(1 - 0.6 * air).toFixed(3)})`; gr.style.opacity = t.o * (1 - air);
   if (note.on) paintNote();
   $('.knob').style.transform = state === 'idle' && !drag ? '' : `rotate(${knob.toFixed(2)}deg)`;
 }
 
 /** The gingerbread man moves together with his shadow */
-function ginger(x = 0, y = 0, turn = 0) { $('.ginger').style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) rotate(${turn.toFixed(2)}deg)`; const s = $('.shades').children[2].style; s.transform = `translateX(${x.toFixed(1)}px) scale(${(1 + y / 90).toFixed(3)})`; s.opacity = 1 + y / 60; }
+function ginger(x = 0, y = 0, turn = 0) { $('.ginger').style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) rotate(${turn.toFixed(2)}deg)`; const s = $('.shades').children[1].style; s.transform = `translateX(${x.toFixed(1)}px) scale(${(1 + y / 90).toFixed(3)})`; s.opacity = 1 + y / 60; }
 
 // ---------- Closing note: after a fortune, the gingerbread man throws it up and it floats down onto the glass jar ----------
 const HELD = 0.25;                                        // Size of the note while he holds it out
@@ -261,9 +256,9 @@ const cheer = p => ginger(0, -Math.abs(Math.sin(p * TAU)) * 12 * (1 - p * 0.5), 
 
 let aside = false;                                                        // The machine has made way for the slip
 const scene = (rig, veil) => { for (const k of ['.rig', '.snow.far', '.snow.near', '.snow.cast', '.tuck', '.snow.front', '.shades', '.note']) $(k).style.opacity = rig; $('.veil').style.opacity = veil; aside = rig < 0.5; };
-/** Whatever paper is in front gets the attention: the starry sky goes out of focus behind the slip and the note, and so does the machine behind the note. If a turn is left, the machine comes back into focus once the note could be read */
+/** Whatever paper is in front gets the attention: the starry sky goes out of focus behind the slip and the note, and so does the machine behind the note. */
 function focus() {
-  const noted = note.on && !note.wait && !note.bye && note.t >= LAND && /idle|spent/.test(state) && (note.big || over() || note.t < note.end + 3);
+  const noted = note.on && !note.wait && !note.bye && note.t >= LAND && /idle|spent/.test(state);
   root.classList.toggle('noted', noted); root.classList.toggle('hazy', noted || aside);
 }
 function resetShow() {
@@ -274,37 +269,28 @@ function resetShow() {
   $('.result').classList.remove('on', 'live', 'ready', 'swap'); $('.result').inert = true; $('.keep').hidden = true; $('.fx').classList.remove('under'); $('.head').style.opacity = 1; $('.head').style.transform = '';
 }
 
-/** Puts the capsules already seen on the snow. but is the one being held, which is left out for now */
-function tuck(but = '') {
-  const list = limit ? chances.kept : []; root.classList.toggle('tucked', !!list.length);
-  root.querySelectorAll('.kept').forEach((k, i) => {
-    const e = list[i], on = !!e && e.id !== but; Object.assign(tucked[i], { o: +on, up: 0, dx: 0, spin: 0, squash: 0 }); k.hidden = !on; if (!e) return;
-    k.setAttribute('aria-label', T.kept(C.signs.find(s => s.id === e.id).name)); for (const f of k.querySelectorAll('i')) f.style.backgroundImage = `url(${I.capsule(e.color)})`;
-  });
+/** Puts the capsule of this visit on the snow, unless it is being held right now */
+function tuck(held = false) {
+  const k = $('.kept'), on = !!mine && !held; root.classList.toggle('tucked', !!mine); Object.assign(tucked, { o: +on, up: 0, dx: 0, spin: 0, squash: 0 }); k.hidden = !on; if (!mine) return;
+  k.setAttribute('aria-label', T.kept(C.signs.find(s => s.id === mine.id).name)); for (const f of k.querySelectorAll('i')) f.style.backgroundImage = `url(${I.capsule(mine.color)})`;
 }
-/** Title and knob follow whether another one can be caught */
+/** Title and knob follow whether this visit already had its capsule */
 function heading() {
-  const done = over(), n = limit ? chances.kept.length : 0; $('.head .title').textContent = !done ? T.title : n > 1 ? T.titleFull : T.titleOne; $('.head .sub').innerHTML = seg(done ? T.subDone : n ? T.subAgain : T.sub);
-  $('.grip').setAttribute('aria-label', done ? T.knobDone : T.knob); $('.rig').classList.toggle('full', done);
+  $('.head .title').textContent = mine ? T.titleOne : T.title; $('.head .sub').innerHTML = seg(mine ? T.subDone : chances.had.length ? T.subAgain : T.sub);
+  $('.grip').setAttribute('aria-label', mine ? T.knobDone : T.knob); $('.rig').classList.toggle('full', !!mine);
 }
 const amid = f => gap([...f][0]) + f + gap(f);      // Names sit between Chinese characters, so Latin names get a space on both sides
-const quips = () => { const f = ctx.card.from, n = limit ? chances.kept.length : 0; return note.on && (over() || !limit) ? [f ? T.reply(amid(f)) : T.replyAny, ...(n ? [n > 1 ? T.keptTwo : T.keptOne] : [])] : over() ? [n > 1 ? T.keptTwo : T.keptOne] : n ? C.quipsAgain : C.quips; };
+const quips = () => { const f = ctx.card.from; return note.on ? [f ? T.reply(amid(f)) : T.replyAny, T.keptOne] : mine ? [T.keptOne] : chances.had.length ? C.quipsAgain : C.quips; };
 
-/** Fill in the text of the result page before measuring, so the slip never covers it. nth is which one it is, counted from 0 */
-function words(nth) {
-  const from = ctx.card.from, kept = chances.kept, isNew = !!limit && fresh, last = limit > 1 && nth === limit - 1, done = isNew || over(), read = !isNew && noteRead(), waits = !!limit && done && !read;
-  $('.result').classList.toggle('rare', !!sign.rare || last); $('.head2').textContent = sign.rare ? (last ? T.openedLastRare : T.openedRare) : last ? T.openedLast : from ? T.openedFrom(from) : T.opened;
-  // After a catch, lead back to the machine, where the note is held out. Once it is read, offer the other slip, or the machine if there is none. Without a limit (the sender previewing), turning again is always possible
-  const swap = kept.some(e => e.id !== sign.id) && T.other(nth ? 0 : 1), left = !limit ? [T.again, home] : done && !read ? [T.take, home] : done && swap ? [swap, other] : [T.home, home];
-  const link = done && swap ? (read ? [T.home, home] : [swap, other]) : null;
-  $('.again').textContent = left[0]; go.left = left[1]; $('.home').hidden = !link; if (link) { $('.home').textContent = link[0]; go.link = link[1]; }
-  // The red button is always on the right and is the next step: back to the note while unread, then saving
-  $('.row').append(waits ? $('.again') : $('.save')); $('.again').classList.toggle('soft', !waits); $('.save').classList.toggle('soft', waits); $('.result').classList.toggle('waits', waits); $('.look-hint').hidden = m.big === 1; $('.restart').textContent = full() || (isNew && last) ? T.restartFull : T.restart;
-  const l = $('.line'); l.style.minHeight = ''; l.innerHTML = seg(quip()); saveBtn();
+/** Fill in the text of the result page before measuring, so the slip never covers it */
+function words() {
+  const from = ctx.card.from, waits = fresh || !noteRead();
+  $('.result').classList.toggle('rare', !!sign.rare); $('.head2').textContent = sign.rare ? T.openedRare : from ? T.openedFrom(from) : T.opened;
+  // After a catch, lead back to the machine, where the note is held out. The red button is always on the right and is the next step: back to the note while unread, then saving
+  $('.again').textContent = waits ? T.take : T.home; $('.row').append(waits ? $('.again') : $('.save')); $('.again').classList.toggle('soft', !waits); $('.save').classList.toggle('soft', waits); $('.result').classList.toggle('waits', waits); $('.look-hint').hidden = m.big === 1;
+  const l = $('.line'); l.style.minHeight = ''; l.innerHTML = seg(sign.quip); saveBtn();
   layout(); l.style.minHeight = l.offsetHeight + 'px';
 }
-const quip = () => sign.quip + (ctx.card.owner ? T.preview : '');      // Slips drawn while the sender is previewing do not count and are marked as a preview
-const go = { left() {}, link() {} };                  // What the two changing buttons of the result page do
 let zoomed = false;
 /** Tap the slip to enlarge it to the full screen, tap again to put it back */
 function look(on) {
@@ -336,22 +322,14 @@ const S = {
   paper(up) { ctx.sound.noise({ dur: 0.2, vol: 0.17, freq: up ? 1700 : 2900, to: up ? 3600 : 1500, q: 0.6, attack: 0.03 }); ctx.sound.noise({ dur: 0.05, vol: 0.1, freq: 4200, q: 0.8, at: 0.17 }); },
 };
 
-// ---------- Drawing: slips already received do not come up again. Without a limit, a slip repeats only after all others had a turn ----------
+// ---------- Drawing: slips seen lately do not come up again until the others had their turn. A slip with odds keeps its own chance every time ----------
 function draw() {
-  const wait = limit && chances.waiting; if (wait) return C.signs.find(s => s.id === wait.id);
-  const had = limit ? chances.kept.map(e => e.id) : sign ? [sign.id] : [];
-  let next = C.force && !(limit && had.includes(C.force)) && C.signs.find(s => s.id === C.force);
-  next ||= C.signs.find(s => s.odds && !had.includes(s.id) && Math.random() < s.odds);      // Slips with odds use their own chance, the others share the rest equally
-  if (!next) { bag = bag.filter(s => !had.includes(s.id)); if (!bag.length) bag = C.signs.filter(s => !s.odds && !had.includes(s.id)); next = bag.splice(Math.random() * bag.length | 0, 1)[0]; }
-  if (limit) chances.add(next.id, next.capsule || pick(COLORS.slice(1)));
-  return next;
-}
-/** Picks a ball from the jar. A slip not seen last time keeps its colour. Two capsules get different colours so they can be told apart on the snow */
-function pickBall() {
-  const taken = limit && chances.kept[0]?.color, want = (limit && chances.waiting?.color) || sign.capsule; wear(jar.release(want === taken ? '' : want, taken));
-  if (limit) chances.paint(sign.id, color);
+  const force = C.signs.find(s => s.id === C.force), lucky = C.signs.find(s => s.odds && Math.random() < s.odds); if (force || lucky) return force || lucky;
+  const rest = C.signs.filter(s => !s.odds), left = rest.filter(s => !chances.had.includes(s.id)); return pick(left.length ? left : rest);
 }
 function show(s) { sign = s; root.querySelectorAll('.strip .f,.whole').forEach(i => { i.src = I.sign(s.id); }); }
+/** Picks a ball from the jar. Some slips come in a fixed colour */
+function pickBall() { wear(jar.release(sign.capsule)); }
 function wear(c) { color = c; for (const l of 'bftwg') $(`.c${l}`).style.backgroundImage = `url(${I.capsule(c)})`; }
 
 // ---------- Turning the knob ----------
@@ -371,7 +349,7 @@ function bindKnob() {
     const d = drag; drag = null; jar.stir(0); if (state !== 'idle') return;
     if (e.type === 'pointerup' && d.far < 24) return turn(1);           // Only a tap
     dragEnd = performance.now();
-    if (Math.abs(knob) > 25) { if (over()) refuse(); else say(T.more); }
+    if (Math.abs(knob) > 25) { if (mine) refuse(); else say(T.more); }
     const from = knob; tl = timeline(); tl.go(0, 0.45, p => { knob = from * (1 - p); }, back); tl.at(0.46, () => { tl = null; knob = 0; if (state === 'idle') $('.rig').classList.add('idle'); });
   };
   g.addEventListener('pointerup', end); g.addEventListener('pointercancel', end); g.addEventListener('lostpointercapture', end);
@@ -379,22 +357,22 @@ function bindKnob() {
   $('.tap').addEventListener('click', e => {
     if (state !== 'idle') return; const r = $('.rig').getBoundingClientRect();
     jar.knock(e.detail ? (e.clientX - r.left) / r.width : 0.5, e.detail ? (e.clientY - r.top) / r.height : 0.5);
-    ctx.sound.chime(1760, 0.05); ctx.sound.tone({ freq: 2300, to: 1900, dur: 0.05, vol: 0.06, type: 'triangle' }); if (over()) say(pick(C.knocksDone)); else if (++knocked === 2 || knocked > 4) hint(T.knob2); else say(pick(C.knocks));
+    ctx.sound.chime(1760, 0.05); ctx.sound.tone({ freq: 2300, to: 1900, dur: 0.05, vol: 0.06, type: 'triangle' }); if (mine) say(pick(C.knocksDone)); else if (++knocked === 2 || knocked > 4) hint(T.knob2); else say(pick(C.knocks));
   });
   let swipe = null; const tap = $('.tap');                               // Swiping across the glass makes the balls sway
   tap.addEventListener('pointerdown', e => { swipe = { x: e.clientX, y: e.clientY }; });
   tap.addEventListener('pointermove', e => { if (!swipe || state !== 'idle' || !(e.buttons || e.pressure) || Math.hypot(e.clientX - swipe.x, e.clientY - swipe.y) < 46) return; swipe = { x: e.clientX, y: e.clientY }; const r = $('.rig').getBoundingClientRect(); jar.knock((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height + 0.08, 0.5); });
   for (const n of ['pointerup', 'pointercancel']) tap.addEventListener(n, () => { swipe = null; });
-  $('.machine').addEventListener('click', e => { if (state === 'idle' && !e.target.closest('.hit')) { S.tick(); over() ? refuse() : hint(T.hint); } });      // Tapped another part of the machine
+  $('.machine').addEventListener('click', e => { if (state === 'idle' && !e.target.closest('.hit')) { S.tick(); mine ? refuse() : hint(T.hint); } });      // Tapped another part of the machine
   $('.knob').addEventListener('animationend', () => $('.rig').classList.remove('hey'));
   root.addEventListener('pointerdown', () => { if (state === 'turn' && clock - turnedAt > 0.8) pace = 2.6; });                       // Tap to speed it up
 }
 
 function turn(dir) {
   if (state !== 'idle') return;
-  if (over()) return spent(dir); if (note.on) ctx.reduced || note.t < 0 ? hideNote() : note.bye = clock;      // Turning again, so the note floats away first
-  state = 'turn'; const me = ++run, first = !rounds++; tl = timeline(); turnedAt = clock; pace = first ? 1 : 1.3; posterBlob = null; confetti.clear(); resetShow(); root.scrollTop = 0;
-  const nth = limit ? chances.kept.length : rounds - 1; fresh = true; show(draw()); words(nth);
+  if (mine) return spent(dir);
+  state = 'turn'; const me = ++run; tl = timeline(); turnedAt = clock; pace = 1; posterBlob = null; confetti.clear(); resetShow(); root.scrollTop = 0;
+  fresh = true; show(draw()); words();
   $('.rig').classList.remove('idle', 'hey'); lock(true);
   if (ctx.reduced) return calm(me);
 
@@ -417,7 +395,7 @@ function turn(dir) {
   tl.at(t3 + 0.05, () => { egg.o = 1; });
   tl.go(t3, 0.16, p => { $('.flap').style.transform = `rotateX(${(p * 112).toFixed(1)}deg)`; }, out3);
   tl.go(t3, 0.4, (_, p) => { const k = 0.5 + 0.52 * out3(clamp(p * 1.6)) + Math.sin(p * 24) * 0.05 * p; egg.s = m.s0 * k; egg.sx = 1 - 0.1 * p; egg.sy = 1 + 0.08 * p; egg.r = -14 + Math.sin(p * 21) * 9; egg.y = m.holeY + m.s0 * m.egg * 0.05 * p; });
-  const stuck = nth % 2 === 0, wait = stuck ? 0.98 : 0;                // The first one gets stuck, and the gingerbread man runs over to give it a push
+  const stuck = !chances.had.length || Math.random() < 0.35, wait = stuck ? 0.98 : 0;                // The very first one gets stuck, later ones only sometimes, and the gingerbread man runs over to give it a push
   if (stuck) {
     const jam = t3 + 0.4, hit = jam + 0.82;
     tl.at(t3, () => say(T.stuck));
@@ -428,11 +406,11 @@ function turn(dir) {
     tl.go(hit, 0.42, (_, p) => { $('.machine').style.transform = p < 1 ? `rotate(${(Math.sin(p * 26) * -1.5 * (1 - p)).toFixed(3)}deg)` : ''; });
     tl.go(hit + 0.06, 0.5, (_, p) => { ginger(far() * (1 - p), -Math.sin(p * Math.PI) * 20, -26 * (1 - p)); });
   }
-  const t4 = t3 + 0.4 + wait, side = nth || Math.random() < 0.5 ? 1 : -1, far2 = first && !stuck, turnBy = d => d / (m.egg * 0.445 * m.s1) * 180 / Math.PI;      // Turns by exactly as many degrees as it has rolled
+  const t4 = t3 + 0.4 + wait, side = Math.random() < 0.5 ? 1 : -1, far2 = !stuck, turnBy = d => d / (m.egg * 0.445 * m.s1) * 180 / Math.PI;      // Turns by exactly as many degrees as it has rolled
   const g1 = () => m.ground - m.egg * 0.445 * m.s1, hole = () => m.holeX, x1 = () => m.mx + side * m.rig.w * 0.143, x2 = () => m.mx + side * m.rig.w * (far2 ? 0.275 : 0.143);   // Everything is computed live, so rotating the screen halfway does not misplace anything
   tl.at(t4, () => { S.pop(); confetti.puff(m.holeX, m.holeY); });
   tl.go(t4 + 0.34, 0.3, p => { $('.flap').style.transform = p < 1 ? `rotateX(${((1 - p) * 112).toFixed(1)}deg)` : ''; }, back);
-  // Bounces lower each time while rolling. From the second one on it bounces only once, to save time
+  // Bounces lower each time while rolling. One that got stuck bounces only once, to save time
   const hop = (at, d, xa, xb, ya, h, sa, sb, hard) => {
     tl.go(at, d, (_, p) => {
       egg.x = mix(xa(), xb(), p); egg.y = mix(ya(), g1(), p) - 4 * h * p * (1 - p); egg.s = mix(sa, sb, inOut(p)); egg.shadow = p > 0.35 || sa === sb ? 1 : p * 2.8;
@@ -466,9 +444,8 @@ function leap(t5, x, y, s, then) {
   tl.at(t6 + fly, then);
 }
 
-/** Turned again after receiving one: the knob goes half a turn and springs back, and the gingerbread man shakes his head */
+/** Turned again after catching this visit's capsule: the knob goes half a turn and springs back, and the gingerbread man shakes his head */
 function spent(dir) {
-  if (!$('.rig').classList.contains('full')) { heading(); tuck(); }      // Received in another tab
   if (ctx.reduced) { state = 'spent'; knob = 0; refuse(); tl = timeline(); tl.at(0.5, () => idle()); return; }      // Wait a moment so one click does not count twice
   reading(false); state = 'spent'; $('.rig').inert = true; $('.rig').classList.remove('idle'); tl = timeline(); pace = 1; root.scrollTop = 0; const from = knob, to = Math.abs(from) > 60 ? from : 105 * dir, t1 = to === from ? 0 : 0.34; let notch = Math.trunc(from / 30);
   const turnTo = v => { knob = v; const n = Math.trunc(v / 30); if (n !== notch) { notch = n; S.click(0.7); } };
@@ -478,21 +455,21 @@ function spent(dir) {
   tl.go(t1 + 0.3, 1, (_, p) => { ginger(0, 0, Math.sin(p * TAU * 2.5) * 14 * (1 - p)); });
   tl.at(t1 + 1.32, () => { idle(); if (usedKeys) $('.grip').focus({ preventScroll: true }); });
 }
-/** Playful lines after everything was received, said in order and each long enough to read. The two capsules on the snow hop as a reminder that they can still be opened */
+/** Playful lines after a capsule was caught, said in order and each long enough to read. The capsule on the snow hops as a reminder that it can still be opened */
 function refuse() {
   note.kick = clock; if (note.on && !noteRead()) { if (note.t < LAND) say(T.noteComing); return; }      // The note is on its way or being written, so say nothing else for now
   if (clock - refusedAt < C.spentEvery) return; refusedAt = clock;
-  const list = full() ? C.spent : C.spentOnce, text = list[refused++ % list.length]; say(text); $('.sr').textContent = text; nod = NOD - 0.12;
+  const text = C.spent[refused++ % C.spent.length]; say(text); $('.sr').textContent = text; nod = NOD - 0.12;
 }
-/** Tap a capsule on the snow: it jumps up and opens again */
-function revisit(i) {
-  const e = chances.kept[i], turned = knob; if (!/idle|spent/.test(state) || !e || (note.on && !note.wait && note.t < LAND)) return;      // The note is in the air: ignore the extra quick tap
+/** Tap the capsule on the snow: it jumps up and opens again */
+function revisit() {
+  const turned = knob; if (!/idle|spent/.test(state) || !mine || (note.on && !note.wait && note.t < LAND)) return;      // The note is in the air: ignore the extra quick tap
   if (note.on && !noteRead()) hideNote();                                  // Left before it was fully written: throw it again on return
-  state = 'turn'; const me = ++run; tl = timeline(); turnedAt = clock; pace = 1.4; posterBlob = null; confetti.clear(); resetShow(); root.scrollTop = 0; rounds++; const up = tucked.map(c => c.up);
-  fresh = false; show(C.signs.find(s => s.id === e.id)); wear(e.color); words(i); $('.rig').classList.remove('idle', 'hey'); lock(true); tuck(sign.id); tucked.forEach((c, j) => { c.up = up[j]; }); knob = 0;
+  state = 'turn'; const me = ++run; tl = timeline(); turnedAt = clock; pace = 1.4; posterBlob = null; confetti.clear(); resetShow(); root.scrollTop = 0; const { up } = tucked;
+  fresh = false; show(C.signs.find(s => s.id === mine.id)); wear(mine.color); words(); $('.rig').classList.remove('idle', 'hey'); lock(true); tuck(true); knob = 0;
   if (ctx.reduced) return calm(me, true); if (turned) tl.go(0, 0.3, p => { knob = turned * (1 - p); }, out3);
-  const s = m.tuck / 0.89 / m.egg; S.pop(0.5); Object.assign(egg, { o: 1, x: keptAt(i).x, y: keptAt(i).y - up[i], s, r: PAIR[i].tilt, shadow: 1 });
-  leap(0, () => keptAt(i).x, () => keptAt(i).y - up[i], s, () => { if (me !== run) return; state = 'egg'; open(); });
+  const s = m.tuck / 0.89 / m.egg; S.pop(0.5); Object.assign(egg, { o: 1, x: keptAt().x, y: keptAt().y - up, s, r: TILT, shadow: 1 });
+  leap(0, () => keptAt().x, () => keptAt().y - up, s, () => { if (me !== run) return; state = 'egg'; open(); });
 }
 
 /** The capsule stops in front of the viewer and sways gently until it is tapped */
@@ -503,7 +480,7 @@ async function ready(me) {
   tl = timeline(); pace = 1; let n = 0;
   const wobble = at => { tl.at(at, () => S.tick()); tl.go(at, 0.6, (_, p) => { if (state !== 'egg') return; const a = Math.sin(p * TAU * 2) * (1 - p) * (6 + n * 1.5); egg.r = a; egg.x = m.cx + a * 0.9; egg.leak = Math.min(0.8, 0.12 + n * 0.1 + Math.sin(p * Math.PI) * 0.3); }); tl.at(at + 0.6, () => { n++; wobble(at + 0.95); }); };
   wobble(0.12);
-  const auto = rounds > 1 ? C.autoOpenAgain : C.autoOpenAfter; if (auto) tl.at(auto, () => open());
+  if (C.autoOpenAfter) tl.at(C.autoOpenAfter, () => open());
 }
 
 /** Opening the capsule: the lid flies off, the paper parcel rises, and the two folds open one after the other */
@@ -511,7 +488,7 @@ async function open() {
   if (state !== 'egg') return;
   state = 'opening'; const me = run; $('.open').hidden = true; $('.tip').classList.remove('on');
   const src = I.sign(sign.id), wait = Promise.all([img(src), img(I.back), ...[...root.querySelectorAll('.strip .f,.whole')].map(i => i.decode().catch(() => {}))]);
-  tl = timeline(); pace = limit && chances.kept.some(e => e.id === sign.id) ? 1.5 : rounds > 1 ? 1.15 : 1; const t0 = 0.24;
+  tl = timeline(); pace = fresh ? 1 : 1.5; const t0 = 0.24;
   tl.go(0, t0, (_, p) => { const q = Math.sin(p * Math.PI * 0.5); egg.sy = 1 - 0.11 * q; egg.sx = 1 + 0.08 * q; egg.x = m.cx + Math.sin(p * 40) * 3 * p; egg.r = Math.sin(p * 34) * 2 * p; egg.leak = mix(0.4, 1, p); });
   tl.hold(t0, () => wait);                                                 // Waits here if the picture has not loaded, otherwise the rest of the animation would play all at once
   await wait; if (me !== run || state !== 'opening') return;
@@ -544,7 +521,7 @@ async function open() {
 }
 
 function result() {
-  state = 'result'; if (limit) { drawn ||= fresh; chances.see(sign.id); } const w = $('.whole'); w.alt = `${sign.name}：${sign.say}`; $('.show').removeAttribute('aria-hidden');
+  state = 'result'; if (fresh) { mine = { id: sign.id, color }; chances.see(sign.id); } const w = $('.whole'); w.alt = `${sign.name}：${sign.say}`; $('.show').removeAttribute('aria-hidden');
   $('.sr').textContent = `${sign.name}：${sign.say}`; $('.result').inert = false; $('.result').classList.add('on');
   if (usedKeys) { live(); $('.save').focus({ preventScroll: true }); }
 }
@@ -566,49 +543,32 @@ async function calm(me, seen) {
 function home() {
   if (state !== 'result') return;
   state = 'back'; run++; pace = 1; look(false); hush(); $('.result').classList.remove('on', 'live', 'ready'); $('.result').inert = true; $('.show').setAttribute('aria-hidden', 'true'); tl = timeline(); flatten();
-  const y = card.y, k = ctx.reduced ? 0 : 1, calm0 = card.calm, b0 = burst.o, i = limit ? chances.kept.slice(0, PAIR.length).findIndex(e => e.id === sign.id) : -1; ctx.sound.noise({ dur: 0.3, vol: 0.09, freq: 1200, to: 3800, q: 0.5, attack: 0.08 });
-  heading(); tuck(sign.id); if (over() || !limit) offer(1.2);
+  const y = card.y, k = ctx.reduced ? 0 : 1, calm0 = card.calm, b0 = burst.o, c = tucked; ctx.sound.noise({ dur: 0.3, vol: 0.09, freq: 1200, to: 3800, q: 0.5, attack: 0.08 });
+  heading(); tuck(true); offer(1.2);
   // The slip dips a little, then flies out of the picture. The machine lights up once it is gone
   tl.go(0, 0.44, (_, p) => { const e = p < 0.25 ? -0.035 * Math.sin(p / 0.25 * Math.PI) : ((p - 0.25) / 0.75) ** 2; card.calm = calm0 * (1 - p); card.y = y - k * (y + m.cardH * 0.6) * e; card.r = k * 9 * Math.max(0, e); card.s = 1 - k * 0.12 * Math.max(0, e); card.o = k ? 1 : 1 - p; burst.o = b0 * (1 - p); });
   tl.go(0.24, 0.32, p => { scene(p, 0.55 * (1 - p)); $('.head').style.opacity = p; }, inOut);
-  let t = 0.58;
-  if (i < 0) tl.at(0.3, () => { jar.refill(color); if (ctx.reduced) jar.settle(400); });
+  tl.at(0.4, () => { $('.kept').hidden = false; });
+  if (!k) tl.go(0.4, 0.3, p => { c.o = p; });
   else {
-    const c = tucked[i]; tl.at(0.4, () => { root.querySelectorAll('.kept')[i].hidden = false; });
-    if (!k) tl.go(0.4, 0.3, p => { c.o = p; });
-    else {
-      tl.go(0.4, 0.42, (e, p) => { c.o = 1; c.up = (keptAt(i).y + m.tuck) * (1 - e); c.dx = (m.cx - keptAt(i).x) * 0.7 * (1 - p); c.spin = 230 * (1 - p); }, in2);      // Falls along a curve from where the slip flew off, turning as it drops
-      tl.at(0.82, () => { S.thud(0.8); confetti.snow(keptAt(i).x, m.ground + 4, 0.8); });
-      tl.go(0.82, 0.3, (_, p) => { c.squash = Math.sin(p * TAU * 1.25) * 0.16 * (1 - p); });
-    }
-    tl.at(0.82, () => { quipIndex = 0; if (!note.on || noteRead()) say(quips()[0]); }); t = 1.14; nod = 0;
+    tl.go(0.4, 0.42, (e, p) => { c.o = 1; c.up = (keptAt().y + m.tuck) * (1 - e); c.dx = (m.cx - keptAt().x) * 0.7 * (1 - p); c.spin = 230 * (1 - p); }, in2);      // Falls along a curve from where the slip flew off, turning as it drops
+    tl.at(0.82, () => { S.thud(0.8); confetti.snow(keptAt().x, m.ground + 4, 0.8); });
+    tl.go(0.82, 0.3, (_, p) => { c.squash = Math.sin(p * TAU * 1.25) * 0.16 * (1 - p); });
   }
+  tl.at(0.82, () => { quipIndex = 0; if (!note.on || noteRead()) say(quips()[0]); }); nod = 0;
   tl.at(0.3, () => { $('.quip').style.opacity = 1; });
-  tl.at(t, () => { resetShow(); idle(); if (usedKeys) $(over() ? '.kept:not([hidden])' : '.grip')?.focus({ preventScroll: true }); });
+  tl.at(1.14, () => { resetShow(); idle(); if (usedKeys) $('.kept').focus({ preventScroll: true }); });
 }
 
 /** A key was pressed before the slip was flat: treat it as already flat */
 const flatten = () => { Object.assign(card, { top: 0, bot: 0, flat: 1, shade: 1, crease: 0.5, s: 1, r: 0 }); };
-
-/** Switches between two slips: this one slides out to one side, the other slides in from the opposite side */
-function other() {
-  const i = chances.kept.findIndex(e => e.id !== sign.id), e = chances.kept[i]; if (!e) return;
-  state = 'back'; const me = ++run, k = ctx.reduced ? 0 : 1, side = i ? 1 : -1, off = () => (box.w / 2 + m.cardW * 0.7) * side; pace = 1; look(false); posterBlob = null;
-  $('.result').classList.remove('live', 'ready'); $('.result').classList.add('swap'); $('.result').inert = true; tl = timeline(); S.paper(true); flatten();      // The button stays in place, only its text changes
-  tl.go(0, 0.3, p => { card.x = m.cx - k * off() * p; card.r = k * -7 * side * p; card.o = k ? 1 : 1 - p; }, in2);
-  tl.at(0.3, () => { if (me !== run) return; fresh = false; show(C.signs.find(s => s.id === e.id)); wear(e.color); words(i); card.o = 0; });
-  tl.hold(0.31, () => Promise.all([img(I.sign(e.id)), $('.whole').decode().catch(() => {})]));
-  tl.at(0.32, () => { S.paper(false); if (sign.rare) S.rare(); });
-  tl.go(0.32, 0.5, p => { card.o = k ? 1 : p; card.x = m.cx + k * off() * (1 - p); card.r = k * 7 * side * (1 - p); }, k ? back : p => p);
-  tl.at(0.62, () => { $('.result').classList.remove('swap'); result(); }); tl.at(1.1, live); tl.at(1.9, ready2);
-}
 
 /** Whether the machine and the capsules on the snow react to taps */
 function lock(on) { $('.rig').inert = $('.tuck').inert = on; }
 function idle() { state = 'idle'; tl = null; knob = 0; drag = null; pace = 1; lock(false); $('.rig').classList.add('idle'); }
 
 // ---------- Saving ----------
-const poster = () => posterBlob ||= makePoster(C, { ...sign, quip: quip() }, ctx.card);
+const poster = () => posterBlob ||= makePoster(C, sign, ctx.card);
 const saved = () => $('.result').classList.contains('waits') ? T.savedNote : T.saved;
 let kept = () => {};                                                     // What to do after the large picture for long-press saving is closed
 async function save() {
@@ -629,9 +589,9 @@ async function save() {
 function frame(ts) {
   raf = requestAnimationFrame(frame); const dt = clamp(last ? (ts - last) / 1000 : 0.016, 0, 0.05); last = ts; clock += dt; float += dt;
   tl?.step(dt * pace); if (ctx.reduced) float = 0; else { if (burst.o) burst.r += dt * 2.4; jar.step(dt, pace); }
-  if (/idle|spent/.test(state) && !ctx.reduced && over() && noteRead() && !note.big) {                 // After the note is written, the capsules on the snow hop now and then
-    nod += dt; tucked.forEach((c, i) => { const p = ((nod - i * 0.16) % NOD) / 0.46; c.up = nod > NOD && p > 0 && p < 1 ? Math.sin(p * Math.PI) * m.tuck * 0.2 : 0; c.squash = nod > NOD && p > 1 && p < 1.5 ? Math.sin((p - 1) * TAU) * 0.09 : 0; });
-  } else if (state === 'turn') for (const c of tucked) { c.up *= Math.exp(-dt * 16); c.squash *= Math.exp(-dt * 16); }      // Something else was tapped in mid-hop: put it back down
+  if (/idle|spent/.test(state) && !ctx.reduced && mine && noteRead() && !note.big) {                 // After the note is written, the capsule on the snow hops now and then
+    nod += dt; const c = tucked, p = (nod % NOD) / 0.46; c.up = nod > NOD && p > 0 && p < 1 ? Math.sin(p * Math.PI) * m.tuck * 0.2 : 0; c.squash = nod > NOD && p > 1 && p < 1.5 ? Math.sin((p - 1) * TAU) * 0.09 : 0;
+  } else if (state === 'turn') { tucked.up *= Math.exp(-dt * 16); tucked.squash *= Math.exp(-dt * 16); }      // Something else was tapped in mid-hop: put it back down
   card.zoom = ctx.reduced ? +zoomed : card.zoom + (zoomed - card.zoom) * (1 - Math.exp(-dt * 11));
   confetti.step(dt); jar.draw(); stepNote(dt); focus(); paint();
   if (state === 'idle' && !tl) {
@@ -646,19 +606,19 @@ export default {
     sheet = new Image(); sheet.src = I.balls; await sheet.decode().catch(() => {});
     jar = createJar($('.jar'), sheet, v => { if (state !== 'opening' && state !== 'result') S.clack(v); });
     confetti = createConfetti($('.fx'), await Promise.all([I.bits, I.star, I.flake, I.holly].map(img)));
-    limit = ctx.card.owner ? 0 : Math.min(C.chances, C.signs.length); chances = createChances(C.signs.map(s => s.id), COLORS);
-    resetShow(); bindKnob(); root.querySelectorAll('.kept').forEach((k, i) => { k.onclick = () => revisit(i); });
-    $('.open').onclick = open; $('.save').onclick = save; $('.again').onclick = () => { if (state === 'result') go.left(); }; $('.home').onclick = () => { if (state === 'result') go.link(); }; $('.restart').onclick = () => ctx.restart();
-    $('.note').onclick = () => reading(!note.big); $('.offer').onclick = openNote; $('.ginger').onclick = () => { if (state !== 'idle') return; if (note.wait) return openNote(); S.tick(); if (!note.on && !(over() && rounds)) return over() ? say(T.openFirst) : hint(T.spinFirst); if (!note.on) return openNote(); note.wave = clock; if (!note.on || noteRead()) say(pick(C.gingers)); };      // The note comes after a capsule: before that, tapping the gingerbread man only points to the knob
-    new MutationObserver(() => { if (ctx.stage.dataset.page === ctx.card.pages[0]) drawn = false; }).observe(ctx.stage, { attributes: true, attributeFilter: ['data-page'] });      // Going back to page 1 to start over counts as a new visit
+    chances = createChances(C.signs.filter(s => !s.odds).map(s => s.id));
+    resetShow(); bindKnob(); $('.kept').onclick = revisit;
+    $('.open').onclick = open; $('.save').onclick = save; $('.again').onclick = home; $('.restart').onclick = () => ctx.restart();
+    $('.note').onclick = () => reading(!note.big); $('.offer').onclick = openNote; $('.ginger').onclick = () => { if (state !== 'idle') return; if (note.wait) return openNote(); S.tick(); if (!mine) return hint(T.spinFirst); if (!note.on) return openNote(); note.wave = clock; if (noteRead()) say(pick(C.gingers)); };      // The note comes after a capsule: before that, tapping the gingerbread man only points to the knob
+    new MutationObserver(() => { if (ctx.stage.dataset.page === ctx.card.pages[0]) mine = null; }).observe(ctx.stage, { attributes: true, attributeFilter: ['data-page'] });      // Going back to page 1 to start over counts as opening the card again: the machine has a new capsule ready
     $('.keep button').onclick = () => { $('.keep').hidden = true; $('.save').focus({ preventScroll: true }); kept(); kept = () => {}; };
     $('.slot').onclick = () => { if (state === 'result') { const was = zoomed; look(!zoomed); if (zoomed !== was) S.paper(zoomed); } };
     addEventListener('keydown', () => { usedKeys = true; }, true); addEventListener('pointerdown', () => { usedKeys = false; }, true);
     ro = new ResizeObserver(layout); ro.observe(root); layout();
   },
   enter() {
-    run++; tl = null; jar.reset(); confetti.clear(); layout(); resetShow(); heading(); tuck(); idle(); posterBlob = null; last = 0; float = 0; quipIndex = 0; rounds = 0; knocked = 0; nod = NOD - 1; refusedAt = -9; root.scrollTop = 0; hideNote(); hush();
-    say(limit && chances.waiting ? T.turnAgain : quips()[0]); $('.sr').textContent = '';
+    run++; tl = null; jar.reset(); confetti.clear(); layout(); resetShow(); heading(); tuck(); idle(); posterBlob = null; last = 0; float = 0; quipIndex = 0; knocked = 0; nod = NOD - 1; refusedAt = -9; root.scrollTop = 0; hideNote(); hush();
+    say(quips()[0]); $('.sr').textContent = '';
     if (ctx.reduced) jar.settle(); cancelAnimationFrame(raf); raf = requestAnimationFrame(frame); this.preload();
   },
   leave() { state = 'left'; run++; look(false); reading(false); cancelAnimationFrame(raf); raf = 0; tl = null; drag = null; jar.stir(0); },
