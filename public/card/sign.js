@@ -18,7 +18,7 @@ export function encode({ from, to, note } = {}, max = NOTE) {
 }
 export function decode(code, note = NOTE) {
   try {
-    if (!code || code.length > 480) throw 0;
+    if (!code || code.length > 660) throw 0;   // The longest names and English note, at 3 bytes a letter, make 646 characters
     const bin = atob(code.replace(/-/g, '+').replace(/_/g, '/'));
     const [from, to, , said] = new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(bin, c => c.charCodeAt(0))).split('\n');
     return { from: clean(from), to: clean(to), note: clean(said, note) };
