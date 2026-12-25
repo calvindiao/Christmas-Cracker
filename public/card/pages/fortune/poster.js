@@ -15,6 +15,6 @@ export async function makePoster(C, sign, names) {
   c.drawImage(shadow, x - cw * 0.081, y - ch * 0.036, cw * 1.162, cw * 1.162 * shadow.height / shadow.width); c.drawImage(card, x, y, cw, ch);
   const line = (s, py, font, color = '#fff6e6') => { c.font = font; c.fillStyle = color; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.shadowColor = '#0c1f49'; c.shadowBlur = 18; let f = parseInt(font); while (c.measureText(s).width > W - 120 && f > 24) { f -= 2; c.font = font.replace(/\d+px/, f + 'px'); } c.fillText(s, W / 2, py); };
   line(P.title, 210, `92px ${title}`); if (to) line(to, 292, `44px ${text}`, '#f3d9a0');
-  line(sign.quip, 1690, `44px ${text}`); line([P.foot, from].filter(Boolean).join('　'), 1778, `34px ${text}`, '#f3d9a0');
+  const rows = P.rows?.(sign.quip) ?? [sign.quip]; rows.forEach((s, i) => line(s, 1690 - (rows.length - 1 - i) * 62, `44px ${text}`)); line([P.foot, from].filter(Boolean).join('　'), 1778, `34px ${text}`, '#f3d9a0');
   return new Promise((ok, no) => cv.toBlob(b => b ? ok(b) : no(new Error('toBlob')), 'image/png'));
 }

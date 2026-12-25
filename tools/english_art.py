@@ -13,14 +13,14 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent / 'public'
 SLIPS, OUT = ROOT / 'assets/fortune', ROOT / 'assets/en'
 FONT = str(pathlib.Path.home() / '.cache/card-fonts/PlaypenSans.ttf')
 LINES = {   # How many words go on each line. The ribbon leaves less room at the bottom, so the last lines are short
-    'best-luck': [4, 7, 5, 5, 2],
-    'breakthrough': [3, 5, 8, 4, 4],
+    'best-luck': [5, 6, 4, 4, 2],
+    'breakthrough': [3, 5, 7, 4, 5],
     'easter-egg': [5, 5, 4, 5, 4],
-    'freedom': [5, 7, 6, 4, 2],
+    'freedom': [5, 7, 5, 4, 3],
     'health': [4, 5, 5, 5, 3],
     'koi': [5, 5, 6, 4, 3],
-    'travel': [6, 4, 4, 4, 3],
-    'wealth': [5, 5, 5, 4, 3],
+    'travel': [6, 4, 3, 4, 4],
+    'wealth': [3, 5, 5, 5, 4],
 }
 
 
@@ -87,11 +87,14 @@ def slip(job):
         words = words[c:]
 
     def head(d, s):
-        d.text((mid * s, 352 * s), name, font=font(50 * s, 700), fill=255, anchor='mm')
+        f = font(47 * s, 700)
+        x = mid * s - f.getlength(name) / 2
+        for i, c in enumerate(name):                                      # Each letter sits a touch higher or lower, as in handwriting
+            d.text((x + f.getlength(name[:i]), (372 + 1.6 * np.sin(i * 2.4 + n)) * s), c, font=f, fill=255, anchor='ls')
 
     def body(d, s):
         for i, r in enumerate(rows):
-            d.text((mid * s, (456 + i * 46) * s), r, font=font(30 * s, 480), fill=255, anchor='mm')
+            d.text(((mid - 4) * s, (446 + i * 45) * s), r, font=font(32 * s, 480), fill=255, anchor='mm')
 
     out = clean.copy()
     for k, (draw, colour) in enumerate(((head, (203, 43, 37)), (body, (62, 38, 31)))):
