@@ -4,6 +4,7 @@ import { startSnow } from './snow.js';
 import { startMusic } from './music.js';
 import { save } from './save.js';
 import { codeOf, decode, headline } from './sign.js';
+import { countVisits } from './visits.js';
 
 // Use the names (and the note) from the link if it has them
 const code = codeOf(location), signed = decode(code);
@@ -108,3 +109,4 @@ if (!reduced && CARD.snow) startSnow($('#snow'), CARD.snow, () => stage.dataset.
 const start = clamp((parseInt(location.hash.slice(1), 10) || 1) - 1);
 window.__card = { go: i => go(i), ctx, pages, get current() { return cur; } };
 go(start);
+countVisits();

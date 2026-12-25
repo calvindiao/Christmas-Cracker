@@ -24,6 +24,7 @@ flowchart LR
 | `save.js` | Saves or shares a picture, with a long-press fallback |
 | `base.css` | Shared colours, type, buttons and page margins |
 | `sign.js` | Packs names and the note into a link. Used by the browser and by `api/card.js` |
+| `visits.js` | Counts visits on the live site, without the link code |
 | `send.js` | The sender page |
 
 Each page is a folder in `public/card/pages/`: `cracker`, `stamps`, `squishy` and `fortune`. A page is loaded only when it is needed, and the next one is fetched in the background while the current one is on screen. The interface is described in the [development guide](development.md#page-interface).
@@ -66,6 +67,7 @@ The site runs on Vercel and deploys from `main`. `vercel.json` contains the rout
 
 - Pages are marked `noindex`, so search engines do not list personal cards.
 - Files under `/assets/` and `/squishy/` are cached for a day. After changing a file in `public/squishy/`, also change `version` in `public/card/pages/squishy/config.js`, or returning visitors keep the old copy.
+- Visits are counted with Vercel Web Analytics, which sets no cookies. A link code contains names, so `visits.js` reports every personal link as `/c`. To count visits on your own copy, change the host names in that file and turn on Web Analytics for your project.
 
 ### Running the server function
 
