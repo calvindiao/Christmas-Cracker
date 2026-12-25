@@ -1,16 +1,13 @@
 # Architecture
 
-The card is a static site with two small server functions. There is no framework and no build step: what is in `public/` is what the browser gets.
+The card is a static site with one small server function. There is no framework and no build step: what is in `public/` is what the browser gets.
 
 ```mermaid
 flowchart LR
-  S[Sender page<br>send.html] -- asks for a link id --> Seat[api/seat.js]
-  S -- /c/code --> Chat[Chat app]
+  S[Sender page<br>send.html] -- /c/code --> Chat[Chat app]
   Chat -- reads title and picture --> CardFn[api/card.js]
   Chat -- friend taps --> CardFn
   CardFn -- index.html with names in the title --> Card[The card]
-  Card -- may I open, cracker pulled --> Seat
-  Seat <--> Blob[(Private Vercel Blob)]
 ```
 
 ## The card shell
@@ -27,7 +24,6 @@ flowchart LR
 | `save.js` | Saves or shares a picture, with a long-press fallback |
 | `base.css` | Shared colours, type, buttons and page margins |
 | `sign.js` | Packs names and the note into a link. Used by the browser and by `api/card.js` |
-| `seat.js`, `closed.js` | The browser side of the one-person rule, and the page shown when a cracker is already used |
 | `send.js` | The sender page |
 
 Each page is a folder in `public/card/pages/`: `cracker`, `stamps`, `squishy` and `fortune`. A page is loaded only when it is needed, and the next one is fetched in the background while the current one is on screen. The interface is described in the [development guide](development.md#page-interface).
@@ -37,7 +33,7 @@ Each page is a folder in `public/card/pages/`: `cracker`, `stamps`, `squishy` an
 1. **Cracker.** A spring in `page.js` drives the tension. Past the threshold, the picture is swapped for two halves that fly on computed paths, and `pop.js` generates the snap.
 2. **Stamps.** `paper.js` draws a sheet that really bends, using WebGL 2. `flight.js` is a set of pure functions from time to pose, so any frame can be checked on its own. Without WebGL the same flight runs with a flat picture.
 3. **Squishy.** The toy runs in an iframe from `public/squishy/` and talks to the page with `postMessage`. The messages are listed at the top of `public/squishy/card/embed.js`. The toy is built in the background while the stamp page is at rest, so the wait here is about one second.
-4. **Fortune.** `jar.js` is a small 2D physics simulation for the balls. `chances.js` remembers what this browser has drawn, and `poster.js` paints the picture that gets saved.
+4. **Fortune.** `jar.js` is a small 2D physics simulation for the balls. `chances.js` remembers which slips came up lately, and `poster.js` paints the picture that gets saved.
 
 ## Signed links
 
@@ -45,19 +41,13 @@ Each page is a folder in `public/card/pages/`: `cracker`, `stamps`, `squishy` an
 
 Chat apps do not run scripts when they build a link preview. So `/c/:code` is served by `api/card.js`, which returns `public/index.html` with the names already written into the title and the preview tags. On hosts without functions, `/?c=code` opens the same signed card, without the personal preview.
 
-## One link, one person
+## Opening a card again
 
-A link made with "send to one person" carries a 12-character id. It belongs to whoever **pulls the cracker** first. Just opening the page does not claim it.
+A link has no limits: anyone who has it can open the card, as often as they like. Each time the card is opened, or started over from page 1, there is a new random stamp and toy, and the machine gives one capsule.
 
-- The same browser, or the same network, counts as the same person. This covers opening the link in a chat app and then again in a normal browser.
-- The sender can preview their own link without claiming it.
-- Anyone else sees a friendly "this cracker has already been pulled" page.
-- Group links, and links without an id, stay open to everyone.
-- If the server or its storage cannot be reached, the card opens. A friend should not miss a card because of an outage.
+The fortune page remembers in `localStorage` which slips this browser saw lately, so the next visit brings a different one. The treat slip is separate and keeps its own 5% chance every time.
 
-The record for a link holds only keyed hashes of a random browser id and of the network address. Names and raw IP addresses are never written to it.
-
-The fortune page has its own limit: one draw per visit and two per browser, kept in `localStorage`.
+Links made by earlier versions carry an id on their third line. It is ignored, so they open like any other link.
 
 ## The lighter toy renderer
 
@@ -76,14 +66,12 @@ The site runs on Vercel and deploys from `main`. `vercel.json` contains the rout
 
 - Pages are marked `noindex`, so search engines do not list personal cards.
 - Files under `/assets/` and `/squishy/` are cached for a day. After changing a file in `public/squishy/`, also change `version` in `public/card/pages/squishy/config.js`, or returning visitors keep the old copy.
-- The one-person rule needs a **private** Vercel Blob store connected to the project, which provides `BLOB_READ_WRITE_TOKEN`. Without it every link simply stays open.
 
-### Running the server functions
+### Running the server function
 
-The plain static server is enough for working on the pages. To run `/c/...` links and the one-person rule locally, use the Vercel CLI:
+The plain static server is enough for working on the pages. To run `/c/...` links locally, use the Vercel CLI:
 
 ```sh
-npm install
 npx vercel dev
 ```
 

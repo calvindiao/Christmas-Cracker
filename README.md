@@ -76,7 +76,7 @@ Each toy also runs on its own, outside the card. [Pick one and play](https://gif
 - **The colours mix.** Bits of red hat and white icing bleed into the clay and stretch into marbled streaks.
 - **No sound files.** The snap of the cracker, the crunch of the shell and the music box playing *Silent Night* are all generated in the browser.
 - **Made for slower phones.** Inside the card, the toy uses a lighter renderer that picks its resolution by timing the device.
-- **Personal links.** The sender's name travels inside the link and appears in the chat preview. A one-person link belongs to whoever pulls the cracker first.
+- **Personal links.** The sender's name travels inside the link and appears in the chat preview. A link can be opened as often as you like, with a new stamp, toy and fortune each time.
 - **Easy to read.** Plain JavaScript modules, no framework and no build step.
 
 ## Run it locally
@@ -96,7 +96,7 @@ python3 -m http.server 8000 -d public
 | <http://localhost:8000/squishy/> | The three toys on their own |
 | <http://localhost:8000/send.html> | The sender page |
 
-Opening `index.html` by double-clicking does not work, because browsers block modules loaded from disk. The static server also does not run the two functions in `api/`, so the `/c/...` links made by the sender page only open on Vercel. See [Architecture](docs/architecture.md#running-the-server-functions) for running them.
+Opening `index.html` by double-clicking does not work, because browsers block modules loaded from disk. The static server also does not run the function in `api/`, so the `/c/...` links made by the sender page only open on Vercel. See [Architecture](docs/architecture.md#running-the-server-function) for running it.
 
 ## Project layout
 
@@ -108,7 +108,7 @@ public/            Everything that is served
   assets/          Artwork used by the card
   squishy/         The three toys, playable on their own or embedded
   images/          Original artwork
-api/               Vercel functions: signed links and the one-person rule
+api/               Vercel function that serves signed links
 tools/             Scripts that rebuild fonts, share pictures and toy data
 squishy-source/    Blender files, build scripts and tests behind the toys
 docs/              Documentation
@@ -118,7 +118,7 @@ docs/              Documentation
 
 | Guide | Read it to |
 |---|---|
-| [Architecture](docs/architecture.md) | See how the card, links, one-person rule and hosting fit together |
+| [Architecture](docs/architecture.md) | See how the card, links and hosting fit together |
 | [Development guide](docs/development.md) | Change a page, its text or its artwork |
 | [Squishy toys](docs/squishy-toys.md) | Embed a toy on another site, or change its colours and text |
 | [Making a new toy](docs/making-a-toy.md) | Model a fourth toy and keep the same feel |

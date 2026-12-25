@@ -4,13 +4,10 @@ import { startSnow } from './snow.js';
 import { startMusic } from './music.js';
 import { save } from './save.js';
 import { codeOf, decode, headline } from './sign.js';
-import { looking, mayOpen } from './seat.js';
-import { showClosed } from './closed.js';
 
 // Use the names (and the note) from the link if it has them
 const code = codeOf(location), signed = decode(code);
 if (signed.from || signed.to || signed.note) Object.assign(CARD, { from: signed.from, to: signed.to, note: signed.note });
-CARD.id = signed.id || code; CARD.owner = looking(code);   // Marks the recipient. owner is true when the sender arrives through the preview button on the sender page
 if (CARD.from || CARD.to) {
   document.title = headline(CARD);
   document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: new URL('./fonts/names.css', import.meta.url).href }));   // A name may contain characters missing from the trimmed fonts
@@ -20,10 +17,6 @@ const $ = s => document.querySelector(s), stage = $('#stage'), host = $('#pages'
 const N = CARD.pages.length, clamp = i => Math.max(0, Math.min(N - 1, i));
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const pages = CARD.pages.map(name => ({ name, el: null, mod: null, ready: null }));
-// Stops forwarding: ask first whether someone else has already pulled this cracker
-const guarded = !!signed.id && !CARD.owner;
-let closed = false;
-function close() { if (closed) return; closed = true; host.replaceChildren(); dots.style.display = 'none'; stage.dataset.page = 'closed'; showClosed(host, CARD); }
 let cur = -1, seen = 0, busy = false, queued = null, lockT = 0;
 
 /** Tools handed to every page */
@@ -38,8 +31,6 @@ const ctx = {
   save,
   /** The page has come to rest and heavy work no longer disturbs it: the next page may prepare in the background */
   idle: () => { const i = cur; load(i + 1).then(() => { if (cur === i) pages[i + 1]?.mod.warm?.(); }).catch(() => {}); },
-  /** The cracker was pulled: from now on a one-person link belongs to this person */
-  opened: () => { if (guarded) mayOpen(signed.id, true).then(ok => ok || close()); },
 };
 
 function load(i) {
@@ -55,12 +46,11 @@ function load(i) {
 }
 
 async function go(i, fromHistory = false) {
-  i = clamp(i); if (i === cur || closed) return;
+  i = clamp(i); if (i === cur) return;
   if (busy) { queued = [i, fromHistory]; return; }
   busy = true; clearTimeout(lockT); host.style.pointerEvents = 'none';   // Keeps fast taps from landing on the page that has just appeared
   try {
     await load(i);
-    if (closed) return;
     if (queued?.[1]) return;   // The user pressed back while loading: follow the browser history and drop this page turn
     const a = pages[cur], b = pages[i];
     if (a) { a.el.classList.remove('on'); a.el.classList.add('gone'); a.el.inert = true; a.mod.leave?.(); }
@@ -117,8 +107,4 @@ if (!reduced && CARD.snow) startSnow($('#snow'), CARD.snow, () => stage.dataset.
 // During development, #3 opens page 3 directly
 const start = clamp((parseInt(location.hash.slice(1), 10) || 1) - 1);
 window.__card = { go: i => go(i), ctx, pages, get current() { return cur; } };
-if (guarded) {
-  load(start).catch(() => {});
-  const ask = mayOpen(signed.id).then(ok => ok || close());
-  Promise.race([ask, new Promise(ok => setTimeout(ok, 1500))]).then(() => go(start));   // On a slow network, open the door first and deal with the answer when it arrives
-} else go(start);
+go(start);

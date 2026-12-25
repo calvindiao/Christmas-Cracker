@@ -10,21 +10,18 @@ export const gap = s => (/[!-~\u00c0-\u024f]$/.test(s) ? ' ' : '');
 export function clean(s, max = MAX) {
   return cut(String(s ?? '').normalize('NFC').replace(/[\p{Cc}\p{Zl}\p{Zp}\u202a-\u202e\u2066-\u2069]/gu, ' ').replace(/\s+/g, ' ').trim(), max).trim();
 }
-/** The id: a link that has one belongs to whoever pulls the cracker first (see api/seat.js). Without one, everyone can view it */
-export const isSeat = id => typeof id === 'string' && /^[\w-]{12}$/.test(id);
-/** Id used by the preview button: opens only in the tab of the sender page, so copying it is useless */
-export const PEEK = 'just-looking';
-export function encode({ from, to, id, note } = {}) {
-  const text = [clean(from), clean(to), id || '', clean(note, NOTE)].join('\n').trimEnd(); if (!text) return '';
+/** One line each: from, to, an empty line, note. The third line held an id in earlier links. It is ignored, so those links open for everyone too */
+export function encode({ from, to, note } = {}) {
+  const text = [clean(from), clean(to), '', clean(note, NOTE)].join('\n').trimEnd(); if (!text) return '';
   return btoa(String.fromCharCode(...new TextEncoder().encode(text))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 export function decode(code) {
   try {
     if (!code || code.length > 480) throw 0;
     const bin = atob(code.replace(/-/g, '+').replace(/_/g, '/'));
-    const [from, to, id, note] = new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(bin, c => c.charCodeAt(0))).split('\n');
-    return { from: clean(from), to: clean(to), id: isSeat(id) ? id : '', note: clean(note, NOTE) };
-  } catch { return { from: '', to: '', id: '', note: '' }; }
+    const [from, to, , note] = new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(bin, c => c.charCodeAt(0))).split('\n');
+    return { from: clean(from), to: clean(to), note: clean(note, NOTE) };
+  } catch { return { from: '', to: '', note: '' }; }
 }
 export function codeOf({ pathname, search }) {
   return pathname.match(/\/c\/([\w-]+)\/?$/)?.[1] || new URLSearchParams(search).get('c') || '';
