@@ -11,7 +11,7 @@ FONTS = {'title': 'zcoolxiaowei/ZCOOLXiaoWei-Regular.ttf', 'text': WENKAI + 'LXG
 # The English card uses its own Latin fonts, which are not trimmed to the text, because names may hold any accent
 GF = 'https://raw.githubusercontent.com/google/fonts/main/'
 LATIN = 'U+20-7E,U+A0-17F,U+218-21B,U+2010-2015,U+2018-201E,U+2026,U+20AC'
-for name, path in {'en-text': 'ofl/playpensans/PlaypenSans%5Bwght%5D.ttf', 'en-title': 'apache/mountainsofchristmas/MountainsofChristmas-Bold.ttf', 'en-hand': 'apache/schoolbell/Schoolbell-Regular.ttf'}.items():
+for name, path in {'en-text': 'ofl/playpensans/PlaypenSans%5Bwght%5D.ttf', 'en-hand': 'apache/schoolbell/Schoolbell-Regular.ttf'}.items():
     ttf = CACHE / path.split('/')[-1].replace('%5Bwght%5D', '')
     if not ttf.exists(): urllib.request.urlretrieve(GF + path, ttf)
     if name == 'en-text':      # A variable font. The card uses weights 400 to 700

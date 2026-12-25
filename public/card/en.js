@@ -75,7 +75,7 @@ put(squishy, {
   },
   toys: {
     gingerbread: {
-      name: 'gingerbread man', tag: ['Net contents', 'a year of worries'],
+      name: 'gingerbread man', tag: ['Net contents', '100% worries'],
       load: 'Fixing my bow tie, one second',
       lines: [
         [0, 'Fresh from the oven. Go on, squeeze'],
@@ -203,7 +203,7 @@ put(fortune, {
   knocksDone: ['Easy! The luck in there is getting dizzy', 'Now they’ve all swapped places'],
   gingers: ['On tiptoe, the gingerbread man wishes you a merry Christmas', 'The gingerbread man ran all the way with that note', 'The gingerbread man smells delicious'],
   poster: {
-    title: 'A Christmas Fortune',
+    title: 'A Christmas Fortune', titleWeight: 700, titleSize: 80,
     foot: 'Merry Christmas 2026',
     to: name => `For ${name}`,
     from: name => `From ${name}`,
