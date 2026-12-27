@@ -1,13 +1,14 @@
 // Embedded shell for page 3 of the card. The engine (app.js, sim.js, film.js, audio.js) is shared with the standalone page. This file only connects it from outside and switches it to the light renderer (lite.js).
 //   The canvas becomes transparent and only the shadow of the table remains. The original title and buttons are hidden, the smaller model.bin is used, and it talks to the card through postMessage.
-// Card → here: init{files,sound,pad,asleep} go sound{on} squeeze{down} renew{round} pause bye
+// Card → here: init{files,sound,pad,asleep,pace,early} go sound{on} squeeze{down} renew{round} pause bye
 // Here → card: hello ready state{round,p,done,held,count,taps,secs,pieces} press{k} crack{n} mute again error
 import { VIEW as ALL } from './view.js';
 const up = parent === window ? null : parent, post = (type, more) => up?.postMessage({ squishy: 1, type, ...more }, '*');
 // asleep: loaded in the background while the previous page is still on screen. Everything is built and one picture is drawn, but nothing moves or sounds until the card sends go
 const toy = document.documentElement.dataset.toy, VIEW = ALL[toy];
 // Progress inside the card: half is how much broke (ENOUGH times the FULL of the engine counts as complete), half is how long it was really kneaded. Steady kneading reaches 100% in 10 to 13 seconds of pressing, so 10 to 15 with the pauses, and nobody gets stuck at the end. Only the way progress is counted differs, the physics is untouched
-const FULL = .38, ENOUGH = .42, PER_SEC = .07;
+// The card or the game may send its own pace: { enough, perSec }
+const FULL = .38; let pace = { enough: .42, perSec: .07 }, early = false;
 
 // While the round sticker is held, squeezes follow one after another. A single squeeze that stops would look broken
 const REGRIP = 850; let grip = 0, auto = false;
@@ -17,7 +18,7 @@ function regrip() { if (over) return; whole(false); grip = setTimeout(() => { wh
 let files = {}, soundOn = true, pad = { up: 0, down: 0, side: 0 }, T = null, tails = [], shared = null, started = null, asleep = false, built = false, watching = false;
 const init = new Promise(ok => { started = ok; });
 const on = {
-  init(m) { files = m.files || {}; soundOn = m.sound !== false; pad = { ...pad, ...m.pad }; asleep = !!m.asleep; started(); },
+  init(m) { files = m.files || {}; soundOn = m.sound !== false; pad = { ...pad, ...m.pad }; asleep = !!m.asleep; pace = { ...pace, ...m.pace }; early = !!m.early; started(); },
   go() { asleep = false; if (T) { T.audio.on = soundOn; T.start(); } wake(); },
   sound(m) { soundOn = m.on; if (T) T.audio.on = m.on && !asleep; },
   squeeze(m) { clearTimeout(grip); auto = m.down; whole(m.down); if (m.down) grip = setTimeout(regrip, REGRIP); },
@@ -53,9 +54,9 @@ window.fetch = async (u, o) => {
   return files[name] ? new Response(files[name]) : web(u, o);
 };
 
-// ---------------------------------------------------------------- Sound: use the context the card has already unlocked if possible, so phones play from the first touch
+// ---------------------------------------------------------------- Sound: use the context the card has already unlocked if possible, so phones play from the first touch. early: the toy is built before the visitor has touched anything (the game), so the context is taken over while it still sleeps
 function borrow() {
-  try { shared = parent !== window && parent.__card?.ctx.sound.ac || null; } catch { shared = null; } // Once published the origin may differ, then use our own
+  try { shared = parent !== window && parent.__card?.ctx.sound[early ? 'context' : 'ac'] || null; } catch { shared = null; } // Once published the origin may differ, then use our own
   if (!shared) return;
   const own = window.AudioContext;
   window.AudioContext = function () {
@@ -81,7 +82,7 @@ function watch(t) {
   if (held) { secs += dt; if (t - movedAt < 600) busy += dt; } // Holding without moving does not count as kneading
   if (b > broke + 6 && t - crackAt > 260) { post('crack', { n: b - broke }); broke = b; crackAt = t; } else if (b < broke) broke = b;
   if (t - sentAt < 100) return; sentAt = t;
-  const v = Math.min(1, T.sim.progress / FULL / ENOUGH) * .5 + busy * PER_SEC; if (v >= 1) over = true;
+  const v = Math.min(1, T.sim.progress / FULL / pace.enough) * .5 + busy * pace.perSec; if (v >= 1) over = true;
   const m = { round, p: over ? 1 : Math.min(.99, Math.round(v * 100) / 100), done: over, held, count, taps, secs: Math.round(secs), pieces: pieces() }, key = JSON.stringify(m);
   if (key !== sent) { sent = key; post('state', m); }
 }

@@ -51,6 +51,10 @@ export default {
 
 The shell draws the sound button, page dots, background and snow. Pages must not draw their own, and must not create a second `AudioContext`. Each page provides its own button to the next page.
 
+## The squishy game
+
+`public/play.html` is page 3 on its own, in Chinese. It uses the same shell and the same page code. `public/card/play.js` sets everything that differs: the start button, the pace, the button texts and the count on the receipt. A change to page 3 therefore reaches both, so check `/play.html` and `/#3`.
+
 ## Look and wording
 
 - Warm, slightly worn picture-book painting. Use only the colour variables in `base.css`.
@@ -84,6 +88,7 @@ The shell draws the sound button, page dots, background and snow. Pages must not
 | The handwritten title in `tools/title.svg` | `node tools/title.cjs` | Playwright |
 | Shell, bag or stitch meshes in a toy's `model.json` | `node tools/squishy_thin.mjs /tmp/mo`, then `python3 tools/squishy_pack.py` | `npm i meshoptimizer --prefix /tmp/mo`, NumPy |
 | How a toy is framed in `public/squishy/card/view.js` | `node tools/squishy_poster.cjs`, with the site served on port 8000 | Playwright, Pillow |
+| Background 2 or the still pictures of the toys | `node tools/share.cjs share-play.jpg`, with the site served on port 8123 | Playwright |
 | Mitten, receipt or other paper art on page 3 | `python3 tools/squishy_art.py` | NumPy, SciPy, Pillow, and the fonts from `tools/fonts.py` |
 | Any file in `public/squishy/` | Raise `version` in `public/card/pages/squishy/config.js` | |
 

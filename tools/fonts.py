@@ -22,7 +22,7 @@ for name, path in {'en-text': 'ofl/playpensans/PlaypenSans%5Bwght%5D.ttf', 'en-h
     print(out.name, out.stat().st_size // 1024, 'KB')
 if sys.argv[1:] == ['en']: sys.exit()
 
-files = [ROOT / 'index.html', ROOT / 'send.html', *(p for p in (ROOT / 'card').rglob('*') if p.suffix in {'.js', '.css', '.html'} and p.stem != 'en')]
+files = [ROOT / 'index.html', ROOT / 'send.html', ROOT / 'play.html', *(p for p in (ROOT / 'card').rglob('*') if p.suffix in {'.js', '.css', '.html'} and p.stem != 'en')]
 chars = {c for p in files for c in p.read_text('utf-8') if ord(c) > 126 and c.isprintable()}
 ascii_ = {chr(i) for i in range(32, 127)}
 for name, path in FONTS.items():
