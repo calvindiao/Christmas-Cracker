@@ -26,6 +26,8 @@ export const sound = {
   get on() { return on; },
   /** The AudioContext, or null while sound is not allowed yet. Callers can simply skip */
   get ac() { const c = ensure(); return c && c.state === 'running' ? c : null; },
+  /** The AudioContext even while it still sleeps, for code that builds its sounds before the first touch */
+  get context() { return ensure(); },
   /** Whether sound can play right now. Only reads the state, never tries to unlock it */
   get running() { return ac?.state === 'running'; },
   /** Connect every sound here, never straight to destination */

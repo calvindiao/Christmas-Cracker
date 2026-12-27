@@ -26,16 +26,17 @@ function fetchToy(toy) {
 }
 
 // ------------------------------------------------------------ Draw a toy. It stays the same during this visit. Starting over from page 1, or opening the card again, brings another one
-let toy = null, played = false;
+let toy = null, played = false, coming = null, before = null;   // coming: already drawn for the next turn, before: the one before this (both only in the game)
+const pick = was => { const left = TOYS.filter(t => t !== was && t !== before); return C.force || left[Math.floor(Math.random() * left.length)]; };
 function draw() {
   if (warm) { drop(warm.f, 0); warm = null; }
   const key = 'card-squishy'; let was = toy; try { was ||= localStorage.getItem(key); } catch { /* Some environments do not allow storage */ }
-  const left = TOYS.filter(t => t !== was); if (toy && !C.force) delete store[toy];
-  toy = C.force || left[Math.floor(Math.random() * left.length)]; played = false; try { localStorage.setItem(key, toy); } catch { /* Same as above */ }
+  if (toy && !C.force) delete store[toy];
+  toy = coming || pick(was); coming = null; played = false; try { localStorage.setItem(key, toy); } catch { /* Same as above */ }
 }
 
 // ------------------------------------------------------------ State of this toy. gen goes up with every new toy and every enter or leave, so late callbacks can tell they are out of date
-let gen = 0, frame = null, phase = 'load', p = 0, held = false, last = null, lineAt = 0, lineI = 0, lineT = 0, idleI = 0, edgeI = 0, swayAt = 0, done = false, printed = false, inked = false, bellSaid = false, nudged = 0, freeAt = 0, round = 0, shownAt = 0;
+let gen = 0, frame = null, phase = 'load', p = 0, held = false, last = null, lineAt = 0, lineI = 0, lineT = 0, idleI = 0, edgeI = 0, swayAt = 0, done = false, printed = false, inked = false, total = 0, bellSaid = false, nudged = 0, freeAt = 0, round = 0, shownAt = 0;
 const timers = new Set(), anims = new Set();
 const after = (ms, fn) => { const g = gen, t = setTimeout(() => { timers.delete(t); if (g === gen) fn(); }, ms); timers.add(t); return t; };
 const play = (el, frames, opt) => { const a = el.animate(frames, { fill: 'both', ...opt }); anims.add(a); if (opt.fill === 'none') a.finished.then(() => anims.delete(a), () => {}); return a; }; // Keep finished animations on record too, because those holding their last frame must be removable
@@ -74,18 +75,22 @@ function busy(text) { $.tip.textContent = text; const i = document.createElement
 
 // ------------------------------------------------------------ Bring out the toy
 function build(files) { const f = document.createElement('iframe'); f.title = C.frame(T().name); f.allow = 'autoplay'; f.src = `${BASE}${toy}/card.html`; f.files = files; $.bag.append(f); if (C.canvas) f.addEventListener('load', () => { try { f.contentDocument.documentElement.lang = document.documentElement.lang; f.contentDocument.getElementById('c').setAttribute('aria-label', C.canvas(T().name)); } catch { /* Only a label */ } }); return f; }
+const swing = delay => play($.bag, [
+  { transform: 'translateY(-125%) rotate(7deg)', easing: 'cubic-bezier(.35,.1,.5,1)' }, { transform: 'translateY(2.5%) rotate(-5deg)', offset: .46, easing: 'ease-in-out' },
+  { transform: 'translateY(-.6%) rotate(3deg)', offset: .64, easing: 'ease-in-out' }, { transform: 'translateY(0) rotate(-1.4deg)', offset: .82, easing: 'ease-in-out' }, { transform: 'none' }], { duration: 1150, delay });
+/** The small text next to the toy */
+function label() { const b = document.createElement('b'), n = $.tag.firstElementChild; b.textContent = T().tag[1]; n.replaceChildren(T().tag[0], b); place(); }
 async function show(first) {
+  const hung = phase === 'lobby'; $.root.classList.remove('lobby');   // The game: the bag is hanging there already
   stopAll(); retire(0); const g = gen; played = true; phase = 'load'; done = held = printed = bellSaid = false; nudged = round = 0; hideReceipt(); onward(false); sticker('whole', true);
   p = 0; last = null; lineI = edgeI = 0; idleI = Math.floor(rnd(0, 3)); lineAt = 0;
   $.bag.classList.remove('live'); $.poster.src = `${ART}poster-${toy}.webp`; $.poster.alt = C.poster(T().name); unseam();
-  { const b = document.createElement('b'), n = $.tag.firstElementChild; b.textContent = T().tag[1]; n.replaceChildren(T().tag[0], b); } place();
+  label();
   const w = warm?.f && warm.toy === toy ? warm : null; warm = null; say(T().load, null, { now: true }); busy(w ? C.tips.open : C.tips.load);
   // Swings down from above on its star clip, with one ring of the bell
-  if (!ctx.reduced) play($.bag, [
-    { transform: 'translateY(-125%) rotate(7deg)', easing: 'cubic-bezier(.35,.1,.5,1)' }, { transform: 'translateY(2.5%) rotate(-5deg)', offset: .46, easing: 'ease-in-out' },
-    { transform: 'translateY(-.6%) rotate(3deg)', offset: .64, easing: 'ease-in-out' }, { transform: 'translateY(0) rotate(-1.4deg)', offset: .82, easing: 'ease-in-out' }, { transform: 'none' }], { duration: 1150, delay: first ? 120 : 0 });
-  if (!ctx.reduced) { if (first) play($.head, [{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 340, delay: 520, easing: 'ease-out' }); play($.tag, [{ opacity: 0 }, { opacity: 1 }], { duration: 340, delay: 860 }); }   // Title and small text wait until the bag has settled, so they never overlap
-  after(620, () => { ctx.sound.chime(2350, .07); ctx.sound.chime(3560, .035, .07); });
+  if (!ctx.reduced && !hung) swing(first ? 120 : 0);
+  if (!ctx.reduced && !hung) { if (first) play($.head, [{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 340, delay: 520, easing: 'ease-out' }); play($.tag, [{ opacity: 0 }, { opacity: 1 }], { duration: 340, delay: 860 }); }   // Title and small text wait until the bag has settled, so they never overlap
+  if (!hung) after(620, () => { ctx.sound.chime(2350, .07); ctx.sound.chime(3560, .035, .07); });
 
   const s = store[toy] ||= { got: 0, more: 0, files: null, job: null, listen: null }, t0 = performance.now();
   s.listen = v => { if (g === gen) { busy(`${C.tips.load} ${Math.round(v * 100)}%`); seam(v); $.slip.classList.add('loading'); } };
@@ -106,7 +111,7 @@ function sticker(kind, off) { $.whole.dataset.kind = kind; $.whole.disabled = !!
 addEventListener('message', e => {
   const m = e.data; if (!m?.squishy) return;
   const f = [frame, warm?.f].find(f => f && e.source === f.contentWindow); if (!f) return;
-  if (m.type === 'hello') return f.contentWindow.postMessage({ squishy: 1, cmd: 'init', files: f.files, sound: ctx.sound.on, pad: C.pad, asleep: f !== frame }, '*');
+  if (m.type === 'hello') return f.contentWindow.postMessage({ squishy: 1, cmd: 'init', files: f.files, sound: ctx.sound.on, pad: C.pad, pace: C.pace, early: !!C.start, asleep: f !== frame }, '*');
   if (f !== frame) { if (m.type === 'ready') warm.ready = true; else if (m.type === 'error') { drop(f, 0); warm = null; } return; }
   if (m.type === 'ready') after(Math.max(0, C.seal - (performance.now() - shownAt)), ready);
   else if (m.type === 'error') fail();
@@ -114,7 +119,7 @@ addEventListener('message', e => {
   else if (m.type === 'press') touch(m);
   else if (m.type === 'crack') sway(m);
   else if (m.type === 'again') again();
-  else if (m.type === 'state' && phase !== 'load' && m.round === round) update(m);
+  else if (m.type === 'state' && phase !== 'load' && phase !== 'leaving' && m.round === round) update(m);
 });
 function ready() {
   phase = 'tap'; if (ctx.reduced) unseam(); else { play($.run, [{ opacity: 1 }, { opacity: 0 }], { duration: 260, fill: 'none' }); after(240, unseam); } $.bag.classList.add('live'); sticker('whole');   // The golden line of the wrapping fades, then the empty progress line takes its place
@@ -172,7 +177,8 @@ function sway({ n }) {
 
 // ------------------------------------------------------------ Finished
 function finish() {
-  done = true; seam(1); hintOff();
+  done = true; seam(1); hintOff(); total = C.tally?.() || 0;
+  if (C.another) fetchToy(coming ||= pick(toy)).catch(() => {});   // The game: the next toy is on its way already
   say(line('done'), C.tips.done, { now: true }); sticker('renew'); onward(true);
   if (!ctx.reduced) for (const [el, r] of [[$.next, 0], [$.whole, 6]]) play(el, [{ transform: `rotate(${r}deg) scale(.9)` }, { transform: `rotate(${r}deg) scale(1.09)`, offset: .45 }, { transform: `rotate(${r}deg) scale(1)` }], { duration: 340, easing: 'ease-out', fill: 'none' });
   burst(); [1047, 1319, 1568, 2093].forEach((f, i) => ctx.sound.chime(f, .07, i * .09));
@@ -188,7 +194,7 @@ function burst() {
   }
 }
 function print() {
-  const d = { ...last, name: T().name, from: ctx.card.from }, R = C.receipt; hideReceipt();
+  const d = { ...last, name: T().name, from: ctx.card.from, total }, R = C.receipt; hideReceipt();
   const dl = rows => { const l = document.createElement('dl'); for (const [k, f] of rows) { if (!f(d)) continue; const a = document.createElement('dt'), b = document.createElement('dd'); a.textContent = k; b.textContent = f(d); if (b.textContent === d.from) b.style.fontWeight = 700; l.append(a, b); } return l; };
   $.bill.replaceChildren(dl(R.rows), dl(R.foot)); $.receipt.classList.add('on'); $.root.classList.add('billed'); $.receipt.inert = false; $.receipt.style.transform = 'rotate(-1.5deg)';
   inked = ctx.reduced; if (ctx.reduced) { $.stamp.style.opacity = 1; return; }
@@ -212,7 +218,7 @@ function closeReceipt(force) {   // Stays until it has been stamped, so it is no
 // ------------------------------------------------------------ Page
 function zigzag() { let d = 'M0 5', x = 0, i = 0; while (x < 460) { x += rnd(3.6, 4.6); d += `L${x.toFixed(1)} ${(i++ % 2 ? rnd(7.6, 9) : rnd(1, 2.4)).toFixed(1)}`; } return `<svg aria-hidden="true"><path d="${d}"/></svg>`; }
 
-export default {
+const page = {
   mount(root, c) {
     ctx = c; const z = zigzag();
     root.innerHTML = `
@@ -232,7 +238,9 @@ export default {
     const q = s => root.querySelector(s);
     $ = { root, head: q('header'), bag: q('.bag'), poster: q('.poster'), tag: q('.tag'), whole: q('.whole'), air: q('.air'), mitt: q('.mitt'), slip: q('.slip'), say: q('.say'), tip: q('.tip'), run: q('.run'), runSvg: q('.run svg'), pct: q('.seam span'), decos: [...root.querySelectorAll('.lights,.flake,.cane')], next: q('.next'), receipt: q('.receipt'), bill: q('.bill'), stamp: q('.stamp') };
     $.slip.addEventListener('click', () => { if (!held && !done && ['tap', 'hold', 'knead'].includes(phase)) { clearTimeout(hintIn.t); hintOn(); } });   // Tap the slip: demonstrate once more
-    $.next.onclick = () => ctx.next(); $.receipt.onclick = closeReceipt;
+    $.next.onclick = () => phase === 'lobby' ? show(true) : C.another ? another() : ctx.next();
+    if (C.start) $.bag.addEventListener('click', () => { if (phase === 'lobby') show(true); });
+    $.receipt.onclick = closeReceipt;
     $.bag.addEventListener('pointerdown', () => { if (phase !== 'load') return; $.tip.textContent = C.tips.early; if (!ctx.reduced) play($.poster, [{ transform: 'none' }, { transform: 'rotate(-2deg)' }, { transform: 'rotate(1.6deg)' }, { transform: 'none' }], { duration: 320 }); ctx.sound.chime(2350, .05); });
     // Round sticker: hold to squeeze the whole toy. New toy once finished. Retry after an error
     const w = $.whole, squeeze = d => { w.classList.toggle('on', d); if (d) { hintOff(); if (!done) $.tip.textContent = C.tips.grip; } else if (!done && phase === 'knead') $.tip.textContent = kneadTip(); tell('squeeze', { down: d }); }; let own = null, spent = false;
@@ -247,10 +255,10 @@ export default {
       if (e.detail === 0) { squeeze(true); after(320, () => squeeze(false)); }   // Keyboard
     });
     ctx.sound.onChange(v => tell('sound', { on: v }));
-    draw(); new MutationObserver(() => { if (played && ctx.stage.dataset.page === ctx.card.pages[0]) draw(); }).observe(ctx.stage, { attributes: true, attributeFilter: ['data-page'] });
+    draw(); new MutationObserver(() => { if (!C.another && played && ctx.stage.dataset.page === ctx.card.pages[0]) draw(); }).observe(ctx.stage, { attributes: true, attributeFilter: ['data-page'] });
     new ResizeObserver(() => { place(); if (mittOff) { hintOff(); hintIn(600); } }).observe($.bag);
   },
-  enter() { ctx.sound.duck(true); show(true); },
+  enter() { ctx.sound.duck(true); C.start ? lobby() : show(true); },
   leave() { stopAll(); retire(650); ctx.sound.duck(false); },
   preload() { ctx.preload([`${ART}poster-${toy}.webp`]); fetchToy(toy).catch(() => {}); },
   /** The previous page is at rest: build the toy in the background now */
@@ -259,12 +267,30 @@ export default {
     fetchToy(toy).then(files => { if (warm === w) w.f = build(files); }).catch(() => { if (warm === w) warm = null; });
   },
 };
+/** The game (card/play.js) opens with the toy hanging in its bag and a start button. That tap also unlocks the sound, and the toy is built meanwhile */
+function lobby() {
+  stopAll(); phase = 'lobby'; $.root.classList.add('lobby'); hideReceipt(); sticker('whole', true); unseam();
+  $.poster.src = `${ART}poster-${toy}.webp`; $.poster.alt = C.poster(T().name); label();
+  say(T().lines[0][1], C.start.tip, { now: true }); $.next.className = 'btn next'; $.next.textContent = C.start.button;
+  if (!ctx.reduced) swing(120);
+  page.warm(); ctx.preload(TOYS.map(t => `${ART}poster-${t}.webp`));
+}
+/** The game: this bag slides away and another toy comes down. All three have a turn before one returns. A second tap right after starting does not count */
+function another() {
+  if (phase === 'leaving' || performance.now() - shownAt < 700) return; phase = 'leaving'; closeReceipt(true); hintOff(); tell('pause');
+  const go = () => { coming ||= pick(toy); before = toy; draw(); show(false); };
+  if (ctx.reduced) return go();
+  play($.tag, [{ opacity: 1 }, { opacity: 0 }], { duration: 160 });
+  play($.bag, [{ transform: 'none' }, { transform: 'translateX(6%) rotate(2deg)', offset: .25, easing: 'cubic-bezier(.6,0,.9,.6)' }, { transform: 'translateX(-135%) rotate(-12deg)' }], { duration: 420 });
+  after(430, go);
+}
 /** A fresh one of the same toy: receipt and scraps make room first, then the engine slides the old one out and the new one in */
 function again() {
-  if (!frame || phase === 'load' || phase === 'error') return; const g = $.receipt.classList.contains('on') ? 330 : 0; closeReceipt(true); hintOff();
+  if (!frame || phase === 'load' || phase === 'leaving' || phase === 'error') return; const g = $.receipt.classList.contains('on') ? 330 : 0; closeReceipt(true); hintOff();
   for (const b of $.air.querySelectorAll('.bit')) b.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180, fill: 'forwards' });
   round++; done = printed = held = false; nudged = 0; phase = 'tap'; p = 0; last = null; lineI = edgeI = 0; unseam(); sticker('whole', true); onward(false);
   after(g, () => tell('renew', { round })); after(g + 700, () => sticker('whole'));
   if (!ctx.reduced) play($.tag, [{ opacity: 1 }, { opacity: 0, offset: .2 }, { opacity: 0, offset: .7 }, { opacity: 1 }], { duration: 620, delay: Math.max(0, g - 80), fill: 'none' });   // The small text leaves with the bag and returns with the new one
   say(T().lines[0][1], C.tips.tap, { now: true }); hintIn(2400 + g);
 }
+export default page;

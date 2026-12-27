@@ -68,7 +68,9 @@ The card is made for phones held upright and also works on a computer. It comes 
   </tr>
 </table>
 
-Each toy also runs on its own, outside the card. [Pick one and play](https://gift.techliker.com/squishy/index.html), or [put one on your own site](docs/squishy-toys.md) with two lines of HTML.
+The toys are also a small game of their own: **[play it here](https://gift.techliker.com/play)**. One toy takes about 20 seconds, and the next one is a tap away.
+
+Each toy also runs on its own, with the full renderer. [Pick one and play](https://gift.techliker.com/squishy/index.html), or [put one on your own site](docs/squishy-toys.md) with two lines of HTML.
 
 ## What makes it interesting
 
@@ -93,6 +95,7 @@ python3 -m http.server 8000 -d public
 |---|---|
 | <http://localhost:8000/> | The card, from page 1 |
 | <http://localhost:8000/#3> | The card, starting at page 3 (`#1` to `#4`) |
+| <http://localhost:8000/play.html> | The squishy game |
 | <http://localhost:8000/squishy/> | The three toys on their own |
 | <http://localhost:8000/send.html> | The sender page |
 
@@ -104,6 +107,7 @@ Opening `index.html` by double-clicking does not work, because browsers block mo
 public/            Everything that is served
   index.html       The card
   send.html        The sender page
+  play.html        The squishy game, page 3 on its own
   card/            Card code: shell, sound, snow, and one folder per page
   assets/          Artwork used by the card
   squishy/         The three toys, playable on their own or embedded
