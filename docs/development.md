@@ -53,7 +53,7 @@ The shell draws the sound button, page dots, background and snow. Pages must not
 
 ## The squishy game
 
-`public/play.html` is page 3 on its own, in Chinese. It uses the same shell and the same page code. `public/card/play.js` sets everything that differs: the start button, the pace, the button texts and the count on the receipt. A change to page 3 therefore reaches both, so check `/play.html` and `/#3`.
+`public/play.html` is page 3 on its own, in Chinese. It uses the same shell and the same page code. `public/card/play.js` sets everything that differs: the start button, the button texts and the count on the receipt. A change to page 3 therefore reaches both, so check `/play.html` and `/#3`.
 
 ## Look and wording
 

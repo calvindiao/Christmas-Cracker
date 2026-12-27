@@ -68,7 +68,7 @@ The card is made for phones held upright and also works on a computer. It comes 
   </tr>
 </table>
 
-The toys are also a small game of their own: **[play it here](https://gift.techliker.com/play)**. One toy takes about 20 seconds, and the next one is a tap away.
+The toys are also a small game of their own: **[play it here](https://gift.techliker.com/play)**. Crush one, and the next is a tap away.
 
 Each toy also runs on its own, with the full renderer. [Pick one and play](https://gift.techliker.com/squishy/index.html), or [put one on your own site](docs/squishy-toys.md) with two lines of HTML.
 
